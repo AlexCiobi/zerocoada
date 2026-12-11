@@ -2,7 +2,9 @@
 
 - 3.000 de oameni cu sete, foame, toaletă, artiști preferați; se mișcă după program
 - fiecare loc: număr de case + timp de servire; cozile rezultă din calcul
-- scrie la fiecare pas: queues, crowd, cât de plin e fiecare tren
+- scrie la fiecare pas: queues, crowd, cât de plin e fiecare tren și cifrele mari din sim_state
+- citește din places ce a schimbat panoul (loc închis, număr de case)
+- primește cererile panoului prin tabelul sim_runs și pune rezultatul în același rând
 - moduri fără aplicație / cu aplicația, cursor pentru câți folosesc aplicația, viteză x60
 - scenarii: ploaie, artist întârziat, bar închis, final de concert, caniculă (citite din sim_state)
 - `forward(30 min)`: rulează înainte și întoarce cifrele, fără să schimbe starea de acum

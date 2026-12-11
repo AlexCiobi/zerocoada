@@ -44,13 +44,28 @@ HACKSTAGE, 12 decembrie, 10:00-22:00. Contractul e în [CONTRACT.md](CONTRACT.md
 ## Arhitectura și uneltele (hotărâte, nu se mai discută mâine)
 
 - **Baza de date:** un singur proiect Supabase (Postgres + actualizări live). Fără conturi și fără reguli de acces (RLS oprit), pentru că e demo. Aplicația își face un `user_id` (uuid) la prima pornire și îl ține pe telefon.
-- **`api/`:** Next.js (route handlers), publicat pe Vercel. Folosește `@anthropic-ai/sdk`. Model `claude-haiku-5-5` pentru chat (rapid) și `claude-sonnet-5-5` pentru planul organizatorului. CORS deschis.
+- **`api/`:** Next.js (route handlers), publicat pe Vercel din rădăcina repo-ului. Folosește `@anthropic-ai/sdk`. Model `claude-haiku-5-5` pentru chat (rapid) și `claude-sonnet-5-5` pentru planul organizatorului. CORS deschis.
 - **`engine/`:** TypeScript curat, fără dependențe și fără acces la bază. Primește starea ca argument. Îl importă doar `api/` și `sim/` (ambele Node). Aplicația NU îl importă: cheamă `POST /api/fastest`.
 - **`map/`:** Vite + MapLibre GL JS + TypeScript, pagină statică pe Vercel. Fundal de hartă gratuit, fără cheie (OpenFreeMap). Citește `places` și `queues` direct din Supabase, live.
 - **`app/`:** Expo cu expo-router, TypeScript, `@supabase/supabase-js`, `react-native-webview` (pe web: iframe), `react-native-qrcode-svg`, `expo-location`, AsyncStorage. Anunțurile sunt benzi în aplicație, venite prin actualizările live (nu notificări push, nu merg sigur în Expo Go).
 - **`sim/`:** Node + `tsx`. Scrie în Supabase cu cheia de serviciu. Rulează pe un laptop.
 - **`dashboard/`:** Vite + React + TypeScript + `@supabase/supabase-js` + `recharts`. Harta e un iframe cu `MAP_URL?mode=admin`.
 - **Limba din interfață:** română.
+
+## Publicarea și linkurile
+
+Publicăm din terminal, fiecare de pe contul lui de Vercel, fără să legăm repo-ul de Vercel. Pe planul gratuit, Vercel poate refuza commit-urile colegilor dintr-un repo privat.
+
+| Ce | Cine | Cum | Link |
+|---|---|---|---|
+| API | Alexandru | din rădăcina repo-ului, proiect cu Root Directory = `api`: `npx vercel --prod` | `https://zerocoada-api.vercel.app` |
+| Harta | Omul 2 | în `map/`: `npm run build`, apoi `npx vercel deploy dist --prod` | `https://zerocoada-map.vercel.app` |
+| Aplicația web | Omul 3 | în `app/`: `npx expo export -p web`, apoi `npx vercel deploy dist --prod` | `https://zerocoada-app.vercel.app` |
+| Panoul | Omul 4 | în `dashboard/`: `npm run build`, apoi `npx vercel deploy dist --prod` | `https://zerocoada-panou.vercel.app` |
+
+Harta, aplicația și panoul se construiesc pe laptop, deci cheile vin din fișierul `.env` al folderului. Simulatorul nu se publică, rulează pe un laptop. Dacă un nume de proiect e luat, îi spui lui Alexandru, care schimbă linkul în `.env.example`.
+
+Din `shared/` se importă doar tipuri, cu `import type`. Datele se citesc din Supabase.
 
 ## Programul zilei
 
@@ -77,12 +92,14 @@ HACKSTAGE, 12 decembrie, 10:00-22:00. Contractul e în [CONTRACT.md](CONTRACT.md
 - [ ] (de la 18:00) O comandă ajunge la barman, iar „Gata” ajunge pe telefon.
 - [ ] (de la 18:00) „Plouă” afișează cifrele și acțiunile.
 - [ ] (de la 18:00) Un mesaj din panou apare pe telefon.
-- [ ] Linkurile de pe Vercel (hartă, panou, aplicația web, API) se deschid.
+- [ ] (de la 18:00) „Du-mă aici” din fișa hărții desenează traseul.
+- [ ] (de la 20:30) 5 raportări pentru același loc fac o alertă în panou.
+- [ ] Cele 4 linkuri de pe Vercel (hartă, panou, aplicația web, API) se deschid.
 
 ## Ce pregătește fiecare diseară (fără cod)
 
-- Acceptă invitația pe GitHub (Luca încă nu a acceptat) și face `git clone`.
+- Face `git clone` (toți 4 au acceptat invitația pe GitHub).
 - Instalează Node 20 sau mai nou și git. Omul 3 instalează Expo Go pe telefon.
-- Își face cont pe Supabase și pe Vercel cu contul de GitHub.
+- Își face cont pe Supabase și pe Vercel cu contul de GitHub și rulează o dată `npx vercel login`.
 - Citește `docs/CONTRACT.md` și fișierul lui de sarcini.
 - Alexandru verifică dacă are credit pe console.anthropic.com și citește regulamentul la partea despre cod scris dinainte.

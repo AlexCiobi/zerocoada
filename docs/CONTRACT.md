@@ -1,75 +1,109 @@
 # Contractul ZeroCoadă
 
-Doar Alexandru modifică acest fișier. Toți ceilalți îl respectă exact: nume de tabele, coloane, id-uri, mesaje.
+Doar Alexandru modifică acest fișier, `shared/types.ts`, `shared/schema.sql` și `.env.example`. Toți ceilalți le respectă exact: nume de tabele, coloane, id-uri, mesaje. Dacă îți lipsește ceva, îi spui lui Alexandru.
 
 ## 1. Ceasul festivalului
-Toată lumea ia ora din `sim_state.sim_time`, nu din ceasul telefonului. Simulatorul pornește la 20:00 în ziua festivalului și avansează cu 1 minut de festival pe secundă reală (viteza x60). Programul artiștilor, trenurile, orele de ridicare și estimările folosesc ora aceasta.
+Toată lumea ia ora din `sim_state.sim_time`, nu din ceasul telefonului. Noaptea de festival începe la `2027-07-10 20:00`, ora României, și ține până la `2027-07-11 07:00`. Toate orele din bază sunt `timestamptz` și se afișează în ora României. Simulatorul avansează cu 1 minut de festival pe secundă reală (viteza x60). Programul artiștilor, trenurile, orele de ridicare, `eta` și estimările folosesc ora aceasta.
 
-## 2. Id-uri
-Id-urile locurilor sunt texte fixe: `bar-1`..`bar-6`, `food-1`..`food-4`, `wc-1`..`wc-4`, `water-1`..`water-3`, `topup-1`..`topup-2`, `gate-a`..`gate-c`, `med-1`, `stage-main`, `stage-2`, `station`. Le stabilește Omul 2 în `shared/data/places.geojson`. Produsele au slug-uri fixe: `cola`, `fanta`, `apa`, `bere`, `pizza`, `burger`, `shaorma`, `hotdog`, `cartofi`.
+## 2. Id-uri și valori fixe
+- **Locuri:** `bar-1`..`bar-6`, `food-1`..`food-4`, `wc-1`..`wc-4`, `water-1`..`water-3`, `topup-1`..`topup-2`, `gate-a`..`gate-c`, `med-1`, `stage-main`, `stage-2`, `station`. Le desenează Omul 2 în `shared/data/places.geojson`.
+- **Produse:** `cola`, `fanta`, `apa`, `bere`, `pizza`, `burger`, `shaorma`, `hotdog`, `cartofi`.
+- **Zone:** `main`, `stage2`, `food`, `entrance`. Fiecare loc are o zonă. Zona unui om este zona locului cel mai apropiat de el.
+- **Destinații de transport:** `gara`, `constanta`, `mangalia`, `bucuresti`.
+- **Scenarii:** `none`, `rain`, `delay`, `bar_closed`, `finale`, `heat`.
+- **Fișiere de date:**
+  - `shared/data/places.geojson` (Omul 2): puncte cu proprietățile `id`, `type`, `name`, `zone`, `servers`, `service_sec`, `covered`.
+  - `shared/data/paths.json` (Omul 2): aleile, ca linii GeoJSON. Are extensia `.json` pentru că `engine/` îl importă direct.
+  - `shared/data/menu.json`, `lineup.json`, `transport.json` (Omul 4).
 
 ## 3. Tabele
 | Tabel | Coloane | Scrie | Citește |
 |---|---|---|---|
-| `places` | id, type (`bar` `food` `wc` `water` `topup` `gate` `medical` `stage` `station`), name, lng, lat, zone, servers, service_sec, open | seed (Omul 4), panoul (open, servers) | toți |
+| `places` | id, type (`bar` `food` `wc` `water` `topup` `gate` `medical` `stage` `station`), name, lng, lat, zone, servers, service_sec, covered, open | seed (Omul 4), panoul (open, servers) | toți |
 | `menu_items` | id, place_id, product, name, category (`drink` `food`), price_lei, prep_sec, vegan, in_stock | seed, ecranul barmanilor (in_stock) | api, app, map |
 | `lineup` | id, stage_id, artist, starts_at, ends_at | seed | api, sim, app |
 | `transport` | id, mode (`train` `bus` `shuttle`), destination, departs_at, from_place_id, capacity, booked, expected_load | seed, sim (expected_load), app (booked) | app, api, panou |
 | `queues` | place_id (cheie), people, wait_min, wait_min_15, trend (`up` `down` `flat`), updated_at | sim | map, api, app, panou |
 | `crowd` | cell_id (cheie), lng, lat, people, updated_at | sim | map, panou |
-| `users` | id, name, squad_code, lng, lat, updated_at | app | sim, map |
-| `reservations` | id, user_id, place_id, eta, created_at | api (`/api/go`) | api (engine), sim |
+| `users` | id, name, squad_code, lng, lat, updated_at | app | map |
+| `reservations` | id, user_id, place_id, eta, created_at | api (`/api/go`) | api (engine) |
 | `orders` | id, user_id, place_id, items (json: `[{menu_item_id, qty}]`), total_lei, pickup_at, status (`new` `ready` `picked`), code, created_at | app, ecranul barmanilor (status) | app, panou |
 | `transport_bookings` | id, user_id, transport_id, slot_at, code, created_at | app | panou, sim |
-| `reports` | id, user_id, place_id, kind (`long_queue` `out_of_stock` `dirty` `no_water` `other`), text, alert_id, created_at | app, api (chat) | api |
-| `alerts` | id, kind, place_id, title, detail, count, status (`open` `team_sent` `closed`), created_at | api, sim (coadă peste 15 min) | panou |
-| `messages` | id, zone, title, body, kind (`info` `offer` `warning`), created_at | panou | app |
-| `sos` | id, user_id, lng, lat, kind, status, created_at | app | panou |
-| `sim_state` | id=1, running, mode (`no_app` `app`), adoption (0-1), speed, scenario, sim_time | panou (comenzi), sim (sim_time) | toți |
-| `sim_runs` | id, kind (`forward` `compare`), scenario, minutes, status (`pending` `done`), result (json), created_at | panou (cerere), sim (rezultat) | panou |
+| `reports` | id, user_id, place_id, kind (`long_queue` `out_of_stock` `dirty` `no_water` `other`), text, alert_id, created_at | api (`/api/report`) | api |
+| `alerts` | id, kind (aceleași valori ca `reports.kind`), place_id, title, detail, count, status (`open` `team_sent` `closed`), created_at | api, sim (coadă peste 15 min), panoul (status) | panou |
+| `messages` | id, zone (gol = toată lumea), title, body, kind (`info` `offer` `warning`), created_at | panou | app |
+| `sos` | id, user_id, lng, lat, kind (`medical` `lost` `other`), status (`open` `closed`), created_at | app, panoul (status) | panou |
+| `sim_state` | id=1, running, mode (`no_app` `app`), adoption (0-1), speed, scenario, reset_requested, sim_time, avg_wait_min, redirected, leaving_30 | panoul (running, mode, adoption, speed, scenario, reset_requested), sim (sim_time, avg_wait_min, redirected, leaving_30, șterge reset_requested) | toți |
+| `sim_runs` | id, kind (`forward` `compare`), scenario, minutes, params (json), status (`pending` `done`), result (json), created_at | panoul (cerere), sim (rezultat) | panou |
 
-Actualizări live pornite pe: `queues`, `crowd`, `orders`, `messages`, `alerts`, `sim_state`, `sim_runs`, `menu_items`, `sos`.
+Reguli pentru tabele:
+- Nu există chei străine și RLS e oprit, ca seed-ul și simulările să nu se blocheze.
+- Cine scrie într-un rând comun (`sim_state`, `places`, `transport`) modifică doar coloanele lui. Nimeni nu rescrie rândul întreg.
+- `queues` are rânduri doar pentru locurile de tip `bar`, `food`, `wc`, `water`, `topup`, `gate`. Un loc fără rând are coada 0.
+- În `transport`, fiecare rând este o plecare. Navetele (`shuttle`) sunt plecări din 15 în 15 minute spre `gara`. `expected_load` = câți oameni estimează simulatorul că vor acea plecare, cu tot cu cei care au rezervat.
+- În `transport_bookings`, `slot_at` = `departs_at` al plecării rezervate.
+- Pentru un loc și un tip de problemă există cel mult o alertă deschisă. Dacă există deja, i se crește `count`.
+- `sim_runs.params`: pentru `bar_closed` este `{ "place_id": "bar-2" }`, pentru `compare` este `{ "adoption": 0.7 }`.
 
-Panoul nu vorbește direct cu simulatorul. Scrie un rând `pending` în `sim_runs`, simulatorul îl vede, calculează și pune rezultatul în același rând. Așa merge și când panoul e pe Vercel și simulatorul pe un laptop.
+Actualizări live pornite pe: `places`, `menu_items`, `transport`, `queues`, `crowd`, `orders`, `messages`, `alerts`, `sos`, `sim_state`, `sim_runs`.
+
+Panoul nu vorbește direct cu simulatorul. Scrie un rând `pending` în `sim_runs`, simulatorul îl vede, calculează și pune rezultatul în același rând. Așa merge și când panoul e publicat pe internet și simulatorul rulează pe un laptop.
 
 ## 4. Calculul (`engine/`)
 ```
 fastest(cerere, stare) -> Optiune[]   (maximum 3, ordonate după total_min)
 
-cerere  = { product? , place_type? , position {lng,lat}, max_price?, vegan?, now }
+cerere  = { products?, category?, place_type?, place_id?, position {lng,lat}, max_price?, vegan?, now }
 stare   = { places, menu_items, queues, reservations }
-Optiune = { place_id, name, walk_min, queue_min, prep_min, total_min, price_lei, route [[lng,lat],...] }
+Optiune = { place_id, name, label, menu_item_ids, walk_min, queue_min, prep_min, total_min, price_lei, route [[lng,lat],...] }
 
 route(from, to) -> [[lng,lat],...]     walkMin(from, to) -> număr
 ```
-- Drumul: cel mai scurt drum pe aleile din `shared/data/paths.geojson` (Dijkstra), cu 75 m pe minut. Dacă nu există alee, linie dreaptă înmulțită cu 1,3.
-- Coada la sosire: `oameni_la_sosire = max(0, oameni_acum - serviți_cât_merg) + rezervări_cu_eta_înaintea_ta`, apoi `queue_min = oameni_la_sosire × service_sec / servers / 60`. Dacă `trend` e `up`, se adaugă creșterea estimată din `wait_min_15`.
+Cererea are exact unul dintre câmpurile `products`, `category`, `place_type`, `place_id`:
+- `products` (listă de produse, de exemplu `["bere","hotdog"]`): locul trebuie să le aibă pe toate în stoc. Prețul este suma, iar prepararea este cea mai lungă dintre ele.
+- `category` (`drink` sau `food`): la fiecare loc se alege cel mai ieftin produs din categorie care respectă `max_price` și `vegan`.
+- `place_type` (de exemplu `wc`, `water`, `topup`, `medical`): cele mai rapide locuri de acel tip. Prepararea este 0, iar prețul lipsește.
+- `place_id`: exact acel loc, o singură opțiune. Dacă locul e închis, lista e goală.
+
+`label` spune ce primești („Cola”, „Bere + Hotdog”, „Toaletă”). `menu_item_ids` sunt produsele alese, ca aplicația să le poată pune direct în coș.
+
+Reguli de calcul:
+- Drumul: cel mai scurt drum pe aleile din `shared/data/paths.json` (Dijkstra), cu 75 m pe minut. `engine/` importă singur fișierul. Dacă nu există alee, linie dreaptă înmulțită cu 1,3.
+- Ora sosirii = `now` + `walk_min`.
+- Coada la sosire: `oameni_la_sosire = max(0, oameni_acum - serviți_cât_merg) + rezervări`, unde se numără rezervările cu `eta` între `now` și ora sosirii tale. Apoi `queue_min = oameni_la_sosire × service_sec / servers / 60`. Dacă `trend` e `up`, se adaugă creșterea estimată din `wait_min_15`.
 - Locurile cu `open = false` și produsele cu `in_stock = false` sunt sărite.
 
+`engine/` îl importă doar `api/` și `sim/`. Simulatorul îi dă ca `stare` lumea lui, cu oamenii virtuali aflați deja pe drum trecuți în `reservations`.
+
 ## 5. Endpoint-uri (`api/`)
-| Endpoint | Primește | Întoarce |
-|---|---|---|
-| `POST /api/fastest` | `{ product? , place_type?, position, max_price?, vegan?, user_id }` | `{ options: Optiune[] }` |
-| `POST /api/go` | `{ user_id, place_id, eta }` | `{ ok }` (scrie în `reservations`) |
-| `POST /api/chat` | `{ messages: [{role, content}], user_id, position }` | `{ reply, cards: Card[] }` |
-| `POST /api/plan` | `{ scenario, before, after }` (cifre din `sim_runs.result`) | `{ summary, actions: [{title, detail, place_id?}] }` |
-| `POST /api/grupeaza` | nimic (citește `reports` fără `alert_id`) | `{ alerts_created }` |
+| Endpoint | Primește | Întoarce | Cine îl cheamă |
+|---|---|---|---|
+| `POST /api/fastest` | cererea din secțiunea 4, fără `now`, plus `user_id` | `{ options: Optiune[] }` | aplicația |
+| `POST /api/go` | `{ user_id, place_id, eta }`, cu `eta` = ora festivalului + `walk_min` | `{ ok }` (scrie în `reservations`) | aplicația |
+| `POST /api/chat` | `{ messages: [{role, content}], user_id, position }` | `{ reply, cards: Card[] }` | componenta de chat |
+| `POST /api/report` | `{ user_id, place_id, kind, text? }` | `{ ok, alert_id? }` | aplicația, panoul (raportări simulate) |
+| `POST /api/plan` | `{ scenario, result }`, cu `result` = tot rezultatul `forward` din secțiunea 7 | `{ summary, actions: [{title, detail, place_id?}] }` | panoul |
+
+`/api/report` scrie raportarea în `reports` și tot el face gruparea: dacă există cel puțin 5 raportări pentru același loc și același tip în ultimele 10 minute de festival, creează o alertă sau crește `count` la alerta deschisă. Chatul folosește aceeași funcție pentru `raporteaza`. Nu există un endpoint separat de grupare.
 
 `Card` = `{ type: 'place', option: Optiune }` sau `{ type: 'transport', transport_id, text }` sau `{ type: 'lineup', artist, starts_at, stage_id }` sau `{ type: 'plan', steps: [{time, text, place_id?}] }`.
 
 ## 6. Mesajele hărții
 Forma: `{ source: 'zerocoada', type, payload }`. În aplicație trec prin WebView (`injectJavaScript` spre hartă, `window.ReactNativeWebView.postMessage` spre aplicație). Pe web trec prin `iframe.contentWindow.postMessage` și `window.parent.postMessage`. Omul 2 scrie o funcție `send()` care alege singură canalul.
 
-| Direcție | type | payload |
-|---|---|---|
-| spre hartă | `setPosition` | `{lng, lat}` |
-| spre hartă | `showRoute` | `{place_id, route}` |
-| spre hartă | `clearRoute` | nimic |
-| spre hartă | `focusPlace` | `{place_id}` |
-| spre hartă | `setFilter` | `{types: [...]}` |
-| de la hartă | `ready` | nimic |
-| de la hartă | `placeClicked` | `{place_id}` |
-| de la hartă | `positionChanged` | `{lng, lat}` |
+| Direcție | type | payload | Când |
+|---|---|---|---|
+| spre hartă | `setPosition` | `{lng, lat}` | aplicația are o poziție salvată sau reală |
+| spre hartă | `showRoute` | `{place_id, route}` | omul apasă „Pornește” sau „arată pe hartă” |
+| spre hartă | `clearRoute` | nimic | omul apasă „Am ajuns” |
+| spre hartă | `focusPlace` | `{place_id}` | aplicația vrea să arate un loc (comandă, plecare) |
+| spre hartă | `setFilter` | `{types: [...]}` | omul alege un filtru în aplicație |
+| de la hartă | `ready` | nimic | harta s-a încărcat |
+| de la hartă | `positionChanged` | `{lng, lat}` | imediat după `ready` (poziția de pornire, la `gate-a`) și la fiecare mutare cu degetul |
+| de la hartă | `placeClicked` | `{place_id}` | omul apasă pe un loc |
+| de la hartă | `placeAction` | `{place_id, action}` cu `action` = `go`, `order` sau `report` | omul apasă un buton din fișa locului |
+
+Fișa locului o desenează harta (Omul 2). În modul `user` are 3 butoane: „Du-mă aici” (`go`), „Comandă” (`order`, doar la baruri și mâncare) și „Raportează” (`report`). La apăsare, harta doar trimite `placeAction`, iar aplicația (Omul 3) face restul. În modul `admin` fișa nu are butoane.
 
 Linkul hărții: `MAP_URL?mode=user` (telefon, cu poziție și trasee) și `MAP_URL?mode=admin` (panou, cu aglomerația pornită și fără poziție).
 
@@ -79,3 +113,12 @@ forward: { before: Kpi, after: Kpi, per_place: [{place_id, wait_before, wait_aft
 compare: { no_app: [{t, avg_wait}], app: [{t, avg_wait}], adoption }
 Kpi = { avg_wait_min, max_wait_min, worst_place_id, people_leaving_30 }
 ```
+
+## 8. Componenta de chat
+`app/src/chat/ChatScreen.tsx` (Alexandru) primește de la aplicație (Omul 3): `userId`, `position`, `apiUrl` și `onShowOnMap(option)`. Componenta cheamă singură `/api/chat`. `onShowOnMap` face același lucru ca butonul „Pornește”. Componenta folosește doar componente de bază din React Native și pachetele deja instalate în `app/`. Dacă îi trebuie un pachet nou, Alexandru i-l cere Omului 3, care modifică `app/package.json`.
+
+## 9. Importuri, linkuri și chei
+- Din `shared/` se importă doar tipuri, cu `import type`. Datele se citesc din Supabase. Excepții: `engine/` importă `paths.json`, iar `sim/seed.ts` citește fișierele din `shared/data/`.
+- Fiecare folder are fișierul lui `.env`, cu numele din `.env.example`. Vite cere prefixul `VITE_`, iar Expo cere `EXPO_PUBLIC_`.
+- Linkurile publice sunt fixe: `https://zerocoada-api.vercel.app`, `https://zerocoada-map.vercel.app`, `https://zerocoada-app.vercel.app`, `https://zerocoada-panou.vercel.app`. Dacă un nume e luat, îi spui lui Alexandru, care schimbă `.env.example` și anunță echipa.
+- Publicarea se face din terminal, de pe contul tău de Vercel, nu prin legarea repo-ului de Vercel. Pe planul gratuit, Vercel poate refuza commit-urile colegilor dintr-un repo privat. Pașii sunt în [PLAN.md](PLAN.md).

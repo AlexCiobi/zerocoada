@@ -10,12 +10,12 @@ HACKSTAGE, 12-13 decembrie 2026. Echipa quantex.
 
 | Folder | Cine | Ce e |
 |---|---|---|
-| `shared/types.ts`, `shared/schema.sql` | Alexandru | contractul: cum arată datele, tabelele din Supabase |
+| `shared/types.ts`, `shared/schema.sql`, `.env.example`, `docs/CONTRACT.md` | Alexandru | contractul: cum arată datele, tabelele din Supabase |
 | `api/` | Alexandru | chatul AI, planul pentru organizator, gruparea raportărilor |
 | `app/src/chat/` | Alexandru | ecranul de chat din aplicație |
 | `map/` | Omul 2 | harta 3D (MapLibre), pagină separată, `?mode=user` / `?mode=admin` |
 | `engine/` | Omul 2 | calculul „cel mai rapid”: drum + coadă la sosire + preparare |
-| `shared/data/places.geojson`, `paths.geojson` | Omul 2 | toate locurile, cu id-uri fixe (`bar-1`, `food-2`, `wc-3`) |
+| `shared/data/places.geojson`, `paths.json` | Omul 2 | toate locurile, cu id-uri fixe (`bar-1`, `food-2`, `wc-3`) |
 | `app/` (fără `src/chat/`) | Omul 3 | aplicația Expo: taburi, căutare, comenzi, ecran barmani, transport, SOS |
 | `shared/data/menu.json`, `transport.json`, `lineup.json` | Omul 4 | datele demo |
 | `sim/` | Omul 4 | simulatorul cu 3.000 de oameni și scenariile |
@@ -38,7 +38,7 @@ Fiecare folder are un README cu ce trebuie să facă.
 1. Umbli doar în folderele tale. Vrei ceva de la altul? I-o ceri lui.
 2. `shared/types.ts` și `shared/schema.sql` le modifică doar Alexandru.
 3. Primul lucru urcat de fiecare e o variantă falsă care respectă contractul, ca să pornească totul la orice `git pull`.
-4. Cheile nu intră în git. Sunt în `.env` (ignorat). Cine adaugă o cheie nouă o trece și în `.env.example`, fără valoare.
+4. Cheile nu intră în git. Fiecare folder are `.env`-ul lui (ignorat), cu numele din `.env.example`. Dacă îți trebuie o cheie nouă, i-o ceri lui Alexandru, care o trece în `.env.example`.
 5. Fiecare folder pornește cu `npm run dev`. Scrie comanda în README-ul folderului tău.
 6. Niciodată `git push --force`.
 
