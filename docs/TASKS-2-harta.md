@@ -19,7 +19,7 @@ P0 = obligatoriu până la 18:00. P1 = până la 20:30. P2 = doar dacă rămâne
 - [ ] Faci fișa locului la apăsare: nume, coada acum, coada peste 15 minute, meniul cu prețuri, produsele terminate tăiate (citești `menu_items` live). În modul `user` fișa are butoanele „Du-mă aici”, „Comandă” și „Raportează”, care doar trimit `placeAction` (secțiunea 6). Restul îl face aplicația Omului 3. În modul `admin` fișa nu are butoane. Gata când fișa arată date reale și butoanele trimit mesajul.
 - [ ] Faci poziția omului: punct albastru, mutat cu degetul, și trimiți `positionChanged` la fiecare mutare. Când primești `setPosition`, muți punctul acolo. Gata când aplicația primește poziția nouă.
 - [ ] Desenezi traseul primit prin `showRoute` și centrezi harta pe el. Gata când un traseu apare de la poziție la loc.
-- [ ] Scrii calculul adevărat: Dijkstra pe `paths.geojson`, coada la sosire și rezervările, după secțiunea 4 a contractului, pentru toate cele 4 feluri de cerere (`products`, `category`, `place_type`, `place_id`). Scrii 5 teste simple și le rulezi cu `npx tsx --test`. Gata când barul apropiat cu coadă mare pierde în fața barului mai depărtat cu coadă mică.
+- [ ] Scrii calculul adevărat: Dijkstra pe `paths.json`, coada la sosire și rezervările, după secțiunea 4 a contractului, pentru toate cele 4 feluri de cerere (`products`, `category`, `place_type`, `place_id`). Scrii 5 teste simple și le rulezi cu `npx tsx --test`. Gata când barul apropiat cu coadă mare pierde în fața barului mai depărtat cu coadă mică.
 
 **16:00-20:30 (P1)**
 - [ ] Faci modul `?mode=admin`: fără poziție, cu stratul de aglomerație (hartă termică din `crowd`) și cu eticheta minutelor pe fiecare loc. Gata când panoul îl afișează în iframe.
