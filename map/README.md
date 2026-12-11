@@ -13,3 +13,5 @@ Comunicare prin postMessage:
 
 Până la 11:00: `shared/data/places.geojson` cu id-uri fixe.
 Varianta falsă, până la 12:00: puncte simple pe hartă.
+
+Detaliile exacte: [sarcinile](../docs/TASKS-2-harta.md) și [contractul](../docs/CONTRACT.md).

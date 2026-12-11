@@ -7,3 +7,5 @@
 - Răspunsuri salvate dinainte pentru scenariile din demo (fără internet).
 
 Varianta falsă, până la 12:00: răspuns text fix + o fișă fixă.
+
+Detaliile exacte: [sarcinile](../docs/TASKS-1-alexandru.md) și [contractul](../docs/CONTRACT.md).

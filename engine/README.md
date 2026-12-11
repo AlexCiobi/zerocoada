@@ -8,3 +8,5 @@ Cod TypeScript curat, fără dependențe. Îl folosesc chatul, aplicația și si
 - ține cont de câți oameni a trimis deja spre fiecare loc (tabelul reservations), ca să nu-i trimită pe toți în același loc
 
 Varianta falsă, până la 12:00: întoarce 3 rezultate fixe.
+
+Detaliile exacte: [sarcinile](../docs/TASKS-2-harta.md) și [contractul](../docs/CONTRACT.md).

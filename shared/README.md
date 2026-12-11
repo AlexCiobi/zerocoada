@@ -8,3 +8,5 @@
 - `data/menu.json`, `data/transport.json`, `data/lineup.json` (Omul 4): date demo.
 
 Realtime pornit pe: queues, orders, messages, alerts.
+
+Forma exactă a datelor: [contractul](../docs/CONTRACT.md).

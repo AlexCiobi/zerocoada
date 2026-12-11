@@ -15,13 +15,23 @@ HACKSTAGE, 12-13 decembrie 2026. Echipa quantex.
 | `app/src/chat/` | Alexandru | ecranul de chat din aplicație |
 | `map/` | Omul 2 | harta 3D (MapLibre), pagină separată, `?mode=user` / `?mode=admin` |
 | `engine/` | Omul 2 | calculul „cel mai rapid”: drum + coadă la sosire + preparare |
-| `shared/data/places.geojson` | Omul 2 | toate locurile, cu id-uri fixe (`bar-1`, `food-2`, `wc-3`) |
+| `shared/data/places.geojson`, `paths.geojson` | Omul 2 | toate locurile, cu id-uri fixe (`bar-1`, `food-2`, `wc-3`) |
 | `app/` (fără `src/chat/`) | Omul 3 | aplicația Expo: taburi, căutare, comenzi, ecran barmani, transport, SOS |
 | `shared/data/menu.json`, `transport.json`, `lineup.json` | Omul 4 | datele demo |
 | `sim/` | Omul 4 | simulatorul cu 3.000 de oameni și scenariile |
 | `dashboard/` | Omul 4 | panoul organizatorului |
 
 Fiecare folder are un README cu ce trebuie să facă.
+
+## Citește înainte să începi
+
+- [docs/PLAN.md](docs/PLAN.md): ce face aplicația, uneltele, programul zilei, lista de verificare comună
+- [docs/CONTRACT.md](docs/CONTRACT.md): tabelele, endpoint-urile, mesajele hărții, id-urile, ceasul festivalului
+- Sarcinile tale, cu căsuțe de bifat:
+  - [Alexandru: contractul, API-ul, chatul AI](docs/TASKS-1-alexandru.md)
+  - [Omul 2: harta 3D și calculul](docs/TASKS-2-harta.md)
+  - [Omul 3: aplicația și ecranul barmanilor](docs/TASKS-3-app.md)
+  - [Omul 4: datele, simulatorul, panoul](docs/TASKS-4-sim-panou.md)
 
 ## Reguli
 

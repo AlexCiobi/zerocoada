@@ -8,3 +8,5 @@
 - `forward(30 min)`: rulează înainte și întoarce cifrele, fără să schimbe starea de acum
 
 Varianta falsă, până la 12:00: scrie cozi la întâmplare în queues.
+
+Detaliile exacte: [sarcinile](../docs/TASKS-4-sim-panou.md) și [contractul](../docs/CONTRACT.md).

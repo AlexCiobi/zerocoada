@@ -12,3 +12,5 @@ Taburi: Hartă, Caută, Chat, Comenzi, Transport, SOS.
 - Versiunea web publicată pe Vercel
 
 Varianta falsă, până la 12:00: taburile goale care pornesc.
+
+Detaliile exacte: [sarcinile](../docs/TASKS-3-app.md) și [contractul](../docs/CONTRACT.md).

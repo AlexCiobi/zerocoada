@@ -7,3 +7,5 @@
 - graficul „fără aplicație vs cu aplicația”
 
 Până la 11:00: datele demo în `shared/data/` + script de încărcare în Supabase.
+
+Detaliile exacte: [sarcinile](../docs/TASKS-4-sim-panou.md) și [contractul](../docs/CONTRACT.md).
