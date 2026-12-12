@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Friend, FriendActivity } from '../../../../shared/types';
 import { formatTime } from '@/lib/clock';
 import { useFriends } from '@/lib/friends';
-import { sendToMap } from '@/lib/map';
 import { supabase } from '@/lib/supabase';
 import { v4, v4fonts } from '@/theme';
 
@@ -25,10 +24,11 @@ const STALE_MIN = 3;
 // react-native-web colorează bila comutatorului pornit separat (activeThumbColor nu e în tipurile RN).
 const WEB_THUMB = { activeThumbColor: v4.text } as object;
 
-/** Lista Prieteni (din bara de sus a hărții): unde e fiecare, comutatoarele și întâlnirea. Harta desenează restul. */
+/** Lista „Prieteni demo” (din bara de sus a hărții): unde e fiecare, „Arată prietenii” și întâlnirea. Harta desenează restul.
+ *  Varianta demo: omul nu își publică poziția (vezi lib/friends.tsx). */
 export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { bottom } = useSafeAreaInsets();
-  const { friends, meetup, sharing, shown, busy, error, setSharing, setShown, focus, meetWith, cancelMeetup } = useFriends();
+  const { friends, meetup, shown, error, setShown, focus, pickMeetup, cancelMeetup } = useFriends();
   const [names, setNames] = useState<Record<string, string>>({});
 
   // Numele locurilor (scena, barul) pentru „unde e”; o singură citire.
@@ -48,8 +48,7 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
     return [DOING[f.activity] ?? f.activity, place, ago >= STALE_MIN ? `acum ${ago} min` : null].filter(Boolean).join(' · ');
   };
   const pick = () => {
-    if (!shown) setShown(true);
-    sendToMap('pickMeetup', { active: true });
+    pickMeetup();
     onClose();
   };
 
@@ -60,7 +59,7 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
         <View style={styles.grabber} />
         <View style={styles.head}>
           <Text style={styles.title} accessibilityRole="header">
-            Prieteni
+            Prieteni demo
           </Text>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Închide" hitSlop={10} style={styles.x}>
             <Ionicons name="close" size={18} color={v4.text} />
@@ -122,15 +121,10 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
           </View>
 
           {!meetup && here.length ? (
-            <View style={styles.actions}>
-              <Pressable onPress={() => meetWith(here.map((f) => f.user_id))} disabled={busy} accessibilityRole="button" style={[styles.btn, busy && { opacity: 0.6 }]}>
-                {busy ? <ActivityIndicator color={v4.onAccent} /> : <Text style={styles.btnText}>Ne vedem toți</Text>}
-              </Pressable>
-              <Pressable onPress={pick} accessibilityRole="button" style={styles.btn2}>
-                <Ionicons name="map" size={17} color={v4.text} />
-                <Text style={styles.btn2Text}>Aleg locul</Text>
-              </Pressable>
-            </View>
+            <Pressable onPress={pick} accessibilityRole="button" style={styles.btn}>
+              <Ionicons name="map" size={17} color={v4.onAccent} />
+              <Text style={styles.btnText}>Alege locul întâlnirii</Text>
+            </Pressable>
           ) : null}
           {error ? <Text style={styles.err}>{error}</Text> : null}
 
@@ -138,13 +132,6 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
             <View style={styles.toggle}>
               <Text style={styles.toggleText}>Arată prietenii pe hartă</Text>
               <Switch value={shown} onValueChange={setShown} trackColor={{ true: v4.accent, false: 'rgba(255,255,255,0.18)' }} thumbColor={v4.text} {...WEB_THUMB} accessibilityLabel="Arată prietenii pe hartă" />
-            </View>
-            <View style={[styles.toggle, styles.sep]}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.toggleText}>Arată-mă prietenilor</Text>
-                <Text style={styles.where}>{sharing ? 'Prietenii îți văd locul pe hartă' : 'Prietenii nu te văd'}</Text>
-              </View>
-              <Switch value={sharing} onValueChange={setSharing} trackColor={{ true: v4.accent, false: 'rgba(255,255,255,0.18)' }} thumbColor={v4.text} {...WEB_THUMB} accessibilityLabel="Arată-mă prietenilor" />
             </View>
           </View>
         </ScrollView>
@@ -174,11 +161,8 @@ const styles = StyleSheet.create({
   where: { fontFamily: v4fonts.body, fontSize: 13, color: v4.text2, marginTop: 2 },
   empty: { alignItems: 'center', gap: 8, padding: 20 },
   muted: { fontFamily: v4fonts.body, fontSize: 14, color: v4.text2 },
-  actions: { flexDirection: 'row', gap: 8 },
-  btn: { flex: 1, height: 50, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: v4.accent },
+  btn: { height: 50, borderRadius: 999, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: v4.accent },
   btnText: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.onAccent },
-  btn2: { height: 50, paddingHorizontal: 18, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: v4.glass, borderWidth: 1, borderColor: v4.glassEdge },
-  btn2Text: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.text },
   err: { fontFamily: v4fonts.medium, fontSize: 14, color: v4.bad },
   toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 14, minHeight: 56, paddingVertical: 8 },
   toggleText: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.text },

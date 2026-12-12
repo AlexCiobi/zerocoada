@@ -2,8 +2,6 @@ import type {
   FastestRequest,
   FastestResponse,
   GoRequest,
-  MeetupRequest,
-  MeetupSuggestion,
   Optiune,
   ReportRequest,
   ReportResponse,
@@ -36,11 +34,6 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 /** Cele mai rapide 3 variante (drum + coadă + preparare). Ora o pune API-ul din sim_state. */
 export async function fastest(req: FastestRequest): Promise<Optiune[]> {
   return (await post<FastestResponse>('/api/fastest', req)).options ?? [];
-}
-
-/** Cel mai bun loc de întâlnire pentru tine și prietenii aleși (CONTRACT §11). */
-export function meetup(req: MeetupRequest): Promise<MeetupSuggestion> {
-  return post<MeetupSuggestion>('/api/meetup', req);
 }
 
 /** Rezervă locul la sosire. eta = ora festivalului + walk_min (vezi clock.etaAfter). */
