@@ -132,7 +132,7 @@ export type FromMapMessage =
   | Msg<'placeClicked', { place_id: string }>
   | Msg<'placeAction', { place_id: string; action: 'go' | 'order' | 'report' }>
   | Msg<'placeOpened', { place_id: string }>
-  | Msg<'placeClosed', Record<string, never>>
+  | Msg<'placeClosed'>
 export type MapMessage = ToMapMessage | FromMapMessage
 
 // ---------- simulatorul (contract, secțiunea 7) ----------
