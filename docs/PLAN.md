@@ -10,7 +10,7 @@ HACKSTAGE, 12 decembrie, 10:00-22:00. Contractul e în [CONTRACT.md](CONTRACT.md
 | # | Funcție | Prioritate |
 |---|---|---|
 | 1 | Intri cu un nume, fără cont. Poziția e reală sau simulată (te muți cu degetul pe hartă). | P0 |
-| 2 | Harta 3D arată scenele, barurile, mâncarea, toaletele, apa gratuită, încărcarea brățării, porțile, punctul medical. Fiecare loc are culoarea cozii: verde sub 5 min, galben 5-15, roșu peste 15. | P0 |
+| 2 | Harta 3D arată scenele, barurile, mâncarea, toaletele, apa gratuită, încărcarea brățării, porțile, punctul medical. Fiecare loc are culoarea cozii: verde sub 5 min, galben 5-12, roșu peste 12 (aceleași praguri peste tot: hartă, aplicație, chat). | P0 |
 | 3 | Apeși pe un loc și vezi fișa: meniu, prețuri, coada acum, coada peste 15 minute, ce s-a terminat. | P0 |
 | 4 | „Cel mai rapid”: alegi un produs (Cola, Fanta, Bere, Apă, Pizza, Burger, Shaorma) sau un tip de loc (Toaletă, Apă gratuită, Încărcare brățară). Primești 3 variante ordonate după timp total = drum + coadă la sosire + preparare. Traseul apare pe hartă. | P0 |
 | 5 | Calculul ține cont de oamenii deja trimiși spre fiecare loc, ca să nu trimită pe toată lumea la același bar. | P0 |
