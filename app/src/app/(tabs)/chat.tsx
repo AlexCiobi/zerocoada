@@ -2,6 +2,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ChatScreen from '@/chat/ChatScreen';
+import { useTabBarSpace } from '@/lib/layout';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
@@ -14,9 +15,10 @@ export default function ChatTab() {
   const { user } = useUser();
   const position = usePosition();
   const { startRoute } = useRoute();
+  const tabSpace = useTabBarSpace();
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { paddingBottom: tabSpace }]} edges={['top']}>
       {user && position ? (
         <ChatScreen userId={user.id} position={position} apiUrl={API_URL} onShowOnMap={startRoute} />
       ) : (

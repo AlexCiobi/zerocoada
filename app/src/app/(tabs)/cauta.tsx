@@ -11,6 +11,7 @@ import { Backdrop } from '@/components/v4/Backdrop';
 import { Glass } from '@/components/v4/Glass';
 import { TopBar } from '@/components/v4/TopBar';
 import { fastest } from '@/lib/api';
+import { useTabBarSpace } from '@/lib/layout';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
@@ -65,6 +66,7 @@ export default function SearchTab() {
   const position = usePosition();
   const { startRoute, starting } = useRoute();
   const { top } = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
   const [item, setItem] = useState<Item | null>(null);
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [query, setQuery] = useState('');
@@ -121,7 +123,7 @@ export default function SearchTab() {
       <TopBar />
 
       {!item ? (
-        <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: heroTop }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: heroTop, paddingBottom: tabSpace + 16 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <Animated.View style={heroStyle}>
             <Text style={styles.meta}>
               DRUM + COADĂ + PREPARARE <Text style={styles.slash}>/</Text> LIVE
@@ -157,7 +159,7 @@ export default function SearchTab() {
           {groups.length === 0 ? <Text style={styles.empty}>Nimic pentru „{query}”.</Text> : null}
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: heroTop - 26 }]} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: heroTop - 26, paddingBottom: tabSpace + 16 }]} showsVerticalScrollIndicator={false}>
           <Animated.View style={heroStyle}>
             <Pressable onPress={back} accessibilityRole="button" accessibilityLabel="Înapoi, altceva" hitSlop={8} style={styles.backWrap}>
               <Glass style={styles.back}>

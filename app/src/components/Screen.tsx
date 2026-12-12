@@ -2,14 +2,16 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useTabBarSpace } from '@/lib/layout';
 import { colors, fonts, space } from '@/theme';
 
 type Props = { title: string; subtitle?: string; children?: ReactNode };
 
 export function Screen({ title, subtitle, children }: Props) {
+  const tabSpace = useTabBarSpace();
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={styles.body}>
+      <View style={[styles.body, { paddingBottom: tabSpace }]}>
         <Text style={styles.title}>{title}</Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         {children}
