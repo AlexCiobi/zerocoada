@@ -141,7 +141,7 @@ Kpi = { avg_wait_min, max_wait_min, worst_place_id, people_leaving_30 }
 ## 9. Importuri, linkuri și chei
 - Din `shared/` se importă doar tipuri, cu `import type`. Datele se citesc din Supabase. Excepții: `engine/` importă `paths.json`, iar `sim/seed.ts` citește fișierele din `shared/data/`.
 - Fiecare folder are fișierul lui `.env`, cu numele din `.env.example`. Vite cere prefixul `VITE_`, iar Expo cere `EXPO_PUBLIC_`.
-- Linkurile publice sunt fixe: `https://zerocoada-api.vercel.app`, `https://zerocoada-map.vercel.app`, `https://zerocoada-app.vercel.app`, `https://zerocoada-panou.vercel.app`. Dacă un nume e luat, îi spui lui Alexandru, care schimbă `.env.example` și anunță echipa.
+- Linkurile publice sunt fixe: `https://zerocoada-api.vercel.app`, `https://zerocoada-map.vercel.app`, `https://zerocoada.vercel.app`, `https://zerocoada-panou.vercel.app`. Dacă un nume e luat, îi spui lui Alexandru, care schimbă `.env.example` și anunță echipa.
 - Publicarea se face din terminal, de pe contul tău de Vercel, nu prin legarea repo-ului de Vercel. Pe planul gratuit, Vercel poate refuza commit-urile colegilor dintr-un repo privat. Pașii sunt în [PLAN.md](PLAN.md).
 
 ## 10. Câtă lume e și unde (`config/live.json`, 12 dec seara)

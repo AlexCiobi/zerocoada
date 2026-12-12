@@ -10,7 +10,7 @@ Taburi: Hartă, Caută, Chat, Comenzi, Transport, SOS.
 - Ecran barmani (`/bar/bar-1`, web): comenzi de pregătit, „gata”, „predat”, „s-a terminat X”
 - Transport: destinații, recomandare, loc pe tranșă de oră cu QR, taxi împărțit
 - Alerte „anunță-mă când”, raportare dintr-o atingere, SOS cu locația, mesaje de la organizator, ultimele date salvate
-- Versiunea web publicată la `https://zerocoada-app.vercel.app`
+- Versiunea web publicată la `https://zerocoada.vercel.app`
 
 Varianta falsă, până la 12:00: taburile goale care pornesc.
 

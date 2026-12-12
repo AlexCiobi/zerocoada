@@ -60,7 +60,7 @@ Publicăm din terminal, fiecare de pe contul lui de Vercel, fără să legăm re
 |---|---|---|---|
 | API | Alexandru | din rădăcina repo-ului, proiect cu Root Directory = `api`: `npx vercel --prod` | `https://zerocoada-api.vercel.app` |
 | Harta | Andrei | în `map/`: `npm run build`, apoi `npx vercel deploy dist --prod` | `https://zerocoada-map.vercel.app` |
-| Aplicația web | Radu | în `app/`: `npx expo export -p web`, apoi `npx vercel deploy dist --prod` | `https://zerocoada-app.vercel.app` |
+| Aplicația web | Alexandru | pașii din CLAUDE.md, „Git și publicare” | `https://zerocoada.vercel.app` |
 | Panoul | Luca | în `dashboard/`: `npm run build`, apoi `npx vercel deploy dist --prod` | `https://zerocoada-panou.vercel.app` |
 
 Harta, aplicația și panoul se construiesc pe laptop, deci cheile vin din fișierul `.env` al folderului. Simulatorul nu se publică, rulează pe un laptop. Dacă un nume de proiect e luat, îi spui lui Alexandru, care schimbă linkul în `.env.example`.
