@@ -159,7 +159,7 @@ export default function App() {
       <main className="main">
         <div className="left">
           <div className="map">
-            <iframe src={`${MAP_URL}?mode=admin`} title="Harta festivalului" style={{ visibility: mapReady ? 'visible' : 'hidden' }} />
+            <iframe src={`${MAP_URL}?mode=admin`} title="Harta festivalului" />
             {!mapReady && (
               <div className="map-wait">
                 <div className="title">Harta</div>
