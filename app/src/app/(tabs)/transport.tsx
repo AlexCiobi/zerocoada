@@ -295,7 +295,7 @@ export default function TransportTab() {
         {mode !== 'taxi' ? <Text style={styles.note}>Trenuri: mersul oficial 2026–2027 (data.gov.ro). Autobuze: autogari.ro. Navetele festivalului sunt demo. Locurile libere sunt estimate. Soldul e demo, nu bani reali.</Text> : null}
       </ScrollView>
 
-      <ZoomModal visible={!!sheet} onClose={() => setSheet(null)} kind="sheet" style={styles.sheetBox}>
+      <ZoomModal visible={!!sheet} onClose={() => setSheet(null)} kind="sheet" radius={34} style={styles.sheetBox}>
         <View style={[styles.sheet, { paddingBottom: Math.max(bottom, 16) + 12 }]}>
           <View style={styles.grabber} />
           <Morph>
@@ -328,7 +328,7 @@ const DepartureCard = memo(function DepartureCard({ t, stop, also, walk, first, 
   // Ordinea contează: biletul tău, apoi regulile din book_transport.
   const [label, enabled] = mine ? [`Rezervat · ${booking!.code}`, true]
     : booking ? ['Ai deja un loc rezervat', false]
-    : left < CUTOFF_MIN ? ['Prea târziu pentru rezervare', false]
+    : left < CUTOFF_MIN ? ['Rezervări închise', false]
     : !bookable(t) ? ['Fără locuri', false]
     : ['Rezervă loc', true];
   return (
@@ -338,7 +338,7 @@ const DepartureCard = memo(function DepartureCard({ t, stop, also, walk, first, 
         <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
           <View style={styles.lineRow}>
             <Ionicons name={ICON[t.mode]} size={16} color={v4.text} />
-            <Text style={styles.line} numberOfLines={1}>{t.line_no ?? t.destination}</Text>
+            <Text style={styles.line} numberOfLines={2}>{t.line_no ?? t.destination}</Text>
           </View>
           <Text style={styles.op} numberOfLines={1}>{t.operator ?? ''}{t.is_demo ? ' · demo' : ''}</Text>
         </View>
@@ -520,7 +520,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   time: { fontFamily: v4fonts.display, fontSize: 44, lineHeight: 48, letterSpacing: -1.1, color: v4.text },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
-  line: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text, flexShrink: 1 },
+  // rutele lungi de autobuz („Costinești - Aeroport Băneasa”) trec pe al doilea rând, nu se taie
+  line: { fontFamily: v4fonts.bold, fontSize: 15, lineHeight: 19, color: v4.text, flexShrink: 1, textAlign: 'right' },
   op: { fontFamily: v4fonts.body, fontSize: 13, color: v4.text2, marginTop: 2 },
   dest: { fontFamily: v4fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.4, color: v4.text, marginTop: 10 },
   arr: { color: v4.text },
@@ -535,7 +536,7 @@ const styles = StyleSheet.create({
   btn2: { height: 50, borderRadius: 999, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8 },
   btn2Text: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text },
   btnMine: { backgroundColor: v4.soft },
-  btnOff: { backgroundColor: 'rgba(246,247,244,0.10)', boxShadow: 'none' },
+  btnOff: { backgroundColor: 'rgba(246,247,244,0.10)', borderColor: 'transparent', boxShadow: 'none' },
   lit: LIT,
   btnDanger: { backgroundColor: v4.bad },
   wallet: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 14, paddingHorizontal: 12, height: 30, borderRadius: 999, backgroundColor: v4.softBg, borderWidth: 1, borderColor: v4.softEdge },

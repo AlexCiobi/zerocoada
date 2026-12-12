@@ -280,8 +280,8 @@ export default function AcumTab() {
                           <Text style={styles.qUnit}>min</Text>
                         </View>
                         <Text style={styles.qLabel} numberOfLines={1}>
-                          {x.label}
-                          {o ? ` · ${o.name}` : ' · indisponibil'}
+                          {/* doar locul: tipul îl spune deja iconița (altfel „Apă gratuită · Apă gratuită 3” nu încăpea) */}
+                          {o ? o.name : `${x.label} · indisponibil`}
                         </Text>
                         {rising ? <Text style={styles.qRise}>Coada urcă la {x.wait_in_15} min</Text> : null}
                       </View>

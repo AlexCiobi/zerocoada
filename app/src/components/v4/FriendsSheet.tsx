@@ -55,7 +55,7 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
   };
 
   return (
-    <ZoomModal visible={visible} onClose={onClose} kind="sheet" closeLabel="Închide lista de prieteni" style={styles.sheetBox}>
+    <ZoomModal visible={visible} onClose={onClose} kind="sheet" radius={32} closeLabel="Închide lista de prieteni" style={styles.sheetBox}>
       <View style={[styles.sheet, { paddingBottom: Math.max(bottom, 16) + 12 }]}>
         <View style={styles.grabber} />
         <View style={styles.head}>

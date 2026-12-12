@@ -39,7 +39,7 @@ export function ChatSheet() {
   const { startRoute } = useRoute();
   const { top } = useSafeAreaInsets();
   // se deschide din butonul apăsat (zoom ca în iOS) și se strânge înapoi în el
-  const z = useZoom(visible);
+  const z = useZoom(visible, { bg: '#1A1C1A', radius: 34 });
 
   useEffect(() => {
     if (!visible || Platform.OS !== 'web') return;
@@ -55,11 +55,13 @@ export function ChatSheet() {
   };
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={visible ? 'auto' : 'none'} accessibilityElementsHidden={!visible} importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'} aria-hidden={!visible}>
+    <View ref={z.stage} style={StyleSheet.absoluteFill} pointerEvents={visible ? 'auto' : 'none'} accessibilityElementsHidden={!visible} importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'} aria-hidden={!visible}>
       <Animated.View style={[styles.shade, { opacity: z.fade }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="Închide chatul" />
       </Animated.View>
-      <View ref={z.box} style={[styles.sheetBox, { top: top + 58 }]} pointerEvents="box-none">
+      {z.ghost}
+      {/* închis: nimic din foaie nu prinde atingeri (box-none ar lăsa copiii să le prindă și ar bloca bara de taburi) */}
+      <View ref={z.box} style={[styles.sheetBox, { top: top + 58 }]} pointerEvents={visible ? 'box-none' : 'none'}>
       <Animated.View style={[styles.sheet, z.zoom]} accessibilityViewIsModal={visible}>
         <View style={styles.head}>
           <View style={styles.grab} />
