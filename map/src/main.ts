@@ -164,7 +164,7 @@ function renderSheet(id: string) {
   sheet.querySelectorAll<HTMLButtonElement>('[data-a]').forEach(b => b.addEventListener('click', () => {
     send({ type: 'placeAction', payload: { place_id: id, action: b.dataset.a as 'go' | 'order' | 'report' } })
     const p = places.find(q => q.id === id)
-    if (b.dataset.a === 'go' && me && p && window.parent === window && !(window as { ReactNativeWebView?: unknown }).ReactNativeWebView) showRoute(walkRoute(me.getLngLat(), p), p.id)
+    if (b.dataset.a === 'go' && me && p && !embedded()) showRoute(walkRoute(me.getLngLat(), p), p.id)
   }))
 }
 
@@ -317,6 +317,7 @@ function drawCrowd() {
   }, 1000)
 }
 
+const embedded = () => window.parent !== window || !!(window as { ReactNativeWebView?: unknown }).ReactNativeWebView
 // navigarea: traseul se scurtează cât mergi, iar sus apare timpul rămas
 let nav: { coords: Coord[]; name: string } | null = null
 const navEl = Object.assign(document.createElement('div'), { className: 'nav', hidden: true })
@@ -340,7 +341,8 @@ function showRoute(coords: Coord[], placeId?: string) {
   if (coords.length < 2) return
   closeSheet() // ca în Apple Maps: fișa face loc traseului
   drawRoute(coords)
-  if (mode === 'user') { if (placeId) tags.get(placeId)?.classList.add('on'); nav = { coords, name: places.find(p => p.id === placeId)?.name ?? 'destinație' }; navEl.hidden = false; updateNav() }
+  // în aplicație banda e a lui Radu (INTERFATA.md): harta doar scurtează traseul
+  if (mode === 'user') { if (placeId) tags.get(placeId)?.classList.add('on'); nav = { coords, name: places.find(p => p.id === placeId)?.name ?? 'destinație' }; navEl.hidden = embedded(); updateNav() }
   const b = new maplibregl.LngLatBounds(coords[0], coords[0]); coords.forEach(c => b.extend(c))
   const desktop = innerWidth >= 900, pad = 60
   map.fitBounds(b, { padding: desktop && openId ? { left: 460 + pad, top: pad, right: pad, bottom: pad } : { left: pad, right: pad, top: 90, bottom: (openId ? sheet.offsetHeight : 0) + pad },
