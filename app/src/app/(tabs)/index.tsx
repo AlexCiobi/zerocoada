@@ -15,7 +15,7 @@ import { TopBar } from '@/components/v4/TopBar';
 import { fetchAcasa } from '@/lib/acasa';
 import { useChatSheet } from '@/lib/chatSheet';
 import { useClock } from '@/lib/clock';
-import { useTabBarSpace } from '@/lib/layout';
+import { useHeaderBottom, useTabBarSpace } from '@/lib/layout';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
@@ -51,6 +51,7 @@ export default function AcumTab() {
   const chat = useChatSheet();
   const { top } = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
+  const headerBottom = useHeaderBottom();
 
   const [data, setData] = useState<AcasaResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -120,7 +121,7 @@ export default function AcumTab() {
       <Backdrop source={PHOTO} />
       <TopBar right="clock" />
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingTop: Math.max(top, 14) + 8 + 48 + 28, paddingBottom: tabSpace + 84 }]}
+        contentContainerStyle={[styles.scroll, { paddingTop: headerBottom + 28, paddingBottom: tabSpace + 84 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled">
         {/* ---- artistul de acum ---- */}
@@ -150,8 +151,9 @@ export default function AcumTab() {
                   set.artist
                 ) : (
                   <>
-                    S-a terminat{'\n'}
-                    <Text style={{ color: v4.accent }}>pe azi.</Text>
+                    {/* API-ul nu trimite nici set acum, nici următorul: spunem doar ce știm. */}
+                    Niciun concert{'\n'}
+                    <Text style={{ color: v4.accent }}>acum.</Text>
                   </>
                 )}
               </Text>

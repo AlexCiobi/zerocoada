@@ -53,16 +53,11 @@ export function MapQuickPanel({ visible, bottom, onHeight }: { visible: boolean;
     return () => clearInterval(t);
   }, [position?.lng, position?.lat, load]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [, tick] = useState(0);
-  const counting = !!acasa?.next; // fără set următor nu avem ce număra
-  useEffect(() => {
-    if (!counting) return;
-    const t = setInterval(() => tick((n) => n + 1), 1000);
-    return () => clearInterval(t);
-  }, [counting]);
-  const nowMs = new Date(clock.live ? clock.simTime : (acasa?.now ?? clock.simTime)).getTime();
-  const show = acasa?.next ?? null;
-  const toShow = show ? new Date(show.starts_at).getTime() - nowMs : 0;
+  // Artistul și ora din program (nu o numărătoare: fără ceas live, ora de bază vine din API doar la 30 s
+  // și simulatorul merge x60, deci secundele înghețau pe „00”). Dacă nu mai urmează nimic: cine cântă acum.
+  const show = acasa?.next ?? acasa?.live ?? null;
+  const isLive = !!acasa && !acasa.next && !!acasa.live;
+  void clock;
 
   return (
     <Animated.View
@@ -105,24 +100,22 @@ export function MapQuickPanel({ visible, bottom, onHeight }: { visible: boolean;
           })}
         </View>
         {/* Rândul concertului e mereu rezervat: înălțimea panoului nu se schimbă când vin datele (inset_bottom se fixează o dată). */}
-        {show && toShow > 0 ? (
-          <View style={styles.count} accessible accessibilityLabel={`Următorul concert: ${show.artist}, la ${hhmm(show.starts_at)}`}>
+        {show ? (
+          <View
+            style={styles.count}
+            accessible
+            accessibilityLabel={isLive ? `Cântă acum ${show.artist}, până la ${hhmm(show.ends_at)}` : `Urmează ${show.artist}, la ${hhmm(show.starts_at)}`}>
             <Ionicons name="musical-notes" size={17} color={v4.soft} />
             <Text style={styles.countLabel} numberOfLines={1}>
-              {show.artist.toUpperCase()} URCĂ ÎN
+              {isLive ? 'ACUM' : 'URMEAZĂ'} · {show.artist.toUpperCase()}
             </Text>
-            <Text style={styles.countNum}>
-              {Math.floor(toShow / 60000)}
-              <Text style={styles.countUnit}>M </Text>
-              {String(Math.floor((toShow % 60000) / 1000)).padStart(2, '0')}
-              <Text style={styles.countUnit}>S</Text>
-            </Text>
+            <Text style={styles.countNum}>{isLive ? `până la ${hhmm(show.ends_at)}` : hhmm(show.starts_at)}</Text>
           </View>
         ) : (
-          <View style={[styles.count, styles.countEmpty]} accessible accessibilityLabel={acasa ? 'Niciun concert în curând' : 'Se încarcă programul'}>
+          <View style={[styles.count, styles.countEmpty]} accessible accessibilityLabel={acasa ? 'Niciun concert în program' : 'Se încarcă programul'}>
             <Ionicons name="musical-notes" size={17} color={v4.text3} />
             <Text style={[styles.countLabel, { color: v4.text3 }]} numberOfLines={1}>
-              {acasa ? 'NICIUN CONCERT ÎN CURÂND' : 'SE ÎNCARCĂ PROGRAMUL…'}
+              {acasa ? 'NICIUN CONCERT ÎN PROGRAM' : 'SE ÎNCARCĂ PROGRAMUL…'}
             </Text>
           </View>
         )}

@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { usePathname } from 'expo-router';
 import { useEffect, useRef, type ComponentType } from 'react';
-import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ChatScreenProps, Optiune } from '../../../../shared/types';
 import ChatScreen from '@/chat/ChatScreen';
 import { useChatSheet, type ChatSeedMessage } from '@/lib/chatSheet';
-import { useTabBarSpace } from '@/lib/layout';
+import { COLUMN_MAX, useTabBarSpace } from '@/lib/layout';
 import { useMapLayout } from '@/lib/mapLayout';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
@@ -28,8 +28,10 @@ export function ChatFab() {
   const tabSpace = useTabBarSpace();
   const onMap = usePathname() === '/harta';
   const map = useMapLayout();
+  const { width } = useWindowDimensions();
   if (visible) return null;
-  const pos = onMap && map.panelVisible && map.panelBottomSpace > 0 ? { bottom: map.panelBottomSpace + 8, right: 16 } : { bottom: tabSpace + 8, right: 16 };
+  const right = Math.max(16, (width - COLUMN_MAX) / 2);
+  const pos = onMap && map.panelVisible && map.panelBottomSpace > 0 ? { bottom: map.panelBottomSpace + 8, right } : { bottom: tabSpace + 8, right };
   return (
     <Pressable onPress={() => open()} accessibilityRole="button" accessibilityLabel="Întreabă asistentul" style={({ pressed }) => [styles.fab, pos, pressed && { transform: [{ scale: 0.92 }] }]}>
       <Ionicons name="chatbubble-ellipses" size={27} color={v4.onAccent} />

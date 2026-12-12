@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Mark } from '@/components/v4/Mark';
 import { formatTime, useClock } from '@/lib/clock';
+import { COLUMN_MAX, HEADER_TOP_GAP } from '@/lib/layout';
 import { v4, v4fonts } from '@/theme';
 
 /** Butoanele care plutesc sus (INTERFATA.md §2): simbolul în cerc lila, în dreapta pastila „Comenzi”. */
@@ -12,7 +13,7 @@ export function TopBar({ right = 'comenzi' }: { right?: 'comenzi' | 'clock' }) {
   const { top } = useSafeAreaInsets();
   const clock = useClock();
   return (
-    <View style={[styles.wrap, { top: Math.max(top, 14) + 8 }]} pointerEvents="box-none">
+    <View style={[styles.wrap, { top: Math.max(top, 14) + HEADER_TOP_GAP }]} pointerEvents="box-none">
       <View style={styles.logo} accessibilityRole="image" accessibilityLabel="ZeroCoadă">
         <Mark size={24} color={v4.onAccent} />
       </View>
@@ -34,7 +35,7 @@ export function TopBar({ right = 'comenzi' }: { right?: 'comenzi' | 'clock' }) {
 const shadow = { shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 6 };
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 12, right: 12, maxWidth: 520, marginHorizontal: 'auto', zIndex: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  wrap: { position: 'absolute', left: 12, right: 12, maxWidth: COLUMN_MAX, marginHorizontal: 'auto', zIndex: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   logo: { width: 48, height: 48, borderRadius: 24, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center', ...shadow },
   pill: { height: 48, borderRadius: 999, paddingHorizontal: 18, backgroundColor: v4.accent, flexDirection: 'row', alignItems: 'center', gap: 8, ...shadow },
   pillText: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.onAccent },

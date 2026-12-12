@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Backdrop } from '@/components/v4/Backdrop';
-import { useTabBarSpace } from '@/lib/layout';
+import { TopBar } from '@/components/v4/TopBar';
+import { useHeaderBottom, useTabBarSpace } from '@/lib/layout';
 import { fonts, v4 } from '@/theme';
 
 // Erou v4 (INTERFATA.md): titlu pe două rânduri, al doilea lila, peste poza de fundal.
@@ -11,11 +11,12 @@ type Props = { title: string; accent?: string; subtitle?: string; photo?: ImageS
 
 export function Screen({ title, accent, subtitle, photo, children }: Props) {
   const tabSpace = useTabBarSpace();
-  const { top } = useSafeAreaInsets();
+  const headerBottom = useHeaderBottom();
   return (
     <View style={styles.safe}>
       {photo ? <Backdrop source={photo} /> : null}
-      <View style={[styles.body, { paddingTop: Math.max(top, 14) + 84, paddingBottom: tabSpace }]}>
+      <TopBar right="clock" />
+      <View style={[styles.body, { paddingTop: headerBottom + 28, paddingBottom: tabSpace }]}>
         <Text style={styles.title}>
           {title}
           {accent ? <Text style={{ color: v4.accent }}>{'\n' + accent}</Text> : null}

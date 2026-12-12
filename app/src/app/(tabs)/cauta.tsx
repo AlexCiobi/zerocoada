@@ -11,7 +11,7 @@ import { Backdrop } from '@/components/v4/Backdrop';
 import { Glass } from '@/components/v4/Glass';
 import { TopBar } from '@/components/v4/TopBar';
 import { fastest } from '@/lib/api';
-import { useTabBarSpace } from '@/lib/layout';
+import { useHeaderBottom, useTabBarSpace } from '@/lib/layout';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
@@ -71,7 +71,8 @@ export default function SearchTab() {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [query, setQuery] = useState('');
   const reqId = useRef(0);
-  const heroTop = Math.max(top, 14) + 8 + 48 + 28; // sub butoanele care plutesc
+  const headerBottom = useHeaderBottom();
+  const heroTop = headerBottom + 28; // titlul, sub butoanele care plutesc
 
   const search = useCallback(
     async (it: Item) => {
@@ -159,7 +160,7 @@ export default function SearchTab() {
           {groups.length === 0 ? <Text style={styles.empty}>Nimic pentru „{query}”.</Text> : null}
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: heroTop - 26, paddingBottom: tabSpace + 16 }]} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: headerBottom + 16, paddingBottom: tabSpace + 16 }]} showsVerticalScrollIndicator={false}>
           <Animated.View style={heroStyle}>
             <Pressable onPress={back} accessibilityRole="button" accessibilityLabel="Înapoi, altceva" hitSlop={8} style={styles.backWrap}>
               <Glass style={styles.back}>
