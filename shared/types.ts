@@ -80,8 +80,18 @@ export type TransportBooking = {
 export type Wallet = { user_id: string; balance: number; held: number; updated_at: string }
 /** Ce întorc funcțiile book_transport / cancel_booking / board_booking (supabase.rpc). */
 export type BookResult =
-  | { ok: true; booking_id?: string; code?: string; balance: number; held: number }
-  | { ok: false; reason: 'not_found' | 'already_booked' | 'too_late' | 'full' | 'no_funds' | 'not_active'; message: string }
+  | {
+      ok: true; booking_id?: string; code?: string; balance: number; held: number
+      /** Câte schimbări mai are omul în noaptea asta (0 sau 1). Vine de la book_transport și cancel_booking. */
+      changes_left?: number
+      /** Doar la cancel_booking: true = era a doua rezervare, garanția de 5 lei s-a pierdut. */
+      deposit_lost?: boolean
+    }
+  | {
+      ok: false; reason: 'not_found' | 'already_booked' | 'too_late' | 'full' | 'no_funds' | 'not_active' | 'no_changes'; message: string
+      /** Vine cu reason 'no_changes' (mereu 0). */
+      changes_left?: number
+    }
 export type Report = {
   id: string; user_id: string | null; place_id: string; kind: ReportKind; text: string | null
   alert_id: string | null; created_at: string
