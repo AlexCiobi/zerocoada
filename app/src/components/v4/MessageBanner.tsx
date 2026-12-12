@@ -6,6 +6,7 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glass } from '@/components/v4/Glass';
+import { useTabBarSpace } from '@/lib/layout';
 import { useMessages } from '@/lib/messages';
 import { useRoute } from '@/lib/route';
 import { v4, v4fonts } from '@/theme';
@@ -18,7 +19,9 @@ export function MessageBanner() {
   const { current, dismiss } = useMessages();
   const { active } = useRoute();
   const { top } = useSafeAreaInsets();
-  const onMap = usePathname() === '/';
+  const path = usePathname();
+  const onMap = path === '/';
+  const tabSpace = useTabBarSpace();
   const y = useRef(new Animated.Value(-40)).current;
   const fade = useRef(new Animated.Value(0)).current;
 
@@ -34,9 +37,14 @@ export function MessageBanner() {
 
   if (!current) return null;
 
-  // Pe Hartă: sub antet (56) sau sub banda de traseu (80) și lăsăm loc în dreapta pentru zoom-ul hărții.
-  // Pe celelalte taburi: sub butoanele care plutesc sus.
-  const pos = onMap ? { top: top + (active ? 88 : 64), right: 60 } : { top: Math.max(top, 14) + 8 + 48 + 8, right: 12 };
+  // Pe Hartă: sub antet (56) sau sub banda de traseu (80); în stânga stă butonul SOS, în dreapta zoom-ul hărții.
+  // În Chat: sus, sub butoane (jos e câmpul de scris).
+  // În rest (Caută, Comenzi, Transport): jos, deasupra capsulei, ca titlul ecranului să rămână vizibil.
+  const pos = onMap
+    ? { top: top + (active ? 88 : 64), left: 68, right: 60 }
+    : path === '/chat'
+      ? { top: Math.max(top, 14) + 8 + 48 + 8, left: 12, right: 12 }
+      : { bottom: tabSpace + 4, left: 12, right: 12 };
   const warning = current.kind === 'warning';
 
   return (
@@ -62,7 +70,7 @@ export function MessageBanner() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 12, zIndex: 30 },
+  wrap: { position: 'absolute', zIndex: 30 },
   band: { borderRadius: 24, padding: 14, paddingRight: 8, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   tint: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: v4.softBg },
   textBox: { flex: 1, minWidth: 0 },
