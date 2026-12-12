@@ -71,7 +71,7 @@ function loop(){
     $('n').innerHTML=seen.length<8?String(seen.length):`~${nice(m)}<span style="font-size:16px;font-weight:600;color:var(--m);letter-spacing:0;margin-left:8px">${nice(avg('lo'))}–${nice(avg('hi'))}</span>`;
     $('hint').textContent=`văzuți ${seen.length} · estimat ${nice(avg('lo'))}–${nice(avg('hi'))}`;
     if(live&&$('place').value&&Date.now()-last>3000){last=Date.now();
-      fetch('/api/sensor',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({place_id:$('place').value,people:m,source:'camera'})}).then(r=>r.json()).then(d=>{const w=d.wait_min;$('w').textContent=w+' min';$('w').style.color=w<5?'var(--ok)':w<=12?'var(--mid)':'var(--bad)';$('s').textContent=new Date().toLocaleTimeString('ro-RO')}).catch(e=>$('log').textContent='Eroare trimitere: '+e.message)}
+      fetch('/api/sensor',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({place_id:$('place').value,people:m,lo:avg('lo'),hi:avg('hi'),source:'camera'})}).then(r=>r.json()).then(d=>{const w=d.wait_min;$('w').textContent=w+' min';$('w').style.color=w<5?'var(--ok)':w<=12?'var(--mid)':'var(--bad)';$('s').textContent=new Date().toLocaleTimeString('ro-RO')}).catch(e=>$('log').textContent='Eroare trimitere: '+e.message)}
     busy=false}
   requestAnimationFrame(loop)}
 $('go').onclick=()=>{if(!$('place').value){$('log').textContent='Alege întâi locul.';return}live=!live;$('go').classList.toggle('on',live);$('go').parentElement.classList.toggle('live',live);$('go').lastChild.textContent=live?'LIVE · oprește':'Pornește'};

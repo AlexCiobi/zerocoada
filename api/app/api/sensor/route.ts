@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   const wait15 = Math.max(0, Math.round((wait + (trend === 'up' ? wait * 0.3 : trend === 'down' ? -wait * 0.3 : 0)) * 10) / 10)
 
   const [q, r] = await Promise.all([
-    db.from('queues').upsert({ place_id: b.place_id, people, wait_min: wait, wait_min_15: wait15, trend, source: 'camera', updated_at: new Date().toISOString() }),
+    db.from('queues').upsert({ place_id: b.place_id, people, wait_min: wait, wait_min_15: wait15, trend, source: 'camera', people_lo: Number.isFinite(b.lo) ? Math.round(b.lo!) : null, people_hi: Number.isFinite(b.hi) ? Math.round(b.hi!) : null, updated_at: new Date().toISOString() }),
     db.from('sensor_readings').insert({ place_id: b.place_id, people, source: 'camera' }),
   ])
   if (q.error || r.error) return bad((q.error ?? r.error)!.message, 500)

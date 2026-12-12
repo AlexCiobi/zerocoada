@@ -55,6 +55,7 @@ export function fastest(c: Cerere, s: Stare): Optiune[] {
       walk_min: w, queue_min: queue, prep_min: prep,
       total_min: Math.round((w + queue + prep) * 10) / 10,
       price_lei: price, route: route(c.position, p),
+      ...(q?.source === 'camera' && q.people_lo != null && q.people_hi != null ? { camera: { lo: q.people_lo, hi: q.people_hi } } : {}),
     })
   }
   out.sort((a, b) => a.total_min - b.total_min)
