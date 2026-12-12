@@ -182,47 +182,63 @@ function closeSheet() {
 const sheet = document.getElementById('sheet') as HTMLElement
 // aplicația își ascunde bara de taburi cât fișa e deschisă: orice închidere (loc, prieten, întâlnire, tras în jos) îi spune asta,
 // altfel bara rămânea ascunsă după fișa unui prieten și aplicația nu mai avea navigare
-// Morph ca în iOS: fișa se naște din lucrul atins (bulina locului, avatarul prietenului): o formă pleacă din cercul lui
-// și se întinde cu arc până la fișă, fișa apare peste ea; la închidere fișa se strânge înapoi în cerc.
+// Morph ca tranziția zoom din iOS: fișa reală (cu conținut) e scalată uniform și decupată exact la cercul atins
+// (bulina locului, avatarul prietenului), apoi se desface cu arc până la forma ei; la închidere se strânge înapoi în cerc.
+// Cercul și fișa trec una în alta (cross-fade) cât au aceeași mărime.
 let lastDown: { el: HTMLElement | null; t: number } = { el: null, t: 0 }
 let morphSrc: HTMLElement | null = null
+let morphAnims: Animation[] = []
 addEventListener('pointerdown', e => { lastDown = { el: (e.target as Element).closest?.('.tag, .fr, .meet') as HTMLElement | null, t: performance.now() } }, true)
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
-const cssVar = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
-function ghost(from: DOMRect, to: DOMRect, fromR: string, toR: string, fromBg: string, toBg: string, opening: boolean) {
-  const g = document.createElement('div')
-  g.className = 'ghost'
-  document.body.appendChild(g)
-  const box = (r: DOMRect, rad: string, bg: string) => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: rad, background: bg })
-  const frames = opening
-    // culoarea bulinei trece repede în sticla fișei (și invers abia la capăt), ca forma să nu rămână colorată pe drum
-    ? [{ ...box(from, fromR, fromBg), opacity: 1 }, { background: toBg, offset: 0.3 }, { opacity: 1, offset: 0.8 }, { ...box(to, toR, toBg), opacity: 0 }]
-    : [{ ...box(from, fromR, fromBg), opacity: 1 }, { background: fromBg, offset: 0.65 }, { opacity: 1, offset: 0.85 }, { ...box(to, toR, toBg), opacity: 0 }]
-  g.animate(frames, opening ? { duration: 640, easing: cssVar('--spring-open') || 'ease-out' } : { duration: 380, easing: 'cubic-bezier(.3,0,.2,1)' }).finished.then(() => g.remove(), () => g.remove())
+function springEasing(response: number, damping: number) {
+  const w = 2 * Math.PI / response
+  const f = (t: number) => damping >= 1 ? 1 - Math.exp(-w * t) * (1 + w * t)
+    : (() => { const wd = w * Math.sqrt(1 - damping ** 2); return 1 - Math.exp(-damping * w * t) * (Math.cos(wd * t) + damping * w / wd * Math.sin(wd * t)) })()
+  let T = 0.1
+  while (T < 3 && [0, 0.1, 0.2, 0.3].some(d => Math.abs(1 - f(T + d)) > 0.002)) T += 0.01
+  const pts = Array.from({ length: 61 }, (_, i) => +f(T * i / 60).toFixed(4)); pts[60] = 1
+  return { easing: `linear(${pts.join(', ')})`, ms: Math.round(T * 1000) }
 }
+const OPEN = springEasing(0.5, 0.86), CLOSE = springEasing(0.38, 1)
 const visualOf = (el: HTMLElement) => (el.querySelector('.dot, .av, .flag') as HTMLElement | null) ?? el
+function frames(src: HTMLElement, d: DOMRect) {
+  const v = visualOf(src), a = v.getBoundingClientRect(), cs = getComputedStyle(sheet)
+  const bx = d.left - sheet.offsetLeft, by = d.top - sheet.offsetTop // ce mută deja transformul fișei (translate(-50%) pe telefon)
+  const s = Math.max(a.width / d.width, a.height / d.height), vw = a.width / s, vh = a.height / s, L = (d.width - vw) / 2
+  const r = Math.min(parseFloat(getComputedStyle(v).borderTopLeftRadius) || a.height / 2, a.height / 2) / s
+  return [
+    { translate: `${a.left - d.left - s * L + bx * (1 - s)}px ${a.top - d.top + by * (1 - s)}px`, scale: `${s}`, clipPath: `inset(0px ${d.width - L - vw}px ${d.height - vh}px ${L}px round ${r}px)` },
+    { translate: '0px 0px', scale: '1', clipPath: `inset(0px round ${cs.borderRadius})` },
+  ]
+}
 new MutationObserver(() => {
   if (sheet.hidden) send({ type: 'placeClosed', payload: undefined })
   if (reduceMotion.matches) return
+  morphAnims.forEach(a => a.cancel()); morphAnims = []
   if (!sheet.hidden) {
     const el = lastDown.el && performance.now() - lastDown.t < 1500 ? lastDown.el : null
     lastDown = { el: null, t: 0 }
     morphSrc = el
     if (!el) return
-    const v = visualOf(el), vs = getComputedStyle(v), ss = getComputedStyle(sheet)
-    sheet.style.transition = 'none'
-    const to = sheet.getBoundingClientRect()
-    ghost(v.getBoundingClientRect(), to, vs.borderRadius, ss.borderRadius, vs.backgroundColor, cssVar('--glassSolid') || ss.backgroundColor, true)
-    sheet.animate([{ opacity: 0, transform: ss.transform + ' scale(.94)' }, { opacity: 0, offset: 0.45 }, { opacity: 1, transform: ss.transform }], { duration: 640, easing: cssVar('--spring-open') || 'ease-out' })
-      .finished.finally(() => { sheet.style.transition = '' })
+    sheet.style.transition = 'none'; sheet.style.transformOrigin = '0 0'
+    const geo = sheet.animate(frames(el, sheet.getBoundingClientRect()), { duration: OPEN.ms, easing: OPEN.easing, fill: 'both' })
+    const fadeIn = sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out', fill: 'both' })
+    morphAnims = [geo, fadeIn,
+      visualOf(el).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' })]
+    geo.finished.then(() => { geo.cancel(); fadeIn.cancel(); sheet.style.transition = ''; sheet.style.transformOrigin = '' }, () => {})
   } else if (morphSrc?.isConnected) {
-    // măsurăm fișa cât încă stă pe loc (tranziția ei nu a pornit), apoi o ascundem pe loc și forma se strânge în cerc
-    const from = sheet.getBoundingClientRect(), ss = getComputedStyle(sheet)
-    sheet.style.transition = 'none'
-    requestAnimationFrame(() => { sheet.style.transition = '' })
-    const v = visualOf(morphSrc), vs = getComputedStyle(v)
-    ghost(from, v.getBoundingClientRect(), ss.borderRadius, vs.borderRadius, cssVar('--glassSolid') || ss.backgroundColor, vs.backgroundColor, false)
-    morphSrc = null
+    const src = morphSrc; morphSrc = null
+    // tranziția de ascundere abia începe: fișa e încă în poziția deschisă, o măsurăm și o ținem vizibilă cât se strânge în cerc
+    const d = sheet.getBoundingClientRect(), base = getComputedStyle(sheet).transform
+    sheet.style.transition = 'none'; sheet.style.transformOrigin = '0 0'
+    const t0 = Math.max(0, CLOSE.ms - 170)
+    const geo = sheet.animate(frames(src, d).reverse().map(k => ({ ...k, transform: base, visibility: 'visible' })), { duration: CLOSE.ms, easing: CLOSE.easing, fill: 'forwards' })
+    morphAnims = [geo, sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, delay: t0, easing: 'ease-in', fill: 'both' }),
+      visualOf(src).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, delay: t0, easing: 'ease-out', fill: 'backwards' })]
+    geo.finished.then(() => {
+      morphAnims.forEach(a => a.cancel()); morphAnims = []
+      requestAnimationFrame(() => { sheet.style.transition = ''; sheet.style.transformOrigin = '' })
+    }, () => {})
   }
 }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] })
 // ciupitul pe touchpad / Ctrl+rotiță în afara hărții ar mări toată pagina (fișa iese din ecran); harta își face zoom-ul ei
