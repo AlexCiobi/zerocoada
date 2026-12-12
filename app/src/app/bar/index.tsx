@@ -45,7 +45,7 @@ export default function BarPicker() {
         <View style={styles.head}>
           <View style={{ flex: 1, minWidth: 280 }}>
             <Text style={styles.kicker}>
-              ZEROCOADĂ <Text style={{ color: v4.text3 }}>/</Text> PENTRU BARURI ȘI STANDURI
+              ZeroCoadă · pentru baruri și standuri
             </Text>
             <Text style={styles.title} accessibilityRole="header">
               Alege-ți <Text style={{ color: v4.text2 }}>locul.</Text>
@@ -124,21 +124,21 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: v4.ink },
   page: { padding: 24, gap: 28, width: '100%', maxWidth: 1400, alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'flex-end', gap: 24, flexWrap: 'wrap', marginTop: 12 },
-  kicker: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.8, color: v4.text2 },
-  title: { fontFamily: v4fonts.display, fontSize: 56, lineHeight: 62, letterSpacing: -2.2, color: v4.text, marginTop: 8 },
+  kicker: { fontFamily: v4fonts.medium, fontSize: 15, color: v4.text2 },
+  title: { fontFamily: v4fonts.display, fontSize: 42, lineHeight: 46, letterSpacing: -1.1, color: v4.text, marginTop: 8 },
   sub: { fontFamily: v4fonts.body, fontSize: 17, lineHeight: 25, color: v4.text2, marginTop: 10, maxWidth: 640 },
   counts: { flexDirection: 'row', gap: 28 },
-  countN: { fontFamily: v4fonts.display, fontSize: 48, lineHeight: 52, color: v4.text },
+  countN: { fontFamily: v4fonts.display, fontSize: 48, letterSpacing: -1.2, lineHeight: 52, color: v4.text },
   countL: { fontFamily: v4fonts.bold, fontSize: 11, letterSpacing: 0.6, color: v4.text2 },
-  sect: { fontFamily: v4fonts.display, fontSize: 28, color: v4.text },
+  sect: { fontFamily: v4fonts.display, fontSize: 28, letterSpacing: -0.7, color: v4.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
   cell: { width: 326, maxWidth: '100%' },
   card: { borderRadius: 26, padding: 18, gap: 14 },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  name: { flex: 1, fontFamily: v4fonts.display, fontSize: 24, color: v4.text },
+  name: { flex: 1, fontFamily: v4fonts.display, fontSize: 24, letterSpacing: -0.4, color: v4.text },
   tag: { fontFamily: v4fonts.bold, fontSize: 11, letterSpacing: 0.6 },
   row: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  big: { fontFamily: v4fonts.display, fontSize: 44, lineHeight: 46 },
+  big: { fontFamily: v4fonts.display, fontSize: 44, letterSpacing: -1.1, lineHeight: 46 },
   unit: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text2 },
   meta: { fontFamily: v4fonts.medium, fontSize: 14, color: v4.text2 },
   go: { flexDirection: 'row', alignItems: 'center', gap: 6 },

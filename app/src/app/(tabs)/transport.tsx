@@ -215,7 +215,7 @@ export default function TransportTab() {
       <TopBar right="clock" />
       {/* Lasă loc jos pentru butonul rotund de chat, ca să nu acopere butoanele cardurilor. */}
       <ScrollView ref={scrollRef} contentContainerStyle={[styles.scroll, { paddingTop: heroTop, paddingBottom: tabSpace + 96 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <Text style={styles.meta}>10–11 IULIE <Text style={styles.slash}>/</Text> TRENURI ȘI AUTOBUZE REALE</Text>
+        <Text style={styles.meta}>10–11 iulie · Trenuri și autobuze reale</Text>
         <Text style={styles.h1} accessibilityRole="header">Pleci acasă{'\n'}<Text style={{ color: v4.text2 }}>la timp.</Text></Text>
         <View style={styles.wallet} accessible accessibilityLabel={`Sold ${wallet.balance} lei, ${wallet.held} lei blocați`}>
           <Ionicons name="wallet" size={14} color={v4.soft} />
@@ -257,7 +257,7 @@ export default function TransportTab() {
             const on = mode === m.key;
             return (
               <Pressable key={m.key} onPress={() => setMode(m.key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.segBtn, on && styles.segOn]}>
-                <Text style={[styles.segText, on && { color: v4.ink }]}>{m.label}</Text>
+                <Text style={[styles.segText, on && { color: v4.text }]}>{m.label}</Text>
               </Pressable>
             );
           })}
@@ -489,9 +489,9 @@ function Ticket({ b, t, now, busy, msg, changesLeft, onCancel, onBoard, onClose 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: v4.ink },
   scroll: { paddingHorizontal: 16, width: '100%', maxWidth: 430, alignSelf: 'center' },
-  meta: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.5, color: v4.text, marginBottom: 10 },
+  meta: { fontFamily: v4fonts.medium, fontSize: 15, color: v4.text2, marginBottom: 10 },
   slash: { color: v4.text3 },
-  h1: { fontFamily: v4fonts.display, fontSize: 50, lineHeight: 55, letterSpacing: -2.25, color: v4.text },
+  h1: { fontFamily: v4fonts.display, fontSize: 38, lineHeight: 42, letterSpacing: -1, color: v4.text },
   field: { marginTop: 22, height: 54, borderRadius: 999, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10 },
   fieldInput: { flex: 1, height: '100%', fontFamily: v4fonts.body, fontSize: 16, color: v4.text, outlineStyle: 'none' } as never,
   chips: { gap: 8, paddingTop: 12 },
@@ -499,17 +499,17 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.text },
   seg: { flexDirection: 'row', marginTop: 14, padding: 4, borderRadius: 999, backgroundColor: v4.glass, borderWidth: 1, borderColor: v4.glassEdge },
   segBtn: { flex: 1, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: v4.text },
+  segOn: { backgroundColor: 'rgba(255,255,255,0.24)' },
   segText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.text2 },
   taxiLei: { fontFamily: v4fonts.bold, fontSize: 16, letterSpacing: 0, color: v4.text2 },
-  sect: { fontFamily: v4fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.7, color: v4.text, marginTop: 26, marginBottom: 12, marginHorizontal: 4 },
+  sect: { fontFamily: v4fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.4, color: v4.text, marginTop: 26, marginBottom: 12, marginHorizontal: 4 },
   card: { borderRadius: 28, padding: 18, marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  time: { fontFamily: v4fonts.display, fontSize: 44, lineHeight: 48, letterSpacing: -2.4, color: v4.text },
+  time: { fontFamily: v4fonts.display, fontSize: 44, lineHeight: 48, letterSpacing: -1.1, color: v4.text },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
   line: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text, flexShrink: 1 },
   op: { fontFamily: v4fonts.body, fontSize: 13, color: v4.text2, marginTop: 2 },
-  dest: { fontFamily: v4fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -1, color: v4.text, marginTop: 10 },
+  dest: { fontFamily: v4fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.4, color: v4.text, marginTop: 10 },
   arr: { color: v4.text },
   also: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text, marginTop: 2 },
   sub: { fontFamily: v4fonts.body, fontSize: 14, lineHeight: 19, color: v4.text2, marginTop: 4 },
@@ -530,10 +530,10 @@ const styles = StyleSheet.create({
   fact: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   factText: { fontFamily: v4fonts.medium, fontSize: 14, color: v4.text2 },
   scrim: { flex: 1, backgroundColor: 'rgba(2,3,2,0.6)' },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', maxWidth: 430, alignSelf: 'center', marginHorizontal: 'auto', backgroundColor: '#0B0D0B', borderTopLeftRadius: 34, borderTopRightRadius: 34, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 18, paddingTop: 10 },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', maxWidth: 430, alignSelf: 'center', marginHorizontal: 'auto', backgroundColor: '#1A1C1A', borderTopLeftRadius: 34, borderTopRightRadius: 34, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 18, paddingTop: 10 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(246,247,244,0.25)', marginBottom: 14 },
   sheetKicker: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.6, color: v4.text2 },
-  sheetTitle: { fontFamily: v4fonts.display, fontSize: 30, lineHeight: 34, letterSpacing: -1.3, color: v4.text, marginTop: 6 },
+  sheetTitle: { fontFamily: v4fonts.display, fontSize: 30, lineHeight: 34, letterSpacing: -0.8, color: v4.text, marginTop: 6 },
   sheetText: { fontFamily: v4fonts.body, fontSize: 16, lineHeight: 22, color: v4.text2, marginTop: 4 },
   sheetSmall: { fontFamily: v4fonts.body, fontSize: 13, lineHeight: 18, color: v4.text3, marginTop: 10 },
   sheetErr: { fontFamily: v4fonts.medium, fontSize: 14, lineHeight: 19, color: v4.bad, marginTop: 12 },
@@ -551,16 +551,16 @@ const styles = StyleSheet.create({
   tDeposit: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
   tDepositText: { fontFamily: v4fonts.bold, fontSize: 13, color: v4.onAccent },
   emptyBox: { borderRadius: 28, padding: 24, alignItems: 'center', gap: 8, marginTop: 24 },
-  emptyTitle: { fontFamily: v4fonts.display, fontSize: 22, lineHeight: 26, color: v4.text, textAlign: 'center' },
+  emptyTitle: { fontFamily: v4fonts.display, fontSize: 22, letterSpacing: -0.3, lineHeight: 26, color: v4.text, textAlign: 'center' },
   emptyText: { fontFamily: v4fonts.body, fontSize: 15, color: v4.text2, textAlign: 'center' },
   err: { fontFamily: v4fonts.body, fontSize: 13, color: v4.bad, marginTop: 16 },
   note: { fontFamily: v4fonts.body, fontSize: 12, lineHeight: 17, color: v4.text3, marginTop: 14, textAlign: 'center' },
   ticket: { borderRadius: 30, padding: 20, backgroundColor: v4.accent, overflow: 'hidden' },
   tKicker: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.6, color: v4.onAccent },
-  tCode: { fontFamily: v4fonts.display, fontSize: 96, lineHeight: 100, letterSpacing: -5.8, color: v4.onAccent, marginTop: 4 },
+  tCode: { fontFamily: v4fonts.display, fontSize: 96, lineHeight: 100, letterSpacing: -2.4, color: v4.onAccent, marginTop: 4 },
   tCut: { height: 24, justifyContent: 'center', marginVertical: 6 },
   dash: { borderTopWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(0,26,10,0.35)' },
   notch: { position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: v4.ink },
-  tLine: { fontFamily: v4fonts.display, fontSize: 22, color: v4.onAccent },
+  tLine: { fontFamily: v4fonts.display, fontSize: 22, letterSpacing: -0.3, color: v4.onAccent },
   tSub: { fontFamily: v4fonts.body, fontSize: 14, color: v4.onAccent, opacity: 0.75, marginTop: 4 },
 });

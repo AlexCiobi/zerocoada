@@ -1,9 +1,10 @@
 :root {
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
   --bg: #050605; --surface: rgba(18, 20, 18, 0.50); --surface2: #161816; --line: rgba(255, 255, 255, 0.12); --text: #F6F7F4; --muted: rgba(246, 247, 244, 0.64);
   --accent: #00E05A; --accentText: #001A0A; --hot: #FF7A6E; --ok: #00E05A; --mid: #F2D16B; --bad: #FF7A6E; --me: #3DA9FF;
 }
 * { box-sizing: border-box; }
-html, body, #root { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 400 15px/1.45 'DM Sans', sans-serif; }
+html, body, #root { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 400 15px/1.45 var(--sans); }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -22,7 +23,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- antet ---------- */
 .brand { display: flex; align-items: baseline; gap: 10px; }
-.brand b { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.03em; }
+.brand b { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -0.015em; }
 .brand span { color: var(--muted); font-size: 13px; font-weight: 600; }
 
 /* ---------- tabloul de scor: ceas, banda nopții, cifre ---------- */
@@ -30,7 +31,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .board > * { padding: 16px 20px; }
 .board > * + * { border-left: 1px solid var(--line); }
 .board-clock { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
-.clock { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 72px; letter-spacing: -0.05em; line-height: .9; }
+.clock { font-family: var(--display); font-weight: 700; font-size: 72px; letter-spacing: -0.025em; line-height: .9; }
 .score { display: grid; grid-template-columns: repeat(4, auto); padding: 0; }
 .score > div { padding: 16px 20px; display: flex; flex-direction: column; justify-content: center; min-width: 132px; }
 .score > div + div { border-left: 1px solid var(--line); }
@@ -91,7 +92,9 @@ input[type=range] { accent-color: var(--accent); width: 120px; }
 .btn.loading { cursor: progress; opacity: .8; }
 .seg { display: inline-flex; background: var(--surface2); border-radius: 999px; padding: 4px; height: 52px; }
 .seg button { border: 0; background: transparent; padding: 0 16px; border-radius: 999px; font-weight: 700; font-size: 14px; color: var(--muted); cursor: pointer; }
-.seg button[aria-pressed=true] { background: var(--text); color: var(--bg); }
+.seg button[aria-pressed=true] { background: rgba(255,255,255,.24); color: var(--text); }
+/* simulatorul pornit = „aprins” ca un buton din Control Center */
+.seg button.go[aria-pressed=true] { background: var(--accent); color: var(--accentText); }
 .seg.danger button[aria-pressed=true] { background: var(--hot); color: #fff; }
 .icon { width: 52px; padding: 0; font-size: 18px; text-transform: none; }
 
@@ -101,12 +104,12 @@ input[type=range] { accent-color: var(--accent); width: 120px; }
 .map iframe { width: 100%; height: 100%; border: 0; display: block; }
 .label { font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.title { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px; letter-spacing: -0.03em; margin: 0; line-height: 1; }
+.title { font-family: var(--display); font-weight: 700; font-size: 24px; letter-spacing: -0.015em; margin: 0; line-height: 1; }
 .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
 .error { color: var(--bad); font-size: 13px; margin: 8px 0 0; }
 
 /* ---------- cifre ---------- */
-.big { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 64px; letter-spacing: -0.05em; line-height: 1; margin-top: 8px; }
+.big { font-family: var(--display); font-weight: 700; font-size: 64px; letter-spacing: -0.025em; line-height: 1; margin-top: 8px; }
 .big small { font-size: 24px; margin-left: 4px; }
 .big.good { color: var(--ok); }
 
@@ -116,7 +119,7 @@ input[type=range] { accent-color: var(--accent); width: 120px; }
 .tile { grid-column: span 2; }
 .tile:nth-child(n+4) { grid-column: span 3; }
 .tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; min-height: 88px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface2); cursor: pointer; }
-.tile b { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 20px; letter-spacing: -0.03em; line-height: 1; }
+.tile b { font-family: var(--display); font-weight: 700; font-size: 20px; letter-spacing: -0.015em; line-height: 1; }
 .tile span { color: var(--muted); font-size: 13px; }
 .tile:hover { border-color: var(--muted); }
 .tile.on { background: var(--text); border-color: var(--text); color: var(--bg); }
@@ -219,15 +222,15 @@ html, body { -webkit-font-smoothing: antialiased; }
 /* sticla */
 .card, .board, .map, .seg, .btn:not(.primary):not(.hot), .stepper, .field, .tooltip-glass {
   background: rgba(18,20,18,.50); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid var(--line); box-shadow: inset 0 1px 0 var(--rim); }
+  border: 1px solid rgba(255,255,255,.07); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
 .btn:not(.primary):not(.hot):hover, .stepper button:hover { background: rgba(255,255,255,.07); }
 .btn.primary, .seg button[aria-pressed=true], .tile.on { box-shadow: 0 6px 18px rgba(0,0,0,.28); }
 .btn { height: 54px; padding: 0 24px; font-size: 16px; letter-spacing: -.01em; }
 .seg { height: 54px; padding: 4px; }
 .seg button { font-size: 15px; }
 .tile { background: rgba(255,255,255,.05); border-radius: 22px; }
-.tile b, .title { letter-spacing: -.045em; }
-.clock, .big { letter-spacing: -.06em; }
+.tile b, .title { letter-spacing: -.015em; }
+.clock, .big { letter-spacing: -.025em; }
 .track { background: rgba(255,255,255,.06); }
 
 /* mișcare: doar apăsarea cu spring și taburile care se lățesc (panoul de lucru nu are animație la încărcare) */

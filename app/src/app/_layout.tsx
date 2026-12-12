@@ -1,6 +1,5 @@
 import { Platform, StyleSheet, View } from 'react-native';
-import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
-import { DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { useFonts } from 'expo-font';
 import { DarkTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -24,6 +23,16 @@ SplashScreen.preventAutoHideAsync();
 // Ora festivalului pornește o dată pentru toată sesiunea, indiferent de tabul deschis.
 startClock();
 
+// Pe web: apăsările se arcuiesc ca în iOS (transform-ul din stilul „pressed” trece cu un arc, nu dintr-odată).
+if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getElementById('zc-motion')) {
+  const st = document.createElement('style');
+  st.id = 'zc-motion';
+  st.textContent = '[role="button"],[role="tab"],[role="link"]{transition:transform .42s cubic-bezier(.2,.9,.25,1.15),opacity .2s ease,background-color .25s ease}'
+    + 'html{-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}'
+    + '@media (prefers-reduced-motion:reduce){[role="button"],[role="tab"],[role="link"]{transition:none}}';
+  document.head.appendChild(st);
+}
+
 const theme = {
   ...DarkTheme,
   colors: {
@@ -38,10 +47,10 @@ const theme = {
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    BricolageGrotesque_800ExtraBold,
-    DMSans_400Regular,
-    DMSans_500Medium,
-    DMSans_700Bold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
   });
 
   useEffect(() => {

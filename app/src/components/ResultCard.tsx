@@ -57,7 +57,7 @@ export function ResultCard({ option: o, first, index = 0, onGo, onOrder, busy, d
           <View style={styles.tot}>
             <View style={styles.totalBox}>
               <Text style={[styles.total, compact && styles.totalCompact, first && { color: v4.accent }]}>{m.total}</Text>
-              <Text style={styles.totalUnit}>MIN</Text>
+              <Text style={styles.totalUnit}>min</Text>
             </View>
             <View style={styles.parts}>
               <Part label="DRUM" value={m.walk} />
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   tag: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   tagText: { fontFamily: v4fonts.bold, fontSize: 12, letterSpacing: 0.6, color: v4.text2 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
-  name: { flex: 1, fontFamily: v4fonts.display, fontSize: 26, lineHeight: 30, letterSpacing: -0.9, color: v4.text },
+  name: { flex: 1, fontFamily: v4fonts.display, fontSize: 26, lineHeight: 30, letterSpacing: -0.4, color: v4.text },
   price: { fontFamily: v4fonts.bold, fontSize: 17, color: v4.text, marginTop: 4 },
   label: { fontFamily: v4fonts.body, fontSize: 14, color: v4.text2, marginTop: 4 },
   cam: {
@@ -140,11 +140,11 @@ const styles = StyleSheet.create({
   camText: { fontFamily: v4fonts.bold, fontSize: 11, letterSpacing: 0.4, color: v4.soft },
   tot: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 12, rowGap: 6, marginTop: 14, marginBottom: 12 },
   totalBox: { flexDirection: 'row', alignItems: 'flex-end' },
-  total: { fontFamily: v4fonts.display, fontSize: 88, lineHeight: 84, letterSpacing: -5.3, color: v4.text, paddingRight: 6 },
+  total: { fontFamily: v4fonts.display, fontSize: 88, lineHeight: 84, letterSpacing: -2.2, color: v4.text, paddingRight: 6 },
   totalUnit: { fontFamily: v4fonts.bold, fontSize: 15, letterSpacing: 0.6, color: v4.text2, marginBottom: 10 },
   parts: { flexDirection: 'row', gap: 14, marginLeft: 'auto' },
   part: { alignItems: 'flex-end' },
-  partValue: { fontFamily: v4fonts.display, fontSize: 24, lineHeight: 28, color: v4.text },
+  partValue: { fontFamily: v4fonts.display, fontSize: 24, letterSpacing: -0.4, lineHeight: 28, color: v4.text },
   partLabel: { fontFamily: v4fonts.bold, fontSize: 11, letterSpacing: 0.44, color: v4.text2 },
   bar: { flexDirection: 'row', gap: 3, height: 6 },
   seg: { minWidth: 6, borderRadius: 3 },

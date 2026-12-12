@@ -29,7 +29,7 @@ export function RouteBanner() {
         </View>
         <View style={styles.minBox} accessible accessibilityLabel={`${minutes} minute de mers`}>
           <Text style={styles.min}>{minutes}</Text>
-          <Text style={styles.minUnit}>MIN</Text>
+          <Text style={styles.minUnit}>min</Text>
         </View>
         <Pressable onPress={endRoute} accessibilityRole="button" accessibilityLabel="Oprește traseul" hitSlop={8} style={styles.close}>
           <Ionicons name="close" size={22} color={v4.text} />
@@ -45,9 +45,9 @@ const styles = StyleSheet.create({
   band: { height: 72, borderRadius: 30, paddingLeft: 20, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   textBox: { flex: 1, minWidth: 0 },
   small: { fontFamily: v4fonts.bold, fontSize: 12, letterSpacing: 0.5, color: v4.text2 },
-  name: { fontFamily: v4fonts.display, fontSize: 26, lineHeight: 30, letterSpacing: -0.8, color: v4.text },
+  name: { fontFamily: v4fonts.display, fontSize: 26, lineHeight: 30, letterSpacing: -0.4, color: v4.text },
   minBox: { flexDirection: 'row', alignItems: 'flex-end' },
-  min: { fontFamily: v4fonts.display, fontSize: 44, lineHeight: 46, letterSpacing: -2.2, color: v4.accent, paddingRight: 3 },
+  min: { fontFamily: v4fonts.display, fontSize: 44, lineHeight: 46, letterSpacing: -1.1, color: v4.accent, paddingRight: 3 },
   minUnit: { fontFamily: v4fonts.bold, fontSize: 12, color: v4.accent, marginBottom: 7 },
   close: {
     width: 48,

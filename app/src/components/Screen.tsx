@@ -31,6 +31,6 @@ export function Screen({ title, accent, subtitle, photo, children }: Props) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: v4.ink },
   body: { flex: 1, paddingHorizontal: 16, gap: 12, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  title: { fontFamily: fonts.title, fontSize: 50, lineHeight: 50, letterSpacing: -2.25, color: v4.text },
+  title: { fontFamily: fonts.title, fontSize: 38, lineHeight: 42, letterSpacing: -1, color: v4.text },
   subtitle: { fontFamily: fonts.body, fontSize: 16, color: v4.text2 },
 });

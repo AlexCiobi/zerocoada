@@ -151,7 +151,7 @@ export default function App() {
         {ctlErr && <span className="error" style={{ margin: 0 }}>{ctlErr}</span>}
         <div className="controls">
           <div className="seg" role="group" aria-label="Simulator">
-            <button aria-pressed={!!st?.running} onClick={() => control({ running: true })}>Pornit</button>
+            <button className="go" aria-pressed={!!st?.running} onClick={() => control({ running: true })}>Pornit</button>
             <button aria-pressed={!st?.running} onClick={() => control({ running: false })}>Oprit</button>
           </div>
           <div className="seg" role="group" aria-label="Mod">

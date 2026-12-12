@@ -128,7 +128,7 @@ export default function SearchTab() {
         <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: heroTop, paddingBottom: tabSpace + 16 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <Animated.View style={heroStyle}>
             <Text style={styles.meta}>
-              DRUM + COADĂ + PREPARARE <Text style={styles.slash}>/</Text> LIVE
+              Drum + coadă + preparare, live
             </Text>
             <Text style={styles.h1} accessibilityRole="header">
               Ce vrei{'\n'}
@@ -173,7 +173,7 @@ export default function SearchTab() {
               {item.name}
             </Text>
             <Text style={[styles.meta, { color: v4.text2, marginTop: 6, marginBottom: 14 }]}>
-              TOP 3 <Text style={styles.slash}>/</Text> DRUM + COADĂ LA SOSIRE + PREP
+              Top 3 · drum + coadă la sosire + preparare
             </Text>
           </Animated.View>
 
@@ -250,12 +250,12 @@ function Tile({ item, cols, onPress }: { item: Item; cols: number; onPress: () =
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: v4.ink },
   scroll: { paddingHorizontal: 16, paddingBottom: 32, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  meta: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.5, color: v4.text, marginBottom: 10 },
+  meta: { fontFamily: v4fonts.medium, fontSize: 15, color: v4.text2, marginBottom: 10 },
   slash: { color: v4.text3 },
-  h1: { fontFamily: v4fonts.display, fontSize: 50, lineHeight: 55, letterSpacing: -2.25, color: v4.text },
+  h1: { fontFamily: v4fonts.display, fontSize: 38, lineHeight: 42, letterSpacing: -1, color: v4.text },
   field: { marginTop: 22, height: 54, borderRadius: 999, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10 },
   fieldInput: { flex: 1, height: '100%', fontFamily: v4fonts.body, fontSize: 16, color: v4.text, outlineStyle: 'none' } as never,
-  sect: { fontFamily: v4fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.7, color: v4.text, marginTop: 28, marginBottom: 12, marginHorizontal: 4 },
+  sect: { fontFamily: v4fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.4, color: v4.text, marginTop: 28, marginBottom: 12, marginHorizontal: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { flex: 1, borderRadius: 22, padding: 12, justifyContent: 'space-between' },
   tileName: { fontFamily: v4fonts.bold, fontSize: 14, lineHeight: 17, color: v4.text },
@@ -263,10 +263,10 @@ const styles = StyleSheet.create({
   backWrap: { alignSelf: 'flex-start' },
   back: { height: 40, borderRadius: 999, paddingLeft: 10, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 6 },
   backText: { fontFamily: v4fonts.medium, fontSize: 15, color: v4.text },
-  resTitle: { fontFamily: v4fonts.display, fontSize: 50, lineHeight: 55, letterSpacing: -2.25, color: v4.text, marginTop: 14 },
+  resTitle: { fontFamily: v4fonts.display, fontSize: 50, lineHeight: 55, letterSpacing: -1.3, color: v4.text, marginTop: 14 },
   center: { alignItems: 'center', gap: 10, paddingVertical: 40 },
   stateBox: { borderRadius: 28, padding: 24, alignItems: 'center', gap: 10 },
-  stateTitle: { fontFamily: v4fonts.display, fontSize: 24, color: v4.text },
+  stateTitle: { fontFamily: v4fonts.display, fontSize: 24, letterSpacing: -0.4, color: v4.text },
   stateText: { fontFamily: v4fonts.body, fontSize: 15, color: v4.text2, textAlign: 'center' },
   errorDetail: { fontFamily: v4fonts.body, fontSize: 11, color: v4.text3, textAlign: 'center', marginBottom: 6 },
 });

@@ -35,7 +35,7 @@ export default function Intrare() {
         </View>
         <View style={styles.hero}>
           <Text style={styles.meta}>
-            10–11 IULIE <Text style={{ color: colors.muted }}>/</Text> COSTINEȘTI
+            10–11 iulie · Costinești
           </Text>
           <Text style={styles.brand}>Iei ce vrei.</Text>
           <Text style={[styles.brand, { color: colors.muted }]}>Fără coadă.</Text>
@@ -76,8 +76,8 @@ const styles = StyleSheet.create({
   wrap: { flex: 1, width: '100%', maxWidth: 480, padding: 12, justifyContent: 'space-between' },
   logo: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   hero: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 8, paddingBottom: 28 },
-  meta: { fontFamily: fonts.bodyBold, fontSize: 13, letterSpacing: 0.8, color: colors.text, marginBottom: 10 },
-  brand: { fontFamily: fonts.title, fontSize: 60, letterSpacing: -2.7, lineHeight: 62, color: colors.text },
+  meta: { fontFamily: fonts.body, fontSize: 15, color: colors.muted, marginBottom: 10 },
+  brand: { fontFamily: fonts.title, fontSize: 42, letterSpacing: -1.1, lineHeight: 46, color: colors.text },
   form: { gap: space.s, paddingBottom: 22 },
   input: {
     height: 54,

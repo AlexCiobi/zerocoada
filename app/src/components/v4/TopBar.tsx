@@ -36,6 +36,6 @@ const styles = StyleSheet.create({
   fade: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 9 },
   wrap: { position: 'absolute', left: 12, right: 12, maxWidth: COLUMN_MAX, marginHorizontal: 'auto', zIndex: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   clockRow: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  clock: { fontFamily: v4fonts.display, fontSize: 30, letterSpacing: -1.2, color: v4.text, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 12 },
+  clock: { fontFamily: v4fonts.display, fontSize: 30, letterSpacing: -0.8, color: v4.text, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 12 },
   back: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
 });

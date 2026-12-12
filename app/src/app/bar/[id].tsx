@@ -93,7 +93,7 @@ export default function BarScreen() {
           </Pressable>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.kicker}>
-              ECRANUL BARMANILOR <Text style={{ color: v4.text3 }}>/</Text> {live ? 'LIVE' : 'SE CONECTEAZĂ…'}
+              Ecranul barmanilor · {live ? 'live' : 'se conectează…'}
             </Text>
             <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
               {name}
@@ -258,11 +258,11 @@ const styles = StyleSheet.create({
   page: { padding: 20, gap: 16, width: '100%', maxWidth: 1400, alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' },
   logo: { width: 52, height: 52, borderRadius: 26, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center' },
-  kicker: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.6, color: v4.text2 },
-  title: { fontFamily: v4fonts.display, fontSize: 44, lineHeight: 50, letterSpacing: -1.8, color: v4.text },
+  kicker: { fontFamily: v4fonts.medium, fontSize: 15, color: v4.text2 },
+  title: { fontFamily: v4fonts.display, fontSize: 38, lineHeight: 42, letterSpacing: -1, color: v4.text },
   counts: { flexDirection: 'row', gap: 18 },
   count: { alignItems: 'flex-end' },
-  countN: { fontFamily: v4fonts.display, fontSize: 44, lineHeight: 46, color: v4.text },
+  countN: { fontFamily: v4fonts.display, fontSize: 44, letterSpacing: -1.1, lineHeight: 46, color: v4.text },
   countL: { fontFamily: v4fonts.bold, fontSize: 11, letterSpacing: 0.5, color: v4.text2 },
   err: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 20, padding: 14 },
   errText: { flex: 1, fontFamily: v4fonts.medium, fontSize: 14, color: v4.text },
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', gap: 10, paddingVertical: 40 },
   muted: { fontFamily: v4fonts.body, fontSize: 15, color: v4.text2, textAlign: 'center' },
   empty: { borderRadius: 28, padding: 28, alignItems: 'center', gap: 6 },
-  emptyTitle: { fontFamily: v4fonts.display, fontSize: 28, color: v4.text },
+  emptyTitle: { fontFamily: v4fonts.display, fontSize: 28, letterSpacing: -0.7, color: v4.text },
   card: { borderRadius: 28, padding: 18, width: '100%' },
   cardWide: { width: '48.8%', minWidth: 300, flexGrow: 1 },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   line: { fontFamily: v4fonts.display, fontSize: 30, lineHeight: 36, letterSpacing: -0.8, color: v4.text },
   lineQty: { color: v4.accent },
   client: { fontFamily: v4fonts.medium, fontSize: 15, color: v4.text2, marginTop: 10 },
-  sect: { fontFamily: v4fonts.display, fontSize: 26, color: v4.text, marginBottom: 10 },
+  sect: { fontFamily: v4fonts.display, fontSize: 26, letterSpacing: -0.4, color: v4.text, marginBottom: 10 },
   stock: { borderRadius: 24 },
   stockRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   sep: { borderTopWidth: 1, borderTopColor: v4.glassEdge },
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   stockBtnBack: { backgroundColor: v4.accent, borderColor: v4.accent },
   live: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   liveCard: { flexGrow: 1, flexBasis: 220, borderRadius: 26, padding: 18, gap: 6 },
-  liveN: { fontFamily: v4fonts.display, fontSize: 52, lineHeight: 56 },
+  liveN: { fontFamily: v4fonts.display, fontSize: 52, letterSpacing: -1.3, lineHeight: 56 },
   liveU: { fontFamily: v4fonts.bold, fontSize: 18, color: v4.text2 },
   liveMeta: { fontFamily: v4fonts.medium, fontSize: 14, color: v4.text2 },
   helpRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 6 },

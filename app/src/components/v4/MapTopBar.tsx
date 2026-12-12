@@ -48,6 +48,6 @@ const styles = StyleSheet.create({
   right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   clockRow: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  clock: { fontFamily: v4fonts.display, fontSize: 30, letterSpacing: -1.2, color: v4.text, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 12 },
+  clock: { fontFamily: v4fonts.display, fontSize: 30, letterSpacing: -0.8, color: v4.text, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 12 },
   round2: { ...shadow },
 });
