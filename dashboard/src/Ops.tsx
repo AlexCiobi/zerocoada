@@ -158,12 +158,12 @@ function TransportPane() {
       <div style={{ height: 200 }}>
         <ResponsiveContainer>
           <BarChart data={data} barGap={-14}>
-            <XAxis dataKey="t" stroke="#9A98A8" tick={{ fontSize: 11 }} interval={1} tickLine={false} />
-            <YAxis stroke="#9A98A8" tick={{ fontSize: 11 }} width={40} tickLine={false} axisLine={false} />
-            <Tooltip cursor={{ fill: '#1F1F2B' }} contentStyle={{ background: '#15151E', border: '1px solid #2A2A3A', borderRadius: 14 }} />
-            <Bar dataKey="locuri" name="locuri" fill="#2A2A3A" barSize={14} radius={[4, 4, 0, 0]} />
+            <XAxis dataKey="t" stroke="#A6A2C6" tick={{ fontSize: 11 }} interval={1} tickLine={false} />
+            <YAxis stroke="#A6A2C6" tick={{ fontSize: 11 }} width={40} tickLine={false} axisLine={false} />
+            <Tooltip cursor={{ fill: '#1C1842' }} contentStyle={{ background: '#120F2E', border: '1px solid #2B2754', borderRadius: 14 }} />
+            <Bar dataKey="locuri" name="locuri" fill="#2B2754" barSize={14} radius={[4, 4, 0, 0]} />
             <Bar dataKey="plecari" name="vor să plece" barSize={14} radius={[4, 4, 0, 0]}>
-              {data.map((d, i) => <Cell key={i} fill={d.plecari > d.locuri ? '#FF4D4D' : '#D4FF3A'} />)}
+              {data.map((d, i) => <Cell key={i} fill={d.plecari > d.locuri ? '#F59AB0' : '#C9BBFF'} />)}
             </Bar>
           </BarChart>
         </ResponsiveContainer>

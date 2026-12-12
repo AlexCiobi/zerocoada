@@ -249,11 +249,11 @@ export default function App() {
               <div style={{ height: 180 }}>
                 <ResponsiveContainer>
                   <LineChart data={chart} margin={{ top: 8, right: 20, left: 0, bottom: 0 }}>
-                    <XAxis dataKey="t" stroke="#9A98A8" tick={{ fontSize: 11 }} interval={11} tickLine={false} />
-                    <YAxis stroke="#9A98A8" tick={{ fontSize: 11 }} width={28} tickLine={false} axisLine={false} unit="" />
-                    <Tooltip contentStyle={{ background: '#15151E', border: '1px solid #2A2A3A', borderRadius: 14 }} formatter={(v) => `${v} min`} />
-                    <Line dataKey="fara" name="fără aplicație" stroke="#9A98A8" strokeDasharray="4 4" dot={false} isAnimationActive={false} />
-                    <Line dataKey="cu" name={`cu aplicația (${Math.round(cmp.adoption * 100)}%)`} stroke="#D4FF3A" strokeWidth={3} dot={false} isAnimationActive={false} />
+                    <XAxis dataKey="t" stroke="#A6A2C6" tick={{ fontSize: 11 }} interval={11} tickLine={false} />
+                    <YAxis stroke="#A6A2C6" tick={{ fontSize: 11 }} width={28} tickLine={false} axisLine={false} unit="" />
+                    <Tooltip contentStyle={{ background: '#120F2E', border: '1px solid #2B2754', borderRadius: 14 }} formatter={(v) => `${v} min`} />
+                    <Line dataKey="fara" name="fără aplicație" stroke="#A6A2C6" strokeDasharray="4 4" dot={false} isAnimationActive={false} />
+                    <Line dataKey="cu" name={`cu aplicația (${Math.round(cmp.adoption * 100)}%)`} stroke="#C9BBFF" strokeWidth={3} dot={false} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
