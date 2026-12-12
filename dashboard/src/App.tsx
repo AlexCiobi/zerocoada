@@ -231,7 +231,7 @@ export default function App() {
                       <div><div className="label">Coada medie acum</div><div className="big">{Math.round(what.fwd.before.avg_wait_min)}<small>min</small></div></div>
                       <div><div className="label">Peste 30 min</div><div className="big" style={{ color: what.fwd.after.avg_wait_min > what.fwd.before.avg_wait_min ? 'var(--bad)' : 'var(--ok)' }}>{Math.round(what.fwd.after.avg_wait_min)}<small>min</small></div></div>
                     </div>
-                    <p className="hint">Cel mai rău: {placeName(what.fwd.after.worst_place_id)}, {Math.round(what.fwd.after.max_wait_min)} min.</p>
+                    <p className="hint">{what.fwd.after.worst_place_id ? `Cel mai rău: ${placeName(what.fwd.after.worst_place_id)}, ${Math.round(what.fwd.after.max_wait_min)} min.` : 'Nicio coadă peste tot festivalul.'}</p>
                     {what.plan && (
                       <div style={{ marginTop: 12 }}>
                         <p style={{ margin: '0 0 4px' }}>{what.plan.summary}</p>
