@@ -79,6 +79,8 @@ function RootNav() {
         <Stack.Protected guard={!user}>
           <Stack.Screen name="intrare" />
         </Stack.Protected>
+        {/* Ecranul barmanilor (laptop): nu cere intrare în aplicație. */}
+        <Stack.Screen name="bar/[id]" />
       </Stack>
     </ThemeProvider>
   );

@@ -96,8 +96,12 @@ export function RouteProvider({ children }: { children: ReactNode }) {
       onMapMessage(async (msg) => {
         if (msg.type !== 'placeAction') return;
         const { place_id, action } = msg.payload;
+        if (action === 'order') {
+          router.navigate({ pathname: '/comenzi', params: { place: place_id } });
+          return;
+        }
         if (action !== 'go') {
-          flash('În curând'); // comanda și raportarea vin în etapele lor
+          flash('În curând'); // raportarea vine în etapa ei
           return;
         }
         const pos = positionRef.current;
