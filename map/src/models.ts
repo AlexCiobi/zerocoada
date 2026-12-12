@@ -1,5 +1,5 @@
 // Locurile și decorul ca modele 3D (map/models/*.pipe → sculta → public/models/*.glb), desenate cu three.js peste hartă.
-// Materialele cu nume au rol: „queue” ia culoarea cozii, „paint” culoarea locului / a obiectului; restul rămân cum vin din model.
+// Materialele cu nume au rol: „queue” arată doar dacă locul e deschis, „paint” culoarea locului / a obiectului; restul rămân cum vin din model.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -7,35 +7,35 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import * as maplibregl from 'maplibre-gl'
 import type { Place } from '../../shared/types'
 import type { Spot } from './scene'
+import { THEME } from './theme'
 
 // aceeași mărire ca vechiul decor din scene.ts (să se vadă de pe telefon)
 const S = 1.6, H = 1.35
-// nuanțe stinse, din aceeași familie cu fundalul (DESIGN.md); lumina vine doar din accente
-const PAINT = ['#4E5C8E', '#6E4F80', '#3F6E69', '#7D6C4A', '#5A5A72', '#4A6C9E']
-const CLOSED = new THREE.Color('#3A3A48')
+const PAINT = THEME.paint
+// materialele din modele, recolorate din THEME: gri mat neutru, fără lumini proprii (stil Apple Maps dark)
+const RESTYLE: Record<string, string> = {
+  clay: THEME.building2, clay2: THEME.building, white: THEME.buildingLight, tent: THEME.canopy, roof: THEME.canopy, queue: THEME.canopy,
+  steel: THEME.steel, alu: THEME.steel, deck: THEME.steel, edge: THEME.building, warm: THEME.building, bulb: THEME.buildingLight, lit: THEME.buildingLight,
+  screen: THEME.steel, siren: THEME.building, drop: THEME.building, tank: THEME.building2, water: THEME.building, cross: THEME.bad, pine: THEME.tree, leaf: THEME.tree,
+}
 const PLACE_KEYS = ['stage-main', 'stage-small', 'bar', 'food', 'wc', 'water', 'topup', 'gate', 'medical', 'station']
 const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 600, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, tent: { max: 400, scale: 1.25 }, person: { max: 2500, scale: 1.6 }, wheel: { max: 1, scale: 1 } }
 export const modelKey = (p: Place) => (p.type === 'stage' ? (p.id === 'stage-main' ? 'stage-main' : 'stage-small') : p.type)
 
 const Y_UP_TO_Z_UP = new THREE.Matrix4().makeRotationX(Math.PI / 2)
-const RIM = new THREE.Color('#6F7CD6')
-// finisajul „machetă”: baza mai închisă (ocluzie falsă, obiectul stă pe pământ) și o lumină rece pe contur,
-// ca siluetele să se despartă de fundalul închis. Doar pe materialele care nu luminează singure.
+// finisajul „machetă”: baza mai închisă (ocluzie falsă, obiectul stă pe pământ); fără contur colorat
 function refine<M extends THREE.MeshStandardMaterial>(mat: M): M {
   if (mat.emissive.getHex() !== 0 || mat.userData.refined) return mat
   mat.userData.refined = true
   mat.onBeforeCompile = sh => {
-    sh.uniforms.rimColor = { value: RIM }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHgt;').replace('#include <project_vertex>', `#include <project_vertex>
       vec4 zw = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         zw = instanceMatrix * zw;
       #endif
       vHgt = (modelMatrix * zw).z;`)
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHgt;\nuniform vec3 rimColor;').replace('#include <opaque_fragment>', `
-      outgoingLight *= mix(0.45, 1.0, smoothstep(0.0, 2.8, vHgt));
-      float rim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 4.0);
-      outgoingLight += rimColor * rim * 0.16;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHgt;').replace('#include <opaque_fragment>', `
+      outgoingLight *= mix(0.55, 1.0, smoothstep(0.0, 2.8, vHgt));
       #include <opaque_fragment>`)
   }
   mat.customProgramCacheKey = () => 'refined'
@@ -53,7 +53,12 @@ function flatten(root: THREE.Object3D): { geo: THREE.BufferGeometry; mat: THREE.
     g = g.applyMatrix4(mesh.matrixWorld).applyMatrix4(Y_UP_TO_Z_UP)
     const e = byMat.get(mat.name) ?? { mat, geos: [] }; e.geos.push(g); byMat.set(mat.name, e)
   })
-  return [...byMat.values()].map(({ mat, geos }) => ({ geo: mergeGeometries(geos)!, mat: refine(mat) }))
+  return [...byMat.values()].map(({ mat, geos }) => {
+    const c = RESTYLE[mat.name]
+    if (c) { mat.color.set(c); mat.emissive.set(0) }
+    mat.roughness = Math.max(mat.roughness, 0.85); mat.metalness = 0 // mat, fără reflexii
+    return { geo: mergeGeometries(geos)!, mat: refine(mat) }
+  })
 }
 
 export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: number }) {
@@ -61,11 +66,11 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
   const xy = (lng: number, lat: number) => [(lng - origin.lng) * k.x, (lat - origin.lat) * k.y] as const
   const scene = new THREE.Scene(), camera = new THREE.Camera(), world = new THREE.Group()
   scene.add(world)
-  scene.add(new THREE.HemisphereLight('#9AA0D0', '#0E0E14', 0.75))
+  // o singură lumină moale de sus (cer + lună aproape verticală)
+  scene.add(new THREE.HemisphereLight('#E6E4F0', THEME.bg, 0.9))
   // luna doar luminează; fără umbre reale (costă pe telefon), clădirile au doar pata de contact de dedesubt
-  const moon = new THREE.DirectionalLight('#DDE3FF', 1.7)
+  const moon = new THREE.DirectionalLight('#FFFFFF', 1.3)
   scene.add(moon, moon.target)
-  const warm = new THREE.DirectionalLight('#FFB37A', 0.25); warm.position.set(80, -40, 40); scene.add(warm)
   let framed = false
   // luna bate din același unghi peste tot festivalul: o îndreptăm spre centrul lui
   function frameShadows(places: Place[]) {
@@ -73,7 +78,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     const pts = places.map(p => xy(p.lng, p.lat)), xs = pts.map(q => q[0]), ys = pts.map(q => q[1])
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2
     const half = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 90
-    moon.target.position.set(cx, cy, 0); moon.position.set(cx - 220, cy - 150, 360)
+    moon.target.position.set(cx, cy, 0); moon.position.set(cx - 80, cy - 60, 420)
     framed = true
   }
 
@@ -108,15 +113,15 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
 
   function syncPlaces() {
     if (!want) return
-    const { places, angles, color } = want, seen = new Set<string>()
+    const { places, angles } = want, seen = new Set<string>()
     frameShadows(places)
     places.forEach((p, i) => {
       const key = modelKey(p); if (!parts.has(key)) return
       let it = items.get(p.id); if (!it) { it = build(p, key, i); items.set(p.id, it); world.add(it.root) }
       seen.add(p.id)
       it.root.rotation.z = angles.get(p.id) ?? 0
-      const col = p.open ? new THREE.Color(color(p)) : CLOSED
-      for (const q of it.queue) { q.color.copy(col); q.emissive.copy(col).multiplyScalar(p.open ? 0.55 : 0) }
+      // coada se vede pe pin, nu pe acoperiș: aici doar închis/deschis
+      for (const q of it.queue) q.color.set(p.open ? THEME.canopy : THEME.closed)
     })
     for (const [id, it] of items) it.root.visible = seen.has(id)
   }
@@ -143,7 +148,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
       for (const im of meshes) {
         im.setMatrixAt(i, tmp.matrix)
         // frunzișul variază ușor de la copac la copac; „paint” ia culoarea obiectului
-        if (im.userData.tinted) im.setColorAt(i, im.userData.leaf ? tint.setScalar(0.8 + ((i * 37) % 11) / 25) : tint.set(sp.color ?? '#8E8EA2'))
+        if (im.userData.tinted) im.setColorAt(i, im.userData.leaf ? tint.setScalar(0.8 + ((i * 37) % 11) / 25) : tint.set(sp.color ?? THEME.paint[0]))
       }
     }
     for (const im of meshes) { im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true }

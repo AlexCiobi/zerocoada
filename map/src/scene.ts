@@ -2,8 +2,9 @@
 // Coordonate locale în metri; fața fiecărui loc e spre -x (o rotim spre cea mai apropiată alee).
 import type { Feature, Polygon, Point } from 'geojson'
 import type { Place } from '../../shared/types'
+import { THEME } from './theme'
 
-export const COL = { canopy: '#34344A', surface2: '#1F1F2B', line: '#2A2A3A', steel: '#3A3A4C', accent: '#D4FF3A', hot: '#FF3D8B', text: '#F5F3EE', closed: '#3A3A48', tree: '#16241B', tree2: '#1B2B21', bg: '#0A0A0F' }
+export const COL = { canopy: THEME.canopy, surface2: THEME.building, line: THEME.building2, steel: THEME.steel, accent: THEME.building2, hot: THEME.bad, text: THEME.buildingLight, closed: THEME.closed, tree: THEME.tree, tree2: THEME.tree, bg: THEME.bg }
 type Part = { x: number; y: number; w: number; d: number; base: number; h: number; c: string | 'q'; round?: boolean }
 const b = (x: number, y: number, w: number, d: number, base: number, h: number, c: Part['c']): Part => ({ x, y, w, d, base, h, c })
 const o = (x: number, y: number, r: number, base: number, h: number, c: Part['c']): Part => ({ x, y, w: r * 2, d: r * 2, base, h, c, round: true })
@@ -157,7 +158,7 @@ export function fence(ring: number[][]): Feature<Polygon>[] {
   const F = frame({ lng: ring[0][0], lat: ring[0][1] })
   return ring.slice(1).map((q, i) => {
     const [a, b] = [F.xy(ring[i][0], ring[i][1]), F.xy(q[0], q[1])]
-    return box(F, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.3, 0.5, Math.atan2(b[1] - a[1], b[0] - a[0]), 0, 2.2, '#34344A')
+    return box(F, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.3, 0.5, Math.atan2(b[1] - a[1], b[0] - a[0]), 0, 2.2, THEME.steel)
   })
 }
 
@@ -183,7 +184,7 @@ export const WHEEL_AT: XY = [425, -24] // metri față de Poarta A
 // în afara gardului: campingul la nord și parcarea lângă gară, ca festivalul să aibă scară
 export function outskirts(places: Place[], ring: number[][]): Spot[] {
   const rnd = rng(23), F = frame(anchor(places)), R = ring.map(q => F.xy(q[0], q[1])), out: Spot[] = []
-  const maxY = Math.max(...R.map(q => q[1])), tents = ['#5B6A8C', '#7A5C78', '#4F7468', '#8A7A52', '#6A6A7C', '#56708A', '#8C5A5A']
+  const maxY = Math.max(...R.map(q => q[1])), tents = THEME.paint
   const [ccx, ccy, rx, ry] = [270, maxY + 85, 160, 62]
   for (let x = ccx - rx; x <= ccx + rx; x += 9) for (let y = ccy - ry; y <= ccy + ry; y += 8) {
     const jx = x + (rnd() - 0.5) * 3, jy = y + (rnd() - 0.5) * 3
@@ -191,7 +192,7 @@ export function outskirts(places: Place[], ring: number[][]): Spot[] {
     const a = (rnd() - 0.5) * 0.6, c = tents[(rnd() * tents.length) | 0]
     const [lng, lat] = F.ll(jx, jy); out.push({ lng, lat, a: a + Math.PI / 2 + (rnd() < 0.5 ? Math.PI : 0), color: c, kind: 'tent' })
   }
-  const st = places.find(p => p.id === 'station'), cars = ['#3A3F4C', '#6B6F7A', '#9A9CA3', '#2A2C33', '#5A3A3A', '#3A4A5E', '#C9C9CC']
+  const st = places.find(p => p.id === 'station'), cars = THEME.paint
   if (st) { const [sx, sy] = F.xy(st.lng, st.lat)
     for (let row = 0; row < 8; row++) for (let k = 0; k < 44; k++) {
       if (rnd() < 0.3) continue
@@ -261,7 +262,8 @@ const PER_FIG = 5
 type Cell = { cell_id?: string; lng: number; lat: number; people: number }
 type QueueInfo = { people: number; wait_min: number }
 const mix = (a: number[], b: number[], t: number) => '#' + a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, t))).toString(16).padStart(2, '0')).join('')
-const CALM = [0xcf, 0xcb, 0xe0], HOT = [0xff, 0x3d, 0x8b]
+const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
+const CALM = rgb(THEME.crowdCalm), HOT = rgb(THEME.crowdDense)
 const FRONT: Partial<Record<Place['type'], number>> = { bar: -3, food: -4, wc: -2.4, water: -3, topup: -3, gate: -1.5 }
 
 export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string, QueueInfo>, angles: Map<string, number>, pathPts: number[][]): Spot[] {

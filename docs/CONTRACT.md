@@ -102,10 +102,14 @@ Forma: `{ source: 'zerocoada', type, payload }`. În aplicație trec prin WebVie
 | de la hartă | `positionChanged` | `{lng, lat}` | imediat după `ready` (poziția de pornire, la `gate-a`) și la fiecare mutare cu degetul |
 | de la hartă | `placeClicked` | `{place_id}` | omul apasă pe un loc |
 | de la hartă | `placeAction` | `{place_id, action}` cu `action` = `go`, `order` sau `report` | omul apasă un buton din fișa locului |
+| de la hartă | `placeOpened` | `{place_id}` | se deschide fișa locului (aplicația își ascunde panoul) |
+| de la hartă | `placeClosed` | nimic | se închide fișa locului (aplicația își arată panoul) |
 
 Fișa locului o desenează harta (Andrei). În modul `user` are 3 butoane: „Du-mă aici” (`go`), „Comandă” (`order`, doar la baruri și mâncare) și „Raportează” (`report`). La apăsare, harta doar trimite `placeAction`, iar aplicația (Radu) face restul. În modul `admin` fișa nu are butoane.
 
 Linkul hărții: `MAP_URL?mode=user` (telefon, cu poziție și trasee) și `MAP_URL?mode=admin` (panou, cu aglomerația pornită și fără poziție).
+
+`&inset_top=110&inset_bottom=110` (px, implicit 0): cât acoperă aplicația sus și jos; fișa locului, butoanele și atribuirea stau între aceste margini.
 
 ## 7. Rezultatul unei rulări de simulator (`sim_runs.result`)
 ```

@@ -7,7 +7,8 @@ import type { Place, Queue, MenuItem, PlaceType, CrowdCell } from '../../shared/
 import type { Feature, FeatureCollection, LineString } from 'geojson'
 import { send, onMessage } from './bridge'
 import type { placeModels } from './models'
-import { crowdFigures, sceneFeatures, crowdZones, fence, trees, beams, facing, siteRing, outskirts, lamps, people, WHEEL_AT, metersToLngLat } from './scene'
+import { THEME } from './theme'
+import { crowdFigures, sceneFeatures, crowdZones, fence, trees, facing, siteRing, outskirts, lamps, people, WHEEL_AT, metersToLngLat } from './scene'
 // shortcut: aleile vin din fișierul static (ca la engine/), nu din Supabase; de confirmat cu Alexandru
 import paths from '../../shared/data/paths.json'
 // shortcut: doar ca „Du-mă aici” să meargă când harta e deschisă singură (fără aplicație); în aplicație traseul vine prin showRoute
@@ -16,7 +17,15 @@ import type { Coord } from '../../shared/types'
 
 maplibregl.setWorkerUrl(workerUrl)
 
-const mode = new URLSearchParams(location.search).get('mode') === 'admin' ? 'admin' : 'user'
+const qs = new URLSearchParams(location.search)
+const mode = qs.get('mode') === 'admin' ? 'admin' : 'user'
+// marginile aplicației peste hartă (panoul de sus, bara de taburi): nimic din hartă nu intră sub ele
+const inset = (k: string) => Math.min(400, Math.max(0, Number(qs.get(k)) || 0))
+const INSET = { top: inset('inset_top'), bottom: inset('inset_bottom') }
+const root = document.documentElement.style
+root.setProperty('--it', INSET.top + 'px'); root.setProperty('--ib', INSET.bottom + 'px')
+// CSS-ul ia culorile tot din THEME
+for (const [k, v] of Object.entries(THEME)) if (typeof v === 'string') root.setProperty('--' + k, v)
 const url = import.meta.env.VITE_SUPABASE_URL
 // fără map/.env harta pornește goală, nu se blochează
 const db = url ? createClient(url, import.meta.env.VITE_SUPABASE_ANON_KEY) : null
@@ -24,7 +33,7 @@ if (!db) console.warn('Lipsește map/.env: VITE_SUPABASE_URL și VITE_SUPABASE_A
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // DESIGN.md: pragurile cozii (verde < 5, galben 5-12, roșu > 12)
-const C = { ok: '#3DFFA2', mid: '#FFC83D', bad: '#FF4D4D', accent: '#D4FF3A', muted: '#9A98A8' }
+const C = { ok: THEME.ok, mid: THEME.mid, bad: THEME.bad, accent: THEME.accent, muted: THEME.muted }
 const waitColor = (w?: number) => (w == null ? C.muted : w < 5 ? C.ok : w <= 12 ? C.mid : C.bad)
 const NEUTRAL: PlaceType[] = ['stage', 'station', 'medical']
 const KEY: PlaceType[] = ['stage', 'station', 'medical']
@@ -77,7 +86,6 @@ function paint() {
   const shown = places.filter(visible)
   src('blocks')?.setData(fc(sceneFeatures(shown, qColor, angles)))
   models?.update(shown, angles, qColor)
-  src('dots')?.setData(fc(shown.filter(p => p.open && !NEUTRAL.includes(p.type)).map(p => ({ type: 'Feature', properties: { color: qColor(p) }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } }))))
   for (const p of places) {
     const el = tags.get(p.id); if (!el) continue
     const w = queues.get(p.id)?.wait_min
@@ -127,19 +135,21 @@ function select(id: string) {
   const p = places.find(q => q.id === id); if (!p) return
   send({ type: 'placeClicked', payload: { place_id: id } })
   tags.get(openId ?? '')?.classList.remove('on'); tags.get(id)?.classList.add('on')
+  if (openId !== id) send({ type: 'placeOpened', payload: { place_id: id } }) // aplicația își ascunde panoul
   if (openId !== id) { menuOpen = false; sheet.scrollTop = 0 }
   openId = id
   renderSheet(id)
   const desktop = innerWidth >= 900
   map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), p.type === 'stage' ? 17 : 17.8), pitch: 62, duration: calm ? 0 : 1200, easing: ease,
-    padding: desktop ? { left: 460, top: 0, right: 0, bottom: 0 } : { bottom: sheet.offsetHeight, top: 0, left: 0, right: 0 } })
+    padding: desktop ? { left: 460, top: INSET.top, right: 0, bottom: INSET.bottom } : { bottom: sheet.offsetHeight + INSET.bottom + 8, top: INSET.top, left: 0, right: 0 } })
 }
 
 function closeSheet() {
   if (!openId) return
   tags.get(openId)?.classList.remove('on'); openId = null
   sheet.hidden = true
-  map.easeTo({ padding: { left: 0, right: 0, top: 0, bottom: 0 }, duration: calm ? 0 : 700 })
+  send({ type: 'placeClosed' })
+  map.easeTo({ padding: { left: 0, right: 0, top: INSET.top, bottom: INSET.bottom }, duration: calm ? 0 : 700 })
 }
 
 const sheet = document.getElementById('sheet') as HTMLElement
@@ -235,11 +245,14 @@ map.on('load', async () => {
   // harta noastră, nu o hartă de oraș: fără numele de străzi și localități de sub festival
   for (const l of map.getStyle().layers) {
     if (l.type === 'symbol') map.setLayoutProperty(l.id, 'visibility', 'none')
-    // drumurile reale de sub festival seamănă cu aleile noastre: le stingem
-    else if (l.type === 'line') map.setPaintProperty(l.id, 'line-opacity', 0.25)
+    // fundalul de oraș în tonurile noastre: totul ink, apa abia diferită, drumurile reale stinse
+    else if (l.type === 'background') map.setPaintProperty(l.id, 'background-color', THEME.bg)
+    else if (l.type === 'fill') map.setPaintProperty(l.id, 'fill-color', /water/.test(l.id) ? THEME.water : THEME.bg)
+    else if (l.type === 'line') { map.setPaintProperty(l.id, 'line-color', THEME.path); map.setPaintProperty(l.id, 'line-opacity', 0.35) }
   }
-  map.setSky({ 'sky-color': '#0A0A0F', 'horizon-color': '#15151E', 'fog-color': '#0A0A0F', 'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 })
-  map.setLight({ anchor: 'map', position: [1.3, 210, 35], intensity: 0.45, color: '#F5F3EE' })
+  map.setSky({ 'sky-color': THEME.bg, 'horizon-color': THEME.bg, 'fog-color': THEME.bg, 'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 })
+  map.setLight({ anchor: 'map', position: [1.3, 180, 70], intensity: 0.35, color: '#FFFFFF' })
+  map.setPadding({ top: INSET.top, bottom: INSET.bottom, left: 0, right: 0 })
   await load()
   // three.js vine într-un fișier separat: harta pornește fără să-l aștepte la descărcare
   if (places.length) models = await import('./models').then(m => m.placeModels(map, places.find(p => p.id === 'gate-a') ?? places[0]), e => { console.warn('modele 3D', e); return null })
@@ -254,34 +267,22 @@ map.on('load', async () => {
     const wheelLL = [gate.lng + WHEEL_AT[0] * k.kx, gate.lat + WHEEL_AT[1] * k.ky]
     const l = lamps(places, pathFC.features.filter(f => f.properties?.main).map(f => f.geometry.coordinates))
     map.addSource('ground', { type: 'geojson', data: fc([{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }]) })
-    map.addLayer({ id: 'ground', type: 'fill', source: 'ground', paint: { 'fill-color': '#16161D' } })
-    map.addLayer({ id: 'ground-edge', type: 'line', source: 'ground', paint: { 'line-color': '#2A2A3A', 'line-width': 1 } })
+    map.addLayer({ id: 'ground', type: 'fill', source: 'ground', paint: { 'fill-color': THEME.ground } })
     map.addSource('decor', { type: 'geojson', data: fc(fence(ring)) })
-    map.addSource('lamps', { type: 'geojson', data: fc(l.lights) })
     models?.setSpots([...trees(places, pathPts, ring, zones, [wheelLL]), ...outskirts(places, ring), ...l.spots, { lng: wheelLL[0], lat: wheelLL[1], kind: 'wheel' }], ['pine', 'car', 'tent', 'lamp', 'wheel'])
     map.addSource('people', { type: 'geojson', data: fc(people(places, pathPts)) })
   }
   map.addSource('crowd-zones', { type: 'geojson', data: fc(zones) })
-  map.addLayer({ id: 'crowd-zones', type: 'fill', source: 'crowd-zones', paint: { 'fill-color': '#1B1B24' } })
-  map.addLayer({ id: 'crowd-edge', type: 'line', source: 'crowd-zones', paint: { 'line-color': '#262632', 'line-width': 1 } })
+  map.addLayer({ id: 'crowd-zones', type: 'fill', source: 'crowd-zones', paint: { 'fill-color': THEME.zone } })
 
   map.addSource('paths', { type: 'geojson', data: pathFC })
-  map.addLayer({ id: 'paths-edge', type: 'line', source: 'paths', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#30303E', 'line-width': metres(12, 6) } })
-  map.addLayer({ id: 'paths', type: 'line', source: 'paths', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#24242F', 'line-width': metres(11, 5) } })
+  map.addLayer({ id: 'paths', type: 'line', source: 'paths', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': THEME.path, 'line-width': metres(11, 5) } })
   map.addSource('route', { type: 'geojson', data: fc([]) })
   const round = { 'line-cap': 'round', 'line-join': 'round' } as const
-  map.addLayer({ id: 'route-halo', type: 'line', source: 'route', layout: round, paint: { 'line-color': '#3DA9FF', 'line-width': 12, 'line-opacity': 0.25 } })
-  map.addLayer({ id: 'route', type: 'line', source: 'route', layout: round, paint: { 'line-color': '#3DA9FF', 'line-width': 5 } })
+  map.addLayer({ id: 'route', type: 'line', source: 'route', layout: round, paint: { 'line-color': THEME.accent, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 5, 19, 9] } })
   if (map.getSource('people')) map.addLayer({ id: 'people', type: 'circle', source: 'people', paint: {
     'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, 0.5, 18, 1.5, 20, 4],
-    'circle-color': ['case', ['get', 'lit'], '#F5F3EE', '#8E8CA3'], 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 15, ['case', ['get', 'lit'], 0.4, 0.18], 17.5, ['case', ['get', 'lit'], 0.9, 0.6]] } })
-  if (map.getSource('lamps')) map.addLayer({ id: 'lamps', type: 'circle', source: 'lamps', paint: {
-    'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, 2, 18, 9, 20, 30], 'circle-color': ['get', 'color'], 'circle-blur': 1, 'circle-opacity': 0.4 } })
-
-  // luminile de scenă peste public
-  map.addSource('beams', { type: 'geojson', data: fc(beams(places, 0)) })
-  map.addLayer({ id: 'beams', type: 'circle', source: 'beams', paint: { 'circle-color': ['get', 'color'], 'circle-blur': 1, 'circle-opacity': 0.22,
-    'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, ['case', ['get', 'big'], 14, 8], 18, ['case', ['get', 'big'], 110, 60]] } })
+    'circle-color': THEME.crowdDense, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 15, 0.12, 17.5, 0.3] } })
 
   if (mode === 'admin') {
     map.addSource('crowd', { type: 'geojson', data: fc([]) })
@@ -289,13 +290,11 @@ map.on('load', async () => {
       'heatmap-weight': ['interpolate', ['linear'], ['get', 'people'], 0, 0, 150, 1],
       'heatmap-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, 18, 18, 120],
       'heatmap-opacity': 0.7,
-      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', 0.25, 'rgba(61,255,162,0.5)', 0.55, C.mid, 0.85, C.bad] } })
+      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', 0.25, THEME.ok + '80', 0.55, C.mid, 0.85, C.bad] } })
     drawCrowd()
   }
   // mulțimea live în 3D, sub standuri; în modul user înlocuiește puncticele statice cât timp vin date
   map.addSource('blocks', { type: 'geojson', data: fc([]) })
-  map.addSource('dots', { type: 'geojson', data: fc([]) })
-  map.addLayer({ id: 'glow', type: 'circle', source: 'dots', paint: { 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, 9, 17, 18, 19, 60], 'circle-blur': 1, 'circle-opacity': 0.35, 'circle-color': ['get', 'color'] } })
   const extrude = { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.92, 'fill-extrusion-vertical-gradient': true } as any
   if (map.getSource('decor')) map.addLayer({ id: 'decor', type: 'fill-extrusion', source: 'decor', paint: extrude })
   map.addLayer({ id: 'blocks', type: 'fill-extrusion', source: 'blocks', paint: extrude })
@@ -323,8 +322,8 @@ map.on('load', async () => {
     if (cam) map.easeTo({ ...cam, zoom: (cam.zoom ?? 16) + (tall ? 0.7 : 0), pitch: 55, bearing: tall ? -75 : -20, duration: calm ? 0 : 2200, easing: ease })
   }
 
-  // pe telefon ciupești și rotești cu degetele: butoanele de zoom doar cu mouse
-  if (matchMedia('(pointer: fine)').matches) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
+  // pe telefon ciupești și rotești cu degetele: butoanele de zoom doar în panou (admin), cu mouse
+  if (mode === 'admin' && matchMedia('(pointer: fine)').matches) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
 
   send({ type: 'ready', payload: undefined })
   const gate = places.find(p => p.id === 'gate-a')
@@ -355,7 +354,6 @@ function drawCrowd() {
 }
 
 const embedded = () => window.parent !== window || !!(window as { ReactNativeWebView?: unknown }).ReactNativeWebView
-// În aplicație, banda de traseu a aplicației stă sus peste hartă: coborâm butoanele de zoom sub ea.
 document.body.classList.toggle('embedded', embedded())
 // navigarea: traseul se scurtează cât mergi, iar sus apare timpul rămas
 let nav: { coords: Coord[]; name: string } | null = null
@@ -384,7 +382,7 @@ function showRoute(coords: Coord[], placeId?: string) {
   if (mode === 'user') { if (placeId) tags.get(placeId)?.classList.add('on'); nav = { coords, name: places.find(p => p.id === placeId)?.name ?? 'destinație' }; navEl.hidden = embedded(); updateNav() }
   const b = new maplibregl.LngLatBounds(coords[0], coords[0]); coords.forEach(c => b.extend(c))
   const desktop = innerWidth >= 900, pad = 60
-  map.fitBounds(b, { padding: desktop && openId ? { left: 460 + pad, top: pad, right: pad, bottom: pad } : { left: pad, right: pad, top: 90, bottom: (openId ? sheet.offsetHeight : 0) + pad },
+  map.fitBounds(b, { padding: desktop && openId ? { left: 460 + pad, top: INSET.top + pad, right: pad, bottom: INSET.bottom + pad } : { left: pad, right: pad, top: INSET.top + 90, bottom: INSET.bottom + (openId ? sheet.offsetHeight : 0) + pad },
     pitch: map.getPitch(), bearing: map.getBearing(), maxZoom: 18, duration: calm ? 0 : 1000, easing: ease })
 }
 const clearRoute = () => { src('route')?.setData(fc([])); nav = null; navEl.hidden = true; tags.forEach((el, id) => id !== openId && el.classList.remove('on')) }
