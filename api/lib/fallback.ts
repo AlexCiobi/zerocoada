@@ -7,6 +7,7 @@ type Hit = { reply: string; tool?: { name: string; input: Record<string, unknown
 /** Primul cuvânt-cheie găsit în întrebare (fără diacritice, litere mici). */
 const CHAT: ({ match: string[] } & Hit)[] = [
   { match: ['rece', 'baut', 'sete'], reply: 'Uite unde iei cel mai repede ceva de băut sub 15 lei.', tool: { name: 'cauta_cel_mai_rapid', input: { category: 'drink', max_price: 15 } } },
+  { match: ['medic', 'doare', 'ranit', 'rau', 'lesin'], reply: 'Asta e cel mai apropiat punct medical. Dacă e grav, apasă SOS în aplicație.', tool: { name: 'cauta_cel_mai_rapid', input: { place_type: 'medical' } } },
   { match: ['toalet', 'wc', 'baie'], reply: 'Astea sunt cele mai libere toalete acum, cu drumul inclus.', tool: { name: 'cauta_cel_mai_rapid', input: { place_type: 'wc' } } },
   { match: ['bratar', 'incarc', 'topup'], reply: 'Aici îți încarci brățara cel mai repede.', tool: { name: 'cauta_cel_mai_rapid', input: { place_type: 'topup' } } },
   { match: ['vegan'], reply: 'Uite cea mai rapidă mâncare vegană.', tool: { name: 'cauta_cel_mai_rapid', input: { category: 'food', vegan: true } } },
