@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { PositionProvider } from '@/lib/position';
+import { RouteProvider } from '@/lib/route';
 import { UserProvider, useUser } from '@/lib/user';
 import { colors } from '@/theme';
 
@@ -42,7 +43,9 @@ export default function RootLayout() {
   return (
     <UserProvider>
       <PositionProvider>
-        <RootNav />
+        <RouteProvider>
+          <RootNav />
+        </RouteProvider>
       </PositionProvider>
     </UserProvider>
   );

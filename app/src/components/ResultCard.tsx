@@ -1,10 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { Optiune } from '../../../shared/types';
+import { PrimaryButton } from '@/components/PrimaryButton';
 import { queueLevel, splitMinutes } from '@/lib/minutes';
 import { colors, fonts, radius, space } from '@/theme';
 
-export function ResultCard({ option, first }: { option: Optiune; first?: boolean }) {
+type Props = { option: Optiune; first?: boolean; onGo?: (o: Optiune) => void; busy?: boolean; disabled?: boolean };
+
+export function ResultCard({ option, first, onGo, busy, disabled }: Props) {
   const m = splitMinutes(option);
   const level = queueLevel(option.queue_min);
   return (
@@ -32,6 +35,15 @@ export function ResultCard({ option, first }: { option: Optiune; first?: boolean
           <Col title="PREPARARE" value={m.prep} />
         </View>
       </View>
+      {onGo ? (
+        <PrimaryButton
+          label={busy ? 'PORNIM…' : 'DU-MĂ ACOLO'}
+          variant={first ? 'primary' : 'secondary'}
+          onPress={() => onGo(option)}
+          disabled={busy || disabled}
+          accessibilityLabel={`Du-mă la ${option.name}`}
+        />
+      ) : null}
     </View>
   );
 }

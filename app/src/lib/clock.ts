@@ -37,6 +37,14 @@ function start() {
     .subscribe();
 }
 
+// Doar în dezvoltare: testele pot porni un ceas „live” fără Supabase (nu există în build-ul publicat).
+if (__DEV__ && typeof window !== 'undefined') {
+  (window as unknown as { __zerocoadaSetSimTime?: (iso: string) => void }).__zerocoadaSetSimTime = (iso) =>
+    set({ simTime: iso, live: true });
+}
+
+export const isClockLive = () => state.live;
+
 function subscribe(l: () => void) {
   start();
   listeners.add(l);

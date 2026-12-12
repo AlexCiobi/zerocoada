@@ -11,7 +11,8 @@ export const MAP_ORIGIN = (() => {
   }
 })();
 
-type Outgoing = Omit<ToMapMessage, 'source'>;
+// Omit distributiv: păstrează legătura type ↔ payload pentru fiecare mesaj.
+type Outgoing = ToMapMessage extends infer M ? (M extends unknown ? Omit<M, 'source'> : never) : never;
 type Sender = (msg: ToMapMessage) => void;
 type Listener = (msg: FromMapMessage) => void;
 
@@ -43,7 +44,7 @@ function deliver(msg: Outgoing) {
 /** MapView îl cheamă când se montează (cu funcția lui de trimitere) și cu null la demontare. */
 export function attachMap(fn: Sender | null) {
   sender = fn;
-  if (!fn) ready = false;
+  ready = false; // un iframe/WebView nou trebuie să trimită din nou `ready`
 }
 
 /** MapView îi dă tot ce vine de la hartă. Mesajele străine sunt ignorate. */

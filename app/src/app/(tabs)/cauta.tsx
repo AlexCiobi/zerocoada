@@ -7,6 +7,7 @@ import { ResultCard } from '@/components/ResultCard';
 import { Screen } from '@/components/Screen';
 import { fastest } from '@/lib/api';
 import { usePosition } from '@/lib/position';
+import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
 import { colors, fonts, radius, space } from '@/theme';
 
@@ -37,6 +38,7 @@ type State =
 export default function SearchTab() {
   const { user } = useUser();
   const position = usePosition();
+  const { startRoute, starting } = useRoute();
   const [item, setItem] = useState<Item | null>(null);
   const [state, setState] = useState<State>({ kind: 'loading' });
   const reqId = useRef(0);
@@ -139,7 +141,14 @@ export default function SearchTab() {
         ) : null}
 
         {state.kind === 'done'
-          ? state.options.map((o, i) => <ResultCard key={o.place_id} option={o} first={i === 0} />)
+          ? state.options.map((o, i) => <ResultCard
+                key={o.place_id}
+                option={o}
+                first={i === 0}
+                onGo={startRoute}
+                busy={starting === o.place_id}
+                disabled={starting !== null}
+              />)
           : null}
       </ScrollView>
     </Screen>
