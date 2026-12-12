@@ -49,6 +49,8 @@ const map = new maplibregl.Map({
   maxPitch: 72, attributionControl: { compact: true },
   pixelRatio: Math.min(devicePixelRatio, 2), // telefoanele 3x nu au nevoie de mai mult, dar plătesc de 2x mai mulți pixeli
 })
+// Atribuirea compactă pornește desfăcută și acoperă etichete: o strângem la „i” (rămâne la un tap).
+map.once('idle', () => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
 
 const fc = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features })
 const qColor = (p: Place) => waitColor(queues.get(p.id)?.wait_min ?? 0)
