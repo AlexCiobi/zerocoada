@@ -56,7 +56,7 @@ export const colors = {
 |---|---|
 | **Intrare** | poză cu confetti, „10–11 IULIE / COSTINEȘTI”, „Iei ce vrei. / **Fără coadă.**”, câmp de sticlă, „Intră în festival”. |
 | **Hartă** | WebView cu harta pe tot ecranul, bara de sus (căutare + ceas). Jos, o foaie de sticlă „Cel mai rapid / **lângă tine**” cu 3 pătrate (Bere, Toaletă, Apă gratuită: minute în Bricolage + numele locului) și pastila lila cu concertul. La „Du-mă acolo” foaia coboară și sus apare banda de sticlă cu locul și minutele în lila, plus X (`clearRoute`). |
-| **Caută** | „Ce vrei / **mai repede?**”, câmp de sticlă, apoi DE BĂUT (4 pe rând), DE MÂNCARE (6), LOCURI (3): pătrate de sticlă cu iconițe verzi. Rezultate: „‹ Altceva”, numele produsului mare și 3 carduri. |
+| **Caută** | „Ce vrei / **mai repede?**”, câmp de sticlă, apoi DE BĂUT (4 pe rând), DE MÂNCARE (6), LOCURI (3): pătrate de sticlă cu iconițe lila. Rezultate: „‹ Altceva”, numele produsului mare și 3 carduri. |
 | **Întreabă** | „Zi ce vrei. / **Îți zic unde.**”, 3 sugestii ca pastile de sticlă. Bulele omului sunt lila, ale AI-ului de sticlă. Jos: chips de sticlă și câmpul de sticlă cu buton rotund lila. |
 | **Comenzi** | Gol: „Comanzi aici. / **Ridici direct.**”. Meniul unui loc: listă de sticlă cu − 1 +, iar jos bara de sticlă cu totalul în Bricolage + „Plătește”. După plată: „Se face. / **Tu nu stai.**” și biletul cu codul și pașii TRIMISĂ / SE PREPARĂ / GATA. |
 | **Acasă** | „Pleci acasă / **la timp.**”, segmentele de destinație (activ = lila), pastila lila „ULTIMA PLECARE ÎN”, biletul rezervat, apoi lista de plecări: ora în Bricolage, bara de ocupare, „Rezervă”. Cea mai goală plecare primește „RECOMANDAT”. |
