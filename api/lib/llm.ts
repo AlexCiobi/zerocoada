@@ -1,11 +1,32 @@
 // Modelul principal: Qwen pe PC-ul de acasă (Ollama, API compatibil OpenAI), prin tunel Cloudflare.
 // Dacă PC-ul sau tunelul pică și există ANTHROPIC_API_KEY, chat/route.ts trece pe Claude (lib/claude.ts).
+// Adresa tunelului se schimbă la fiecare repornire: o citim din Supabase Storage (config/llm_url.txt),
+// unde o scrie scripts/tunel.sh de pe Mac. LLM_URL din env rămâne doar rezervă. Așa nu mai trebuie redeploy.
 import type { Tool } from './claude'
+import { db } from './db'
 
-const URL_ = (process.env.LLM_URL ?? '').replace(/\/$/, '')
+const ENV_URL = (process.env.LLM_URL ?? '').replace(/\/$/, '')
+let urlCache: { at: number; v: string } | null = null
+/** Adresa curentă a modelului, cu 15 s cache pe instanță. */
+export async function llmUrl(): Promise<string> {
+  if (urlCache && Date.now() - urlCache.at < 15_000) return urlCache.v
+  let v = ENV_URL
+  try {
+    const { data } = await db.storage.from('config').download('llm_url.txt')
+    const t = (await data?.text())?.trim().replace(/\/$/, '')
+    if (t?.startsWith('https://')) v = t
+  } catch { /* rămâne env */ }
+  urlCache = { at: Date.now(), v }
+  return v
+}
+
+/** Siguranță: după o eroare, 20 s nu mai încercăm modelul (răspundem imediat din rezervă, nu după un timeout). */
+let downUntil = 0
+export const llmDown = () => Date.now() < downUntil
+const markDown = () => { downUntil = Date.now() + 20_000; urlCache = null }
 export const LLM_MODEL = process.env.LLM_MODEL ?? 'qwen3.8:27b'
 const REASONING = process.env.LLM_REASONING ?? 'low' // „none” = nu mai cheamă funcții corect
-export const hasLocal = () => !!URL_
+export const hasLocal = () => !llmDown()
 
 export type OaiMsg =
   | { role: 'system' | 'user'; content: string }
@@ -18,8 +39,13 @@ export const toOaiTools = (tools: Tool[]) =>
 
 /** Un apel la Qwen. Aruncă eroare la timeout sau la răspuns greșit, ca apelantul să treacă pe Claude. */
 export async function localChat(messages: OaiMsg[], opts: { tools?: ReturnType<typeof toOaiTools>; json?: boolean; timeoutMs?: number } = {}) {
-  if (!URL_) throw new Error('LLM_URL lipsește')
-  const res = await fetch(`${URL_}/v1/chat/completions`, {
+  const url = await llmUrl()
+  if (!url) throw new Error('LLM_URL lipsește')
+  try { return await call(url, messages, opts) } catch (e) { markDown(); throw e }
+}
+
+async function call(url: string, messages: OaiMsg[], opts: { tools?: ReturnType<typeof toOaiTools>; json?: boolean; timeoutMs?: number }) {
+  const res = await fetch(`${url}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({

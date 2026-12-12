@@ -2,24 +2,30 @@
 // Textul nu are cifre: cifrele vin din fișe, calculate direct de funcția din `tool` (fără model).
 import type { PlanResponse, Scenario } from '../../shared/types'
 
-type Hit = { reply: string; tool?: { name: string; input: Record<string, unknown> } }
+type Call = { name: string; input: Record<string, unknown> }
+/** tools: funcțiile chemate direct (fără model), în ordine. Fișele lor apar sub răspuns. */
+type Hit = { reply: string; tools: Call[] }
+
+const T = (name: string, input: Record<string, unknown> = {}): Call => ({ name, input })
 
 /** Primul cuvânt-cheie găsit în întrebare (fără diacritice, litere mici). */
-const CHAT: ({ match: string[] } & Hit)[] = [
-  { match: ['rece', 'baut', 'sete'], reply: 'Uite unde iei cel mai repede ceva de băut sub 15 lei.', tool: { name: 'cauta_cel_mai_rapid', input: { category: 'drink', max_price: 15 } } },
-  { match: ['medic', 'doare', 'ranit', 'rau', 'lesin'], reply: 'Asta e cel mai apropiat punct medical. Dacă e grav, apasă SOS în aplicație.', tool: { name: 'cauta_cel_mai_rapid', input: { place_type: 'medical' } } },
-  { match: ['toalet', 'wc', 'baie'], reply: 'Astea sunt cele mai libere toalete acum, cu drumul inclus.', tool: { name: 'cauta_cel_mai_rapid', input: { place_type: 'wc' } } },
-  { match: ['bratar', 'incarc', 'topup'], reply: 'Aici îți încarci brățara cel mai repede.', tool: { name: 'cauta_cel_mai_rapid', input: { place_type: 'topup' } } },
-  { match: ['vegan'], reply: 'Uite cea mai rapidă mâncare vegană.', tool: { name: 'cauta_cel_mai_rapid', input: { category: 'food', vegan: true } } },
-  { match: ['mananc', 'foame', 'pizza', 'burger', 'shaorma'], reply: 'Uite unde mănânci cel mai repede acum.', tool: { name: 'cauta_cel_mai_rapid', input: { category: 'food' } } },
-  { match: ['constanta'], reply: 'Asta e plecarea spre Constanța în care mai e loc.', tool: { name: 'transport', input: { destination: 'constanta' } } },
-  { match: ['bucuresti'], reply: 'Asta e plecarea spre București în care mai e loc.', tool: { name: 'transport', input: { destination: 'bucuresti' } } },
-  { match: ['gara', 'acasa', 'plec'], reply: 'Asta e naveta spre gară în care mai e loc. Pleacă din timp, după final se aglomerează.', tool: { name: 'transport', input: { destination: 'gara' } } },
-  { match: ['canta', 'artist', 'program', 'scena'], reply: 'Uite cine cântă acum și cine urmează.', tool: { name: 'program_artisti', input: {} } },
-  { match: ['apa', 'apă'], reply: 'Uite cel mai apropiat punct cu apă gratuită.', tool: { name: 'cauta_cel_mai_rapid', input: { place_type: 'water' } } },
+const CHAT: { match: string[]; reply: string; tools: Call[] }[] = [
+  { match: ['medic', 'doare', 'ranit', 'rau', 'lesin', 'sangera', 'ambulant', 'pierdut', 'nu-mi gasesc'], reply: 'Asta e cel mai apropiat punct medical. Dacă e grav, apasă SOS în aplicație.', tools: [T('cauta_cel_mai_rapid', { place_type: 'medical' })] },
+  { match: ['toalet', 'wc', 'baie', 'pipi', 'pis', 'buda', 'closet', 'caca', 'urinez', 'veceu'], reply: 'Astea sunt cele mai libere toalete acum, cu drumul inclus.', tools: [T('cauta_cel_mai_rapid', { place_type: 'wc' })] },
+  { match: ['rece', 'baut', 'sete', 'racoritoare', 'suc'], reply: 'Uite unde iei cel mai repede ceva de băut sub 15 lei.', tools: [T('cauta_cel_mai_rapid', { category: 'drink', max_price: 15 })] },
+  { match: ['bratar', 'incarc', 'topup', 'bani pe', 'credit'], reply: 'Aici îți încarci brățara cel mai repede.', tools: [T('cauta_cel_mai_rapid', { place_type: 'topup' })] },
+  { match: ['vegan', 'de post', 'fara carne'], reply: 'Uite cea mai rapidă mâncare vegană.', tools: [T('cauta_cel_mai_rapid', { category: 'food', vegan: true })] },
+  { match: ['mananc', 'foame', 'mancare', 'ceva de ronta', 'flamand'], reply: 'Uite unde mănânci cel mai repede acum.', tools: [T('cauta_cel_mai_rapid', { category: 'food' })] },
+  { match: ['constanta'], reply: 'Asta e plecarea spre Constanța în care mai e loc.', tools: [T('transport', { destination: 'constanta' })] },
+  { match: ['mangalia'], reply: 'Asta e plecarea spre Mangalia în care mai e loc.', tools: [T('transport', { destination: 'mangalia' })] },
+  { match: ['bucuresti'], reply: 'Asta e plecarea spre București în care mai e loc.', tools: [T('transport', { destination: 'bucuresti' })] },
+  { match: ['gara', 'acasa', 'plec', 'tren', 'naveta', 'autobuz'], reply: 'Asta e naveta spre gară în care mai e loc. Pleacă din timp, după final se aglomerează.', tools: [T('transport', { destination: 'gara' })] },
+  { match: ['canta', 'artist', 'program', 'scena', 'concert', 'urmeaza'], reply: 'Uite cine cântă acum și cine urmează.', tools: [T('program_artisti')] },
+  { match: ['apa', 'hidrat'], reply: 'Uite cel mai apropiat punct cu apă gratuită.', tools: [T('cauta_cel_mai_rapid', { place_type: 'water' })] },
+  { match: ['iesire', 'poarta', 'intrare'], reply: 'Asta e cea mai apropiată poartă.', tools: [T('cauta_cel_mai_rapid', { place_type: 'gate' })] },
 ]
 
-const strip = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const strip = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 /** Cuvânt din întrebare -> produs din contract. */
 const PROD: [RegExp, string][] = [
@@ -27,14 +33,47 @@ const PROD: [RegExp, string][] = [
   [/\bsha?orm/, 'shaorma'], [/\bhot ?dog/, 'hotdog'], [/\bcartof/, 'cartofi'], [/\bapa (plata|minerala)|\bo apa\b|\bsticla de apa/, 'apa'],
 ]
 
+/** Problemă raportată: tipul ei, după cuvinte. */
+const REPORT: [RegExp, string][] = [
+  [/nu (mai )?curge|fara apa|nu e apa|nu are apa/, 'no_water'],
+  [/s-?a terminat|nu (mai )?(au|are|e|este|gasesc)|terminat|epuizat|sold out/, 'out_of_stock'],
+  [/murdar|mizerie|scarbos|vomitat|infect|nu e hartie/, 'dirty'],
+  [/coada (e |foarte |prea )*(mare|lunga|uriasa)|coada imensa|asteapta de/, 'long_queue'],
+]
+const PLACE_ID = /\b(bar|food|wc|water|topup|gate)-?([1-6a-c])\b/
+const DEST = ['constanta', 'mangalia', 'bucuresti', 'gara']
+
 export function chatFallback(question: string): Hit {
   const q = strip(question)
+
+  // 1) Raport: o problemă + locul ei (ex. „nu curge apa la water-2”).
+  const pid = q.match(PLACE_ID)
+  const rep = REPORT.find(([re]) => re.test(q))
+  if (rep && pid) {
+    const place_id = `${pid[1]}-${pid[2]}`
+    const alt = pid[1] === 'wc' ? T('cauta_cel_mai_rapid', { place_type: 'wc' }) : pid[1] === 'water' ? T('cauta_cel_mai_rapid', { place_type: 'water' }) : null
+    return { reply: `Am raportat la ${place_id}, echipa festivalului vede alerta.${alt ? ' Până se rezolvă, uite alternativele.' : ''}`, tools: [T('raporteaza', { place_id, kind: rep[1], text: question.slice(0, 200) }), ...(alt ? [alt] : [])] }
+  }
+
+  // 2) Plan: concert + mâncare și/sau plecare. Fără model nu facem orele, dar dăm toate piesele.
+  const wantsShow = /canta|artist|concert|vad|scena|program/.test(q)
+  const dest = DEST.find((d) => q.includes(d)) ?? (/acasa|plec/.test(q) ? 'gara' : null)
+  const wantsFood = /mananc|foame|mancare|pizz|burger|shaorm|hot ?dog/.test(q)
+  if (wantsShow && (dest || wantsFood)) {
+    const tools = [T('program_artisti')]
+    if (wantsFood) tools.push(T('cauta_cel_mai_rapid', { category: 'food' }))
+    if (dest) tools.push(T('transport', { destination: dest }))
+    return { reply: 'Uite programul, unde mănânci cel mai repede și cu ce pleci. Mergi la mâncare cu 20 de minute înainte de concert.', tools }
+  }
+
+  // 3) Produse exacte, apoi cuvinte-cheie.
   const products = PROD.filter(([re]) => re.test(q)).map(([, p]) => p)
   if (products.length) {
     const names = products.join(' și ')
-    return { reply: `Uite unde iei ${names} cel mai repede${products.length > 1 ? ', din același loc' : ''}.`, tool: { name: 'cauta_cel_mai_rapid', input: { products } } }
+    return { reply: `Uite unde iei ${names} cel mai repede${products.length > 1 ? ', din același loc' : ''}.`, tools: [T('cauta_cel_mai_rapid', { products })] }
   }
-  return CHAT.find((c) => c.match.some((m) => q.includes(strip(m)))) ?? { reply: 'Am o problemă de conexiune acum. Încearcă tabul Caută, merge și fără mine.' }
+  if (pid && /meniu|ce (au|are)|pret|cat costa/.test(q)) return { reply: `Uite cât durează la ${pid[1]}-${pid[2]} acum. Meniul complet îl vezi apăsând pe loc pe hartă.`, tools: [T('cauta_cel_mai_rapid', { place_id: `${pid[1]}-${pid[2]}` })] }
+  return CHAT.find((c) => c.match.some((m) => q.includes(m))) ?? { reply: 'Spune-mi scurt ce cauți: o bere, mâncare, toaletă, gara sau cine cântă.', tools: [] }
 }
 
 export const PLAN: Partial<Record<Scenario, PlanResponse>> = {

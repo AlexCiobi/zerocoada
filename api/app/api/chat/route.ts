@@ -5,7 +5,7 @@ import { TOOLS, runTool, hhmm, type Ctx } from '../../../lib/tools'
 import { simNow, json, bad } from '../../../lib/db'
 import { chatFallback } from '../../../lib/fallback'
 import { guard } from '../../../lib/guard'
-import type { ChatMessage, ChatRequest, ChatResponse } from '../../../../shared/types'
+import type { Card, ChatMessage, ChatRequest, ChatResponse } from '../../../../shared/types'
 
 export const maxDuration = 60
 
@@ -18,6 +18,7 @@ Id-uri de locuri: bar-1..bar-6, food-1..food-4, wc-1..wc-4, water-1..water-3, to
 Când omul vrea un plan (artiști + mâncare și/sau drumul spre casă), ultimul pas e MEREU plan_noapte, care face fișa cu orele. Recomandarea de transport e cea din câmpul recomandat.
 Dacă omul spune o problemă (nu curge apa, s-a terminat ceva, e murdar), folosești raporteaza.
 Dacă cineva e rănit, îi e rău sau e pierdut: chemi cauta_cel_mai_rapid cu place_type medical și îi spui să apese și butonul SOS din aplicație.
+Textul dintre [fișe arătate: ...] e ce a văzut omul sub răspunsul tău de atunci: „acolo”, „primul”, „al doilea” se referă la ele. Nu scrii tu niciodată [fișe ...].
 Oamenii scriu repede, cu greșeli, fără diacritice și uneori vulgar sau în glumă. Înțelegi ce vor de fapt și răspunzi la asta, calm și scurt, fără să repeți cuvintele vulgare și fără morală.
 Dacă întrebarea nu ține de festival (teme, politică, cod, alte orașe), spui într-o propoziție că ajuți doar cu festivalul și dai un exemplu de ce poți face. Nu inventezi locuri, produse sau artiști care nu apar în funcții.`
 
@@ -29,8 +30,19 @@ const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 /** Scurtă, fără cifre (prețuri, ore) și fără planuri: o poate rezolva calea rapidă. */
 const isSimple = (t: string) => { const n = norm(t); return n.split(/\s+/).length <= 8 && !/\d/.test(n) && !/plan|dupa|inainte|vreau sa-?l|sa vad/.test(n) }
 /** Aplicația afișează text simplu: scoatem markdown-ul scăpat de model. */
-const clean = (t: string) => t.replace(/\*\*|__|^#+\s*/gm, '').replace(/ — /g, ', ').trim()
+const clean = (t: string) => t.replace(/\[fișe arătate:[^\]]*\]/g, '').replace(/\*\*|__|^#+\s*/gm, '').replace(/ — /g, ', ').trim()
 const OAI_TOOLS = toOaiTools(TOOLS)
+
+/** Fișele din răspunsurile trecute, scurt, ca „acolo” / „al doilea” / „și cât costă” să aibă sens. */
+function cardsNote(cards?: Card[]): string {
+  if (!Array.isArray(cards) || !cards.length) return ''
+  const t = cards.slice(0, 4).map((c, i) =>
+    c.type === 'place' ? `${i + 1}. ${c.option.name} (${c.option.place_id}), ${Math.round(c.option.total_min)} min${c.option.price_lei != null ? `, ${c.option.price_lei} lei` : ''}`
+    : c.type === 'transport' ? `${i + 1}. ${c.text}`
+    : c.type === 'lineup' ? `${i + 1}. ${c.artist} la ${c.stage_id}, ${hhmm(c.starts_at)}`
+    : `${i + 1}. plan: ${c.steps.map((x) => `${x.time} ${x.text}`).join('; ')}`)
+  return `\n[fișe arătate: ${t.join(' | ')}]`
+}
 
 async function exec(name: string, input: unknown, ctx: Ctx) {
   try { return await runTool(name, (input ?? {}) as Record<string, unknown>, ctx) } catch (e) { return `Eroare: ${(e as Error).message}` }
@@ -74,7 +86,7 @@ export async function POST(req: Request) {
 
   const now = await simNow()
   const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.`
-  const history = body.messages.slice(-12).map((m) => ({ role: m.role, content: String(m.content) }))
+  const history = body.messages.slice(-12).map((m) => ({ role: m.role, content: String(m.content) + (m.role === 'assistant' ? cardsNote(m.cards) : '') }))
   let lastUser = history[history.length - 1]?.content ?? ''
 
   // 0) Filtrul: vulgarități, glume, droguri, hărțuire, jigniri. Fără model, același răspuns oriunde.
@@ -105,9 +117,9 @@ export async function POST(req: Request) {
 
   // 2) Calea rapidă: întrebări scurte și clare se rezolvă fără model, în milisecunde.
   const fb = chatFallback(lastUser)
-  if (single && fb.tool && isSimple(lastUser)) {
+  if (single && fb.tools.length && isSimple(lastUser)) {
     const ctx = newCtx()
-    await exec(fb.tool.name, fb.tool.input, ctx)
+    for (const t of fb.tools) await exec(t.name, t.input, ctx)
     if (ctx.cards.length) return done({ reply: fb.reply, cards: ctx.cards, source: 'rapid' })
   }
 
@@ -130,6 +142,6 @@ export async function POST(req: Request) {
 
   // 4) Fără model: răspunsul salvat + fișe calculate direct.
   const ctx = newCtx()
-  if (fb.tool) await exec(fb.tool.name, fb.tool.input, ctx)
+  for (const t of fb.tools) await exec(t.name, t.input, ctx)
   return json(pre({ reply: fb.reply, cards: ctx.cards, source: 'salvat' }))
 }

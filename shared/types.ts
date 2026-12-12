@@ -102,7 +102,8 @@ export type Engine = {
 export type FastestRequest = Omit<Cerere, 'now'> & { user_id: string }
 export type FastestResponse = { options: Optiune[] }
 export type GoRequest = { user_id: string; place_id: string; eta: string }
-export type ChatMessage = { role: 'user' | 'assistant'; content: string }
+/** cards (opțional, doar la assistant): fișele arătate atunci, ca modelul să știe la ce loc se referă „acolo”. */
+export type ChatMessage = { role: 'user' | 'assistant'; content: string; cards?: Card[] }
 export type ChatRequest = { messages: ChatMessage[]; user_id: string; position: LngLat }
 /** source: de unde a venit răspunsul (rapid = fără model, cache, qwen, claude, salvat, filtru = vulgar/droguri/hărțuire, fără model). */
 export type ChatResponse = { reply: string; cards: Card[]; source?: 'rapid' | 'cache' | 'qwen' | 'claude' | 'salvat' | 'filtru' }

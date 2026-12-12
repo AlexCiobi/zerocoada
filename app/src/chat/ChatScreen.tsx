@@ -1,14 +1,14 @@
 // Chatul ZeroCoadă (Alexandru). Doar componente React Native de bază. Stil: docs/DESIGN.md.
 // Radu îl pune în tabul Chat: <ChatScreen userId position apiUrl onShowOnMap />
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import type { Card, ChatMessage, ChatResponse, ChatScreenProps, Optiune } from '../../../shared/types'
+import { colors as C, fonts } from '@/theme'
 
-const C = {
-  bg: '#0A0A0F', surface: '#15151E', surface2: '#1F1F2B', line: '#2A2A3A', text: '#F5F3EE', muted: '#9A98A8',
-  accent: '#D4FF3A', accentText: '#0A0A0F', hot: '#FF3D8B', ok: '#3DFFA2', mid: '#FFC83D', bad: '#FF4D4D',
-}
-const F = { display: 'Anton_400Regular', body: 'SpaceGrotesk_400Regular', bold: 'SpaceGrotesk_600SemiBold' }
+// Culorile și literele vin din theme.ts: când tema aplicației se schimbă, chatul o urmează.
+const F = { display: fonts.title, body: fonts.body, bold: fonts.bodyBold }
+/** Ce scriem cât așteptăm modelul (Qwen pe PC răspunde în ~10 s). */
+const THINKING = ['Mă uit la cozi…', 'Calculez drumul…', 'Compar locurile…', 'Aproape gata…']
 const SUGGESTIONS = ['Vreau ceva rece sub 15 lei', 'Unde e cea mai liberă toaletă?', 'Cum ajung la gară după concert?', 'Ce cântă acum?']
 const CHIPS = ['🍺 Bere', '🍕 Pizza', '🚻 Toaletă', '💧 Apă', '🚆 Gara', '🎤 Cine cântă']
 const CHIP_Q: Record<string, string> = { '🍺 Bere': 'vreau o bere', '🍕 Pizza': 'vreau pizza', '🚻 Toaletă': 'unde e toaleta', '💧 Apă': 'unde e apa gratuita', '🚆 Gara': 'cum ajung la gara', '🎤 Cine cântă': 'ce canta acum' }
@@ -25,6 +25,12 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const list = useRef<FlatList<Item>>(null)
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    if (!busy) return setTick(0)
+    const t = setInterval(() => setTick((n) => n + 1), 2500)
+    return () => clearInterval(t)
+  }, [busy])
 
   async function send(q: string) {
     const content = q.trim()
@@ -38,8 +44,13 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
       const res = await fetch(`${apiUrl}/api/chat`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ messages: next.map(({ role, content }) => ({ role, content })), user_id: userId, position }),
+        // Trimitem și fișele arătate înainte: așa „acolo” sau „al doilea” au sens pentru model.
+        body: JSON.stringify({
+          messages: next.filter((m) => !m.retry).map(({ role, content, cards }) => (role === 'assistant' && cards?.length ? { role, content, cards } : { role, content })),
+          user_id: userId, position,
+        }),
       })
+      if (!res.ok) throw new Error(String(res.status))
       const data = (await res.json()) as ChatResponse
       setItems((s) => [...s, { id: `a${Date.now()}`, role: 'assistant', content: data.reply ?? '', cards: data.cards ?? [], source: data.source }])
     } catch {
@@ -78,7 +89,12 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
             {item.cards?.map((c, i) => <CardView key={i} card={c} first={i === 0} onShowOnMap={onShowOnMap} />)}
           </View>
         )}
-        ListFooterComponent={busy ? <View style={[s.bubble, s.bot, { width: 64 }]}><ActivityIndicator color={C.accent} /></View> : null}
+        ListFooterComponent={busy ? (
+          <View style={[s.bubble, s.bot, { flexDirection: 'row', gap: 8, alignItems: 'center' }]}>
+            <ActivityIndicator color={C.accent} />
+            {tick > 0 && <Text style={s.muted}>{THINKING[Math.min(tick - 1, THINKING.length - 1)]}</Text>}
+          </View>
+        ) : null}
       />
       {items.length > 0 && (
         <FlatList horizontal data={CHIPS} keyExtractor={(c) => c} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}
