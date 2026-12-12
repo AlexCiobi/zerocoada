@@ -169,7 +169,7 @@ function MenuView({ placeId }: { placeId: string }) {
           </Glass>
         ) : !menu ? (
           <View style={styles.center}>
-            <ActivityIndicator color={v4.accent} />
+            <ActivityIndicator color={v4.text2} />
             <Text style={styles.muted}>Încărcăm meniul…</Text>
           </View>
         ) : menu.length === 0 ? (
@@ -317,7 +317,7 @@ function MySignals() {
     <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: headerBottom + 28, paddingBottom: tabSpace + 84 }]} showsVerticalScrollIndicator={false}>
       {!signals && !error ? (
         <View style={styles.center}>
-          <ActivityIndicator color={v4.accent} />
+          <ActivityIndicator color={v4.text2} />
           <Text style={styles.muted}>Încărcăm…</Text>
         </View>
       ) : error && !signals ? (
@@ -333,7 +333,7 @@ function MySignals() {
         <>
           <Text style={styles.h1} accessibilityRole="header">
             Spui ce vrei.{'\n'}
-            <Text style={{ color: v4.accent }}>Barul se pregătește.</Text>
+            <Text style={{ color: v4.text2 }}>Barul se pregătește.</Text>
           </Text>
           <Text style={[styles.muted, { textAlign: 'left', marginTop: 12 }]}>
             Alege un bar pe hartă și anunță-l ce ai vrea. Nu plătești și nu rezervi nimic: barul vede cererea timp de 5 minute.
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 16, width: '100%', maxWidth: 560, alignSelf: 'center' },
   h1: { fontFamily: v4fonts.display, fontSize: 50, lineHeight: 55, letterSpacing: -2.25, color: v4.text, marginTop: 14 },
   meta: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.5, color: v4.text2, marginTop: 8 },
-  slash: { color: v4.accent },
+  slash: { color: v4.text3 },
   sect: { fontFamily: v4fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.7, color: v4.text, marginTop: 26, marginBottom: 12, marginHorizontal: 4 },
   center: { alignItems: 'center', gap: 10, paddingVertical: 40 },
   muted: { fontFamily: v4fonts.body, fontSize: 15, lineHeight: 21, color: v4.text2, textAlign: 'center' },

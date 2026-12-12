@@ -132,7 +132,7 @@ export default function SearchTab() {
             </Text>
             <Text style={styles.h1} accessibilityRole="header">
               Ce vrei{'\n'}
-              <Text style={{ color: v4.accent }}>mai repede?</Text>
+              <Text style={{ color: v4.text2 }}>mai repede?</Text>
             </Text>
             <Glass style={styles.field}>
               <Ionicons name="search" size={19} color={v4.text} />
@@ -179,14 +179,14 @@ export default function SearchTab() {
 
           {state.kind === 'position' || state.kind === 'loading' ? (
             <View style={styles.center}>
-              <ActivityIndicator color={v4.accent} size="large" />
+              <ActivityIndicator color={v4.text2} size="large" />
               <Text style={styles.stateText}>{state.kind === 'position' ? 'Se încarcă poziția…' : 'Calculăm cel mai rapid loc…'}</Text>
             </View>
           ) : null}
 
           {state.kind === 'error' ? (
             <Glass style={styles.stateBox}>
-              <Ionicons name="cloud-offline" size={30} color={v4.accent} />
+              <Ionicons name="cloud-offline" size={30} color={v4.text} />
               <Text style={styles.stateTitle}>Fără conexiune</Text>
               <Text style={styles.stateText}>Nu am putut calcula. Verifică internetul.</Text>
               <Text style={styles.errorDetail} numberOfLines={2}>{state.message}</Text>
@@ -196,7 +196,7 @@ export default function SearchTab() {
 
           {state.kind === 'done' && state.options.length === 0 ? (
             <Glass style={styles.stateBox}>
-              <Ionicons name="moon" size={30} color={v4.accent} />
+              <Ionicons name="moon" size={30} color={v4.text} />
               <Text style={styles.stateTitle}>Nimic deschis</Text>
               <Text style={styles.stateText}>Niciun loc nu are {item.name.toLowerCase()} acum.</Text>
               <PrimaryButton label="Alege altceva" variant="secondary" onPress={back} />
@@ -238,8 +238,8 @@ function Tile({ item, cols, onPress }: { item: Item; cols: number; onPress: () =
         accessibilityRole="button"
         accessibilityLabel={`Caută ${item.name}`}
         style={{ flex: 1 }}>
-        <Glass style={styles.tile} edge={pressed ? v4.accent : undefined}>
-          <Ionicons name={item.icon} size={24} color={v4.accent} />
+        <Glass style={styles.tile} edge={pressed ? v4.edgeStrong : undefined}>
+          <Ionicons name={item.icon} size={24} color={v4.text} />
           <Text style={styles.tileName} numberOfLines={2}>{item.name}</Text>
         </Glass>
       </Pressable>
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: v4.ink },
   scroll: { paddingHorizontal: 16, paddingBottom: 32, width: '100%', maxWidth: 560, alignSelf: 'center' },
   meta: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.5, color: v4.text, marginBottom: 10 },
-  slash: { color: v4.accent },
+  slash: { color: v4.text3 },
   h1: { fontFamily: v4fonts.display, fontSize: 50, lineHeight: 55, letterSpacing: -2.25, color: v4.text },
   field: { marginTop: 22, height: 54, borderRadius: 999, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10 },
   fieldInput: { flex: 1, height: '100%', fontFamily: v4fonts.body, fontSize: 16, color: v4.text, outlineStyle: 'none' } as never,

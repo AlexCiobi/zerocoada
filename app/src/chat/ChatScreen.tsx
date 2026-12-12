@@ -81,7 +81,7 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
           <View style={{ gap: 8 }}>
             {!!item.content && (
               <View style={[s.bubble, item.role === 'user' ? s.me : s.bot]}>
-                <Text style={[s.body, item.role === 'user' && { color: C.accentText }]} onPress={item.retry ? () => send(item.retry!) : undefined}>{item.content}</Text>
+                <Text style={[s.body, item.role === 'user' && { color: C.text }]} onPress={item.retry ? () => send(item.retry!) : undefined}>{item.content}</Text>
                 {item.source && <Text style={[s.label, { marginTop: 4 }]}>{SOURCE[item.source] ?? ''}</Text>}
               </View>
             )}
@@ -90,7 +90,7 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
         )}
         ListFooterComponent={busy ? (
           <View style={[s.bubble, s.bot, { flexDirection: 'row', gap: 8, alignItems: 'center' }]}>
-            <ActivityIndicator color={C.accent} />
+            <ActivityIndicator color={C.muted} />
             {tick > 0 && <Text style={s.muted}>{THINKING[Math.min(tick - 1, THINKING.length - 1)]}</Text>}
           </View>
         ) : undefined}
@@ -111,7 +111,7 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
           returnKeyType="send"
         />
         <Pressable accessibilityRole="button" accessibilityLabel="Trimite" style={[s.send, (busy || !text.trim()) && { opacity: 0.4 }]} onPress={() => send(text)} disabled={busy || !text.trim()}>
-          <Text style={s.sendText}>TRIMITE</Text>
+          <Text style={s.sendText}>Trimite</Text>
         </Pressable>
       </View>
     </KeyboardAvoidingView>
@@ -142,7 +142,7 @@ function CardView({ card, first, onShowOnMap }: { card: Card; first: boolean; on
           {o.price_lei != null && <Text style={s.name}>{o.price_lei} lei</Text>}
         </View>
         <Text style={s.muted}>{o.label}</Text>
-        {o.camera && <Text style={[s.label, { color: C.accent }]}>● CAMERĂ LIVE · {o.camera.lo}–{o.camera.hi} OAMENI LA COADĂ</Text>}
+        {o.camera && <Text style={s.label}>CAMERĂ LIVE · {o.camera.lo}–{o.camera.hi} OAMENI LA COADĂ</Text>}
         <View style={[s.row, { alignItems: 'flex-end', marginTop: 8 }]}>
           <Text style={s.total}>{r(o.total_min)} MIN</Text>
           <View style={s.parts}>
@@ -169,7 +169,7 @@ function CardView({ card, first, onShowOnMap }: { card: Card; first: boolean; on
       <Text style={s.label}>PLANUL TĂU</Text>
       {card.steps.map((st, i) => (
         <View key={i} style={[s.row, { justifyContent: 'flex-start', gap: 12, marginTop: 6 }]}>
-          <Text style={[s.name, { color: C.accent, width: 52 }]}>{st.time}</Text>
+          <Text style={[s.name, { width: 52 }]}>{st.time}</Text>
           <Text style={[s.body, { flex: 1 }]}>{st.text}</Text>
         </View>
       ))}
@@ -193,7 +193,7 @@ const s = StyleSheet.create({
   label: { fontFamily: F.bold, fontSize: 11, color: C.muted, letterSpacing: 0.5 },
   name: { fontFamily: F.bold, fontSize: 16, color: C.text },
   bubble: { maxWidth: '85%', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 20 },
-  me: { alignSelf: 'flex-end', backgroundColor: C.accent },
+  me: { alignSelf: 'flex-end', backgroundColor: 'rgba(255,255,255,0.12)' },
   bot: { alignSelf: 'flex-start', backgroundColor: C.surface, borderWidth: 1, borderColor: C.line },
   suggestion: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 20, padding: 16 },
   card: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 12, gap: 2 },
@@ -202,17 +202,17 @@ const s = StyleSheet.create({
   rowMinU: { fontFamily: F.bold, fontSize: 9, color: C.muted },
   rowName: { fontFamily: F.bold, fontSize: 15, color: C.text },
   rowSub: { fontFamily: F.body, fontSize: 12, color: C.muted },
-  rowGo: { fontFamily: F.bold, fontSize: 22, color: C.accent, paddingHorizontal: 4 },
-  cardFirst: { borderWidth: 1.5, borderColor: C.accent },
-  badge: { fontFamily: F.bold, fontSize: 11, color: C.accent, letterSpacing: 0.5 },
+  rowGo: { fontFamily: F.bold, fontSize: 22, color: C.text, paddingHorizontal: 4 },
+  cardFirst: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
+  badge: { fontFamily: F.bold, fontSize: 11, color: C.muted, letterSpacing: 0.5 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   total: { fontFamily: F.display, fontSize: 32, color: C.accent, letterSpacing: 0.5 },
   parts: { flexDirection: 'row', gap: 12 },
   chip: { height: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, justifyContent: 'center' },
   btn: { marginTop: 8, height: 40, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontFamily: F.bold, fontSize: 14, color: C.accentText, letterSpacing: 0.5 },
+  btnText: { fontFamily: F.bold, fontSize: 14, color: C.accentText },
   inputRow: { flexDirection: 'row', gap: 8, padding: 16, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bg },
   input: { flex: 1, height: 52, borderRadius: 14, outlineStyle: 'none' as never, backgroundColor: C.surface2, paddingHorizontal: 16, color: C.text, fontFamily: F.body, fontSize: 15 },
   send: { height: 52, paddingHorizontal: 20, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
-  sendText: { fontFamily: F.bold, fontSize: 15, color: C.accentText, letterSpacing: 0.5 },
+  sendText: { fontFamily: F.bold, fontSize: 15, color: C.accentText },
 })

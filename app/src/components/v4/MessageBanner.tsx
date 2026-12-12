@@ -46,7 +46,7 @@ export function MessageBanner() {
     <Animated.View style={[styles.wrap, pos, { opacity: fade, transform: [{ translateY: y }] }]} accessibilityLiveRegion="polite">
       <Glass style={styles.band} edge={warning ? 'rgba(255,59,48,0.55)' : v4.softEdge}>
         <View style={[styles.tint, warning && { backgroundColor: 'rgba(255,59,48,0.10)' }]} pointerEvents="none" />
-        <Ionicons name={ICON[current.kind] ?? 'megaphone'} size={20} color={warning ? v4.bad : v4.accent} style={{ marginTop: 2 }} />
+        <Ionicons name={ICON[current.kind] ?? 'megaphone'} size={20} color={warning ? v4.bad : v4.text} style={{ marginTop: 2 }} />
         <View style={styles.textBox} accessible accessibilityLabel={`${LABEL[current.kind] ?? 'Mesaj'}: ${current.title}. ${current.body ?? ''}`}>
           <Text style={[styles.label, warning && { color: v4.bad }]}>{LABEL[current.kind] ?? 'MESAJ'}</Text>
           <Text style={styles.title}>{current.title}</Text>
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   band: { borderRadius: 24, padding: 14, paddingRight: 8, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   tint: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: v4.softBg },
   textBox: { flex: 1, minWidth: 0 },
-  label: { fontFamily: v4fonts.bold, fontSize: 11, letterSpacing: 0.5, color: v4.accent },
+  label: { fontFamily: v4fonts.bold, fontSize: 11, letterSpacing: 0.5, color: v4.text2 },
   title: { fontFamily: v4fonts.bold, fontSize: 16, lineHeight: 21, color: v4.text, marginTop: 2 },
   body: { fontFamily: v4fonts.body, fontSize: 14, lineHeight: 19, color: v4.text2, marginTop: 2 },
   close: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)' },

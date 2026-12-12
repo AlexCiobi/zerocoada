@@ -19,7 +19,7 @@ export function Screen({ title, accent, subtitle, photo, children }: Props) {
       <View style={[styles.body, { paddingTop: headerBottom + 28, paddingBottom: tabSpace }]}>
         <Text style={styles.title}>
           {title}
-          {accent ? <Text style={{ color: v4.accent }}>{'\n' + accent}</Text> : null}
+          {accent ? <Text style={{ color: v4.text2 }}>{'\n' + accent}</Text> : null}
         </Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         {children}

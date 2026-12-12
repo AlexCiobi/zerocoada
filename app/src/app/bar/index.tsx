@@ -45,10 +45,10 @@ export default function BarPicker() {
         <View style={styles.head}>
           <View style={{ flex: 1, minWidth: 280 }}>
             <Text style={styles.kicker}>
-              ZEROCOADĂ <Text style={{ color: v4.accent }}>/</Text> PENTRU BARURI ȘI STANDURI
+              ZEROCOADĂ <Text style={{ color: v4.text3 }}>/</Text> PENTRU BARURI ȘI STANDURI
             </Text>
             <Text style={styles.title} accessibilityRole="header">
-              Alege-ți <Text style={{ color: v4.accent }}>locul.</Text>
+              Alege-ți <Text style={{ color: v4.text2 }}>locul.</Text>
             </Text>
             <Text style={styles.sub}>Vezi ce cer oamenii înainte să ajungă la tine, coada de acum și de peste 15 minute, și anunți organizatorul dintr-o atingere.</Text>
           </View>
@@ -61,7 +61,7 @@ export default function BarPicker() {
         </View>
 
         {error ? <Text style={[styles.sub, { color: v4.bad }]}>{error}</Text> : null}
-        {!places && !error ? <ActivityIndicator color={v4.accent} style={{ marginTop: 40 }} /> : null}
+        {!places && !error ? <ActivityIndicator color={v4.text2} style={{ marginTop: 40 }} /> : null}
 
         {(['bar', 'food'] as const).map((t) =>
           group(t).length ? (
@@ -74,12 +74,12 @@ export default function BarPicker() {
                   const c = queueColor(w, v4queue);
                   return (
                     <Pressable key={p.id} onPress={() => open(p.id)} accessibilityRole="button" accessibilityLabel={`${p.name}, coadă ${Math.round(w)} minute`} style={({ pressed }) => [styles.cell, pressed && { opacity: 0.75 }]}>
-                      <Glass style={[styles.card, p.id === last && { borderColor: v4.accent }]}>
+                      <Glass style={[styles.card, p.id === last && { borderColor: v4.edgeStrong }]}>
                         <View style={styles.cardTop}>
                           <Text style={styles.name} numberOfLines={1}>
                             {p.name}
                           </Text>
-                          {p.open === false ? <Text style={[styles.tag, { color: v4.bad }]}>ÎNCHIS</Text> : p.id === last ? <Text style={[styles.tag, { color: v4.accent }]}>ULTIMUL ALES</Text> : null}
+                          {p.open === false ? <Text style={[styles.tag, { color: v4.bad }]}>ÎNCHIS</Text> : p.id === last ? <Text style={[styles.tag, { color: v4.text2 }]}>ULTIMUL ALES</Text> : null}
                         </View>
                         <View style={styles.row}>
                           <Text style={[styles.big, { color: c }]}>
@@ -93,7 +93,7 @@ export default function BarPicker() {
                         </View>
                         <View style={styles.go}>
                           <Text style={styles.goText}>Deschide ecranul</Text>
-                          <Ionicons name="arrow-forward" size={16} color={v4.accent} />
+                          <Ionicons name="arrow-forward" size={16} color={v4.text} />
                         </View>
                       </Glass>
                     </Pressable>
@@ -142,5 +142,5 @@ const styles = StyleSheet.create({
   unit: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text2 },
   meta: { fontFamily: v4fonts.medium, fontSize: 14, color: v4.text2 },
   go: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  goText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.accent },
+  goText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.text },
 });

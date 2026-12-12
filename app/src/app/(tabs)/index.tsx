@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AcasaKind, AcasaResponse, Card, ChatResponse, Optiune } from '../../../../shared/types';
@@ -127,8 +127,7 @@ export default function AcumTab() {
         {/* ---- artistul de acum ---- */}
         <View>
           <View style={styles.metaRow}>
-            <LiveDot />
-            <Text style={[styles.meta, { color: v4.accent }]}>{set ? stageName(set.stage_id).toUpperCase() : 'SCENELE'}</Text>
+            <Text style={styles.meta}>{set ? stageName(set.stage_id).toUpperCase() : 'SCENELE'}</Text>
             <Text style={styles.slash}>/</Text>
             <Text style={styles.meta}>
               {!data ? '…' : data.live ? 'CÂNTĂ ACUM' : data.next ? `URCĂ LA ${hhmm(data.next.starts_at)}` : 'PROGRAM'}
@@ -153,7 +152,7 @@ export default function AcumTab() {
                   <>
                     {/* API-ul nu trimite nici set acum, nici următorul: spunem doar ce știm. */}
                     Niciun concert{'\n'}
-                    <Text style={{ color: v4.accent }}>acum.</Text>
+                    <Text style={{ color: v4.text2 }}>acum.</Text>
                   </>
                 )}
               </Text>
@@ -183,7 +182,7 @@ export default function AcumTab() {
           {HINTS.map((h) => (
             <Pressable key={h.text} onPress={() => ask(h.text)} accessibilityRole="button">
               <Glass style={styles.chip}>
-                <Ionicons name={h.icon} size={16} color={v4.accent} />
+                <Ionicons name={h.icon} size={16} color={v4.text} />
                 <Text style={styles.chipText}>{h.text}</Text>
               </Glass>
             </Pressable>
@@ -194,7 +193,7 @@ export default function AcumTab() {
           <View style={styles.answer} accessibilityLiveRegion="polite">
             {answer.s === 'loading' ? (
               <Glass style={[styles.stateBox, { minHeight: 140, justifyContent: 'center' }]}>
-                <ActivityIndicator color={v4.accent} />
+                <ActivityIndicator color={v4.text2} />
                 <Text style={styles.muted}>Mă uit la cozi…</Text>
               </Glass>
             ) : answer.s === 'error' ? (
@@ -215,7 +214,7 @@ export default function AcumTab() {
                   ))}
                 </View>
                 <Pressable onPress={continueInChat} accessibilityRole="button" style={styles.more}>
-                  <Ionicons name="chatbubble-ellipses" size={18} color={v4.accent} />
+                  <Ionicons name="chatbubble-ellipses" size={18} color={v4.text} />
                   <Text style={styles.moreText}>Continuă în chat</Text>
                 </Pressable>
               </>
@@ -225,10 +224,9 @@ export default function AcumTab() {
 
         {/* ---- sfatul ---- */}
         {data?.tip ? (
-          <Glass style={styles.tip} edge="rgba(0,224,90,0.5)">
-            <View style={styles.tipTint} pointerEvents="none" />
+          <Glass style={styles.tip}>
             <View style={styles.tag}>
-              <Mark size={15} color={v4.accent} />
+              <Mark size={15} color={v4.text2} />
               <Text style={styles.tagText}>SFAT PENTRU ACUM</Text>
             </View>
             <Text style={styles.tipTitle}>{data.tip.title}</Text>
@@ -271,7 +269,7 @@ export default function AcumTab() {
                     accessibilityLabel={o ? `${x.label}: ${o.name}, ${Math.round(o.total_min)} minute. Du-mă acolo.` : `${x.label}: indisponibil acum`}
                     style={({ pressed }) => [styles.qWrap, pressed && { transform: [{ scale: 0.96 }] }]}>
                     <Glass style={styles.q}>
-                      <Ionicons name={NEED_ICON[x.kind]} size={20} color={v4.accent} />
+                      <Ionicons name={NEED_ICON[x.kind]} size={20} color={v4.text} />
                       <View>
                         <View style={styles.qMinRow}>
                           <Text style={styles.qMin}>{o ? Math.round(o.total_min) : '–'}</Text>
@@ -357,39 +355,16 @@ function SetBar({ data }: { data: AcasaResponse }) {
   );
 }
 
-function LiveDot() {
-  const a = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    const l = Animated.loop(Animated.sequence([Animated.timing(a, { toValue: 0.25, duration: 700, useNativeDriver: true }), Animated.timing(a, { toValue: 1, duration: 700, useNativeDriver: true })]));
-    l.start();
-    return () => l.stop();
-  }, [a]);
-  return <Animated.View style={[styles.liveDot, { opacity: a }]} />;
-}
-
-/** „Festivalul acum”: egalizator; înălțimea barelor = cât de plin e, viteza crește cu nivelul. */
+/** „Festivalul acum”: contor static, câte bare sunt aprinse = cât de plin e (nivelul din API). */
 const Equalizer = memo(function Equalizer({ level }: { level: number }) {
-  const waves = useRef([0, 1, 2, 3].map(() => new Animated.Value(0))).current;
-  useEffect(() => {
-    const dur = Math.round((1.6 - Math.min(1, Math.max(0, level))) * 1000);
-    const loops = waves.map((w, i) =>
-      Animated.loop(Animated.sequence([Animated.timing(w, { toValue: 1, duration: dur + i * 130, useNativeDriver: true }), Animated.timing(w, { toValue: 0, duration: dur + i * 130, useNativeDriver: true })])),
-    );
-    loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
-  }, [level, waves]);
+  const on = Math.round(Math.min(1, Math.max(0, level)) * 28);
   return (
     <View style={styles.eq} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {Array.from({ length: 28 }, (_, i) => {
-        const h = 0.18 + level * 0.82 * (0.55 + 0.45 * Math.sin(i * 1.7) ** 2);
-        return (
-          <View key={i} style={styles.eqCol}>
-            <Animated.View
-              style={[styles.eqBar, { height: `${Math.round(h * 100)}%`, transform: [{ scaleY: waves[i % 4].interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }) }] }]}
-            />
-          </View>
-        );
-      })}
+      {Array.from({ length: 28 }, (_, i) => (
+        <View key={i} style={styles.eqCol}>
+          <View style={[styles.eqBar, { height: `${30 + Math.round((i / 27) * 70)}%`, opacity: i < on ? 0.9 : 0.14 }]} />
+        </View>
+      ))}
     </View>
   );
 });
@@ -423,7 +398,7 @@ function Countdown({ ms }: { ms: number }) {
 function StateLine({ text }: { text: string }) {
   return (
     <View style={styles.stateLine}>
-      <ActivityIndicator color={v4.accent} />
+      <ActivityIndicator color={v4.text2} />
       <Text style={styles.muted}>{text}</Text>
     </View>
   );
@@ -433,12 +408,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: v4.ink },
   scroll: { paddingHorizontal: 16, width: '100%', maxWidth: 560, alignSelf: 'center' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
-  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: v4.accent },
   meta: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.5, color: v4.text },
-  slash: { fontFamily: v4fonts.bold, fontSize: 13, color: v4.accent },
+  slash: { fontFamily: v4fonts.bold, fontSize: 13, color: v4.text3 },
   h1: { fontFamily: v4fonts.display, fontSize: 50, lineHeight: 55, letterSpacing: -2.25, color: v4.text },
   setbar: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', marginTop: 16, overflow: 'hidden' },
-  setbarFill: { height: '100%', borderRadius: 3, backgroundColor: v4.accent },
+  setbarFill: { height: '100%', borderRadius: 3, backgroundColor: v4.text },
   setmeta: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginTop: 8 },
   setmetaText: { fontFamily: v4fonts.medium, fontSize: 13, color: v4.text2, flexShrink: 1 },
   ask: { marginTop: 22, height: 58, borderRadius: 999, paddingLeft: 20, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -453,11 +427,10 @@ const styles = StyleSheet.create({
   reply: { fontFamily: v4fonts.body, fontSize: 17, lineHeight: 24, color: v4.text, paddingHorizontal: 4 },
   replyMeta: { fontFamily: v4fonts.bold, fontSize: 11, letterSpacing: 0.5, color: v4.text3, paddingHorizontal: 4, marginTop: 6, marginBottom: 12 },
   more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, marginTop: 6 },
-  moreText: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.accent },
+  moreText: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.text },
   tip: { borderRadius: 28, padding: 18, marginTop: 12 },
-  tipTint: { position: 'absolute', top: 0, left: 0, right: 0, height: '60%', backgroundColor: 'rgba(0,224,90,0.10)' },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  tagText: { fontFamily: v4fonts.bold, fontSize: 12, letterSpacing: 0.6, color: v4.accent },
+  tagText: { fontFamily: v4fonts.bold, fontSize: 12, letterSpacing: 0.6, color: v4.text2 },
   tipTitle: { fontFamily: v4fonts.display, fontSize: 26, lineHeight: 29, letterSpacing: -0.9, color: v4.text },
   tipBody: { fontFamily: v4fonts.body, fontSize: 15, lineHeight: 21, color: v4.text2, marginTop: 8, marginBottom: 14 },
   pulse: { borderRadius: 28, paddingVertical: 16, paddingHorizontal: 18, marginTop: 12 },
@@ -466,7 +439,7 @@ const styles = StyleSheet.create({
   pulseLabel: { fontFamily: v4fonts.display, fontSize: 28, lineHeight: 32, letterSpacing: -1.1, color: v4.text },
   eq: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 46, marginTop: 12 },
   eqCol: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  eqBar: { borderRadius: 2, backgroundColor: v4.accent, opacity: 0.85, transformOrigin: 'bottom' } as never,
+  eqBar: { borderRadius: 2, backgroundColor: v4.text },
   sect: { fontFamily: v4fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.7, color: v4.text, marginTop: 28, marginBottom: 12, marginHorizontal: 4 },
   need: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   qWrap: { width: '48.5%', flexGrow: 1 },

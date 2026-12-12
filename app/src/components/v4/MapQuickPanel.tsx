@@ -81,7 +81,7 @@ export function MapQuickPanel({ visible, bottom, onHeight }: { visible: boolean;
                 style={({ pressed }) => [styles.qWrap, pressed && { transform: [{ scale: 0.96 }] }]}>
                 <View style={styles.q}>
                   <View style={styles.minRow}>
-                    <Ionicons name={q.icon} size={15} color={v4.accent} style={{ marginRight: 6, marginBottom: 2 }} />
+                    <Ionicons name={q.icon} size={15} color={v4.text} style={{ marginRight: 6, marginBottom: 2 }} />
                     <Text style={styles.min}>{o ? Math.round(o.total_min) : '–'}</Text>
                     {o ? <Text style={styles.unit}>MIN</Text> : null}
                   </View>
@@ -123,13 +123,13 @@ const styles = StyleSheet.create({
   sheet: { borderRadius: 24, padding: 8 },
   quick: { flexDirection: 'row', gap: 6 },
   qWrap: { flex: 1 },
-  q: { minHeight: 52, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: v4.glassEdge },
+  q: { minHeight: 52, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
   minRow: { flexDirection: 'row', alignItems: 'flex-end' },
   min: { fontFamily: v4fonts.display, fontSize: 20, lineHeight: 21, letterSpacing: -0.6, color: v4.text, paddingRight: 3 },
   unit: { fontFamily: v4fonts.bold, fontSize: 10, color: v4.text2, marginBottom: 2 },
   label: { fontFamily: v4fonts.medium, fontSize: 11, color: v4.text2, marginTop: 3 },
-  count: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 34, paddingHorizontal: 12, borderRadius: 999, marginTop: 6, backgroundColor: v4.softBg, borderWidth: 1, borderColor: v4.softEdge },
+  count: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 34, paddingHorizontal: 12, borderRadius: 999, marginTop: 6, backgroundColor: 'rgba(255,255,255,0.06)' },
   countLabel: { flex: 1, fontFamily: v4fonts.bold, fontSize: 10, letterSpacing: 0.6, color: v4.soft },
   countNum: { fontFamily: v4fonts.display, fontSize: 16, letterSpacing: -0.6, color: v4.soft, fontVariant: ['tabular-nums'] },
-  countEmpty: { backgroundColor: 'rgba(255,255,255,0.04)', borderColor: v4.glassEdge },
+  countEmpty: { backgroundColor: 'rgba(255,255,255,0.04)' },
 });

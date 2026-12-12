@@ -93,7 +93,7 @@ export default function BarScreen() {
           </Pressable>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.kicker}>
-              ECRANUL BARMANILOR <Text style={{ color: v4.accent }}>/</Text> {live ? 'LIVE' : 'SE CONECTEAZĂ…'}
+              ECRANUL BARMANILOR <Text style={{ color: v4.text3 }}>/</Text> {live ? 'LIVE' : 'SE CONECTEAZĂ…'}
             </Text>
             <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
               {name}
@@ -122,7 +122,7 @@ export default function BarScreen() {
             <Text style={styles.sect}>Cerere în ultimele 5 minute</Text>
             {!demand ? (
               <View style={styles.center}>
-                <ActivityIndicator color={v4.accent} />
+                <ActivityIndicator color={v4.text2} />
                 <Text style={styles.muted}>Încărcăm cererea…</Text>
               </View>
             ) : demand.length === 0 ? (
@@ -238,7 +238,7 @@ function Count({ n, label, strong }: { n: number; label: string; strong?: boolea
 function DemandCard({ d, name, wide, soldOut }: { d: BarDemand; name: string; wide: boolean; soldOut: boolean }) {
   const mins = Math.max(0, Math.round((Date.now() - new Date(d.last_at).getTime()) / 60_000));
   return (
-    <Glass style={[styles.card, wide && styles.cardWide]} edge="rgba(0,224,90,0.55)">
+    <Glass style={[styles.card, wide && styles.cardWide]} edge={v4.edgeStrong}>
       <View style={styles.cardTop}>
         <View style={[styles.chip, styles.chipNew]}>
           <Text style={[styles.chipText, { color: v4.onAccent }]}>{name.toUpperCase()}</Text>

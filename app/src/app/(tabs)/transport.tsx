@@ -216,7 +216,7 @@ export default function TransportTab() {
       {/* Lasă loc jos pentru butonul rotund de chat, ca să nu acopere butoanele cardurilor. */}
       <ScrollView ref={scrollRef} contentContainerStyle={[styles.scroll, { paddingTop: heroTop, paddingBottom: tabSpace + 96 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Text style={styles.meta}>10–11 IULIE <Text style={styles.slash}>/</Text> TRENURI ȘI AUTOBUZE REALE</Text>
-        <Text style={styles.h1} accessibilityRole="header">Pleci acasă{'\n'}<Text style={{ color: v4.accent }}>la timp.</Text></Text>
+        <Text style={styles.h1} accessibilityRole="header">Pleci acasă{'\n'}<Text style={{ color: v4.text2 }}>la timp.</Text></Text>
         <View style={styles.wallet} accessible accessibilityLabel={`Sold ${wallet.balance} lei, ${wallet.held} lei blocați`}>
           <Ionicons name="wallet" size={14} color={v4.soft} />
           <Text style={styles.walletText}>{wallet.balance} lei{wallet.held ? ` · ${wallet.held} blocați` : ''}</Text>
@@ -257,7 +257,7 @@ export default function TransportTab() {
             const on = mode === m.key;
             return (
               <Pressable key={m.key} onPress={() => setMode(m.key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.segBtn, on && styles.segOn]}>
-                <Text style={[styles.segText, on && { color: v4.onAccent }]}>{m.label}</Text>
+                <Text style={[styles.segText, on && { color: v4.ink }]}>{m.label}</Text>
               </Pressable>
             );
           })}
@@ -265,10 +265,10 @@ export default function TransportTab() {
 
         {mode === 'taxi' ? <TaxiPanel q={q} /> : <>
         {error ? <Text style={styles.err}>{error}</Text> : null}
-        {!rows && !error ? <ActivityIndicator color={v4.accent} size="large" style={{ marginTop: 40 }} /> : null}
+        {!rows && !error ? <ActivityIndicator color={v4.text2} size="large" style={{ marginTop: 40 }} /> : null}
         {rows && !list.length ? (
           <Glass style={styles.emptyBox}>
-            <Ionicons name="moon" size={28} color={v4.accent} />
+            <Ionicons name="moon" size={28} color={v4.text} />
             <Text style={styles.emptyTitle}>{q ? `Nimic spre „${query.trim()}” în noaptea asta` : 'Nu mai sunt plecări în noaptea asta'}</Text>
             <Text style={styles.emptyText}>Încearcă altă stație sau scoate filtrul.</Text>
           </Glass>
@@ -323,12 +323,12 @@ const DepartureCard = memo(function DepartureCard({ t, stop, also, walk, first, 
     : !bookable(t) ? ['Fără locuri', false]
     : ['Rezervă loc', true];
   return (
-    <Glass style={[styles.card, (first || mine) && { borderColor: v4.accent }]}>
+    <Glass style={[styles.card, (first || mine) && { borderColor: v4.edgeStrong }]}>
       <View style={styles.row}>
         <Text style={styles.time}>{formatTime(t.departs_at)}</Text>
         <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
           <View style={styles.lineRow}>
-            <Ionicons name={ICON[t.mode]} size={16} color={v4.accent} />
+            <Ionicons name={ICON[t.mode]} size={16} color={v4.text} />
             <Text style={styles.line} numberOfLines={1}>{t.line_no ?? t.destination}</Text>
           </View>
           <Text style={styles.op} numberOfLines={1}>{t.operator ?? ''}{t.is_demo ? ' · demo' : ''}</Text>
@@ -380,13 +380,13 @@ function TaxiPanel({ q }: { q: string }) {
     <>
       <Text style={styles.sect}>Taxi spre {label}</Text>
       {err ? <Text style={styles.err}>{err}</Text> : null}
-      {!res && !err ? <ActivityIndicator color={v4.accent} size="large" style={{ marginTop: 24 }} /> : null}
+      {!res && !err ? <ActivityIndicator color={v4.text2} size="large" style={{ marginTop: 24 }} /> : null}
       {res?.quotes.map((x, i) => (
-        <Glass key={x.partner} style={[styles.card, i === 0 && { borderColor: v4.accent }]}>
+        <Glass key={x.partner} style={[styles.card, i === 0 && { borderColor: v4.edgeStrong }]}>
           <View style={styles.row}>
             <Text style={styles.time}>{x.price_lo}–{x.price_hi}<Text style={styles.taxiLei}> lei</Text></Text>
             <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
-              <View style={styles.lineRow}><Ionicons name="car" size={16} color={v4.accent} /><Text style={styles.line}>{x.partner}</Text></View>
+              <View style={styles.lineRow}><Ionicons name="car" size={16} color={v4.text} /><Text style={styles.line}>{x.partner}</Text></View>
               <Text style={styles.op}>{x.surge > 1 ? `cerere mare · ×${x.surge.toFixed(1)}` : 'preț normal'}</Text>
             </View>
           </View>
@@ -403,7 +403,7 @@ function TaxiPanel({ q }: { q: string }) {
         </Glass>
       ))}
       {pickup ? (
-        <View style={styles.fact}><Ionicons name="location" size={14} color={v4.accent} /><Text style={styles.factText}>Urci din {pickup.name}{pickup.walk_min != null ? ` · ${pickup.walk_min} min pe jos` : ''}</Text></View>
+        <View style={styles.fact}><Ionicons name="location" size={14} color={v4.text} /><Text style={styles.factText}>Urci din {pickup.name}{pickup.walk_min != null ? ` · ${pickup.walk_min} min pe jos` : ''}</Text></View>
       ) : null}
       {res?.tip ? <Text style={styles.note}>{res.tip}</Text> : null}
       <Text style={styles.note}>Prețuri estimate de parteneri, plătești în aplicația lor.</Text>
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: v4.ink },
   scroll: { paddingHorizontal: 16, width: '100%', maxWidth: 430, alignSelf: 'center' },
   meta: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.5, color: v4.text, marginBottom: 10 },
-  slash: { color: v4.accent },
+  slash: { color: v4.text3 },
   h1: { fontFamily: v4fonts.display, fontSize: 50, lineHeight: 55, letterSpacing: -2.25, color: v4.text },
   field: { marginTop: 22, height: 54, borderRadius: 999, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10 },
   fieldInput: { flex: 1, height: '100%', fontFamily: v4fonts.body, fontSize: 16, color: v4.text, outlineStyle: 'none' } as never,
@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.text },
   seg: { flexDirection: 'row', marginTop: 14, padding: 4, borderRadius: 999, backgroundColor: v4.glass, borderWidth: 1, borderColor: v4.glassEdge },
   segBtn: { flex: 1, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: v4.accent },
+  segOn: { backgroundColor: v4.text },
   segText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.text2 },
   taxiLei: { fontFamily: v4fonts.bold, fontSize: 16, letterSpacing: 0, color: v4.text2 },
   sect: { fontFamily: v4fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.7, color: v4.text, marginTop: 26, marginBottom: 12, marginHorizontal: 4 },
@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
   line: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text, flexShrink: 1 },
   op: { fontFamily: v4fonts.body, fontSize: 13, color: v4.text2, marginTop: 2 },
   dest: { fontFamily: v4fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -1, color: v4.text, marginTop: 10 },
-  arr: { color: v4.accent },
+  arr: { color: v4.text },
   also: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text, marginTop: 2 },
   sub: { fontFamily: v4fonts.body, fontSize: 14, lineHeight: 19, color: v4.text2, marginTop: 4 },
   bar: { height: 6, borderRadius: 3, backgroundColor: 'rgba(246,247,244,0.12)', marginTop: 14, overflow: 'hidden' },
@@ -532,7 +532,7 @@ const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: 'rgba(2,3,2,0.6)' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', maxWidth: 430, alignSelf: 'center', marginHorizontal: 'auto', backgroundColor: '#0B0D0B', borderTopLeftRadius: 34, borderTopRightRadius: 34, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 18, paddingTop: 10 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(246,247,244,0.25)', marginBottom: 14 },
-  sheetKicker: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.6, color: v4.accent },
+  sheetKicker: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.6, color: v4.text2 },
   sheetTitle: { fontFamily: v4fonts.display, fontSize: 30, lineHeight: 34, letterSpacing: -1.3, color: v4.text, marginTop: 6 },
   sheetText: { fontFamily: v4fonts.body, fontSize: 16, lineHeight: 22, color: v4.text2, marginTop: 4 },
   sheetSmall: { fontFamily: v4fonts.body, fontSize: 13, lineHeight: 18, color: v4.text3, marginTop: 10 },

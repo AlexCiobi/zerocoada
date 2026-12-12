@@ -35,10 +35,10 @@ export default function Intrare() {
         </View>
         <View style={styles.hero}>
           <Text style={styles.meta}>
-            10–11 IULIE <Text style={{ color: colors.accent }}>/</Text> COSTINEȘTI
+            10–11 IULIE <Text style={{ color: colors.muted }}>/</Text> COSTINEȘTI
           </Text>
           <Text style={styles.brand}>Iei ce vrei.</Text>
-          <Text style={[styles.brand, { color: colors.accent }]}>Fără coadă.</Text>
+          <Text style={[styles.brand, { color: colors.muted }]}>Fără coadă.</Text>
         </View>
 
         <View style={styles.form}>

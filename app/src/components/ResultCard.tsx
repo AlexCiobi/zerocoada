@@ -36,14 +36,13 @@ export function ResultCard({ option: o, first, index = 0, onGo, onOrder, busy, d
   return (
     <Animated.View
       style={{ opacity: rise, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }}>
-      <Glass style={[styles.card, compact && styles.cardCompact]} edge={first ? 'rgba(0,224,90,0.55)' : undefined}>
-        {first ? <View style={styles.firstTint} pointerEvents="none" /> : null}
+      <Glass style={[styles.card, compact && styles.cardCompact]} edge={first ? v4.edgeStrong : undefined}>
         <View
           accessible
           accessibilityLabel={`${o.name}, ${o.label}. ${m.total} minute în total: ${m.walk} drum, ${m.queue} coadă, ${m.prep} preparare.${o.price_lei != null ? ` ${o.price_lei} lei.` : ''}${o.camera ? ` Cameră live: ${o.camera.lo}–${o.camera.hi} oameni la coadă.` : ''}`}>
           {first ? (
             <View style={styles.tag}>
-              <Mark size={15} color={v4.accent} />
+              <Mark size={15} color={v4.text2} />
               <Text style={styles.tagText}>CEL MAI RAPID</Text>
             </View>
           ) : null}
@@ -106,20 +105,8 @@ function Part({ label, value, color }: { label: string; value: number; color?: s
 }
 
 function CameraBadge({ lo, hi }: { lo: number; hi: number }) {
-  const blink = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    const a = Animated.loop(
-      Animated.sequence([
-        Animated.timing(blink, { toValue: 0.25, duration: 700, useNativeDriver: true }),
-        Animated.timing(blink, { toValue: 1, duration: 700, useNativeDriver: true }),
-      ]),
-    );
-    a.start();
-    return () => a.stop();
-  }, [blink]);
   return (
     <View style={styles.cam}>
-      <Animated.View style={[styles.camDot, { opacity: blink }]} />
       <Text style={styles.camText}>
         CAMERĂ LIVE · {lo}–{hi} OAMENI LA COADĂ
       </Text>
@@ -131,9 +118,8 @@ const styles = StyleSheet.create({
   card: { borderRadius: 28, padding: 18 },
   cardCompact: { borderRadius: 24, paddingVertical: 14, paddingHorizontal: 16 },
   totalCompact: { fontSize: 56, lineHeight: 56, letterSpacing: -3.4 },
-  firstTint: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,224,90,0.07)' },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
-  tagText: { fontFamily: v4fonts.bold, fontSize: 12, letterSpacing: 0.6, color: v4.accent },
+  tagText: { fontFamily: v4fonts.bold, fontSize: 12, letterSpacing: 0.6, color: v4.text2 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
   name: { flex: 1, fontFamily: v4fonts.display, fontSize: 26, lineHeight: 30, letterSpacing: -0.9, color: v4.text },
   price: { fontFamily: v4fonts.bold, fontSize: 17, color: v4.text, marginTop: 4 },
@@ -151,7 +137,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: v4.softEdge,
   },
-  camDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: v4.soft },
   camText: { fontFamily: v4fonts.bold, fontSize: 11, letterSpacing: 0.4, color: v4.soft },
   tot: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 12, rowGap: 6, marginTop: 14, marginBottom: 12 },
   totalBox: { flexDirection: 'row', alignItems: 'flex-end' },
