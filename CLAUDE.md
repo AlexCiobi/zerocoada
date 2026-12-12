@@ -11,3 +11,14 @@ Patru oameni lucrează în paralel pe `main`. Fiecare are folderele lui (vezi ta
 - Din `shared/` imporți doar tipuri, cu `import type`. Datele le citești din Supabase.
 - `app/package.json` îl modifică doar Radu, chiar dacă lucrezi în `app/src/chat/`.
 - TypeScript peste tot.
+- Interfața urmează exact `docs/DESIGN.md` (culori, litere, forme). Nu inventa alt stil.
+
+## Economisește tokenii (avem buget mic pentru toată ziua)
+
+- Citește doar: acest fișier, sarcina ta din `docs/TASKS-*.md` și secțiunea din `docs/CONTRACT.md` pe care o numește sarcina. `docs/DESIGN.md` doar când faci interfață. Nu citi tot repo-ul, nu citi folderele altora, niciodată `node_modules`, `dist`, `.expo` sau fișiere lock.
+- O sarcină (o căsuță) pe conversație. Când e bifată și urcată, omul dă `/clear`.
+- Răspunsuri scurte: fără rezumate, fără explicații de cod, fără planuri lungi. Scrii codul, spui într-o frază ce ai făcut și cum se verifică.
+- Fără subagenți și fără căutări pe web, decât dacă omul cere.
+- Nu reciti un fișier pe care tocmai l-ai scris. Nu rula build-ul complet după fiecare schimbare, doar la final sau când omul cere.
+- La erori citește doar ultimele 30 de linii din log (`| tail -30`).
+- Instalezi pachete doar dacă sarcina le cere.

@@ -27,11 +27,20 @@ Fiecare folder are un README cu ce trebuie să facă.
 
 - [docs/PLAN.md](docs/PLAN.md): ce face aplicația, uneltele, programul zilei, lista de verificare comună
 - [docs/CONTRACT.md](docs/CONTRACT.md): tabelele, endpoint-urile, mesajele hărții, id-urile, ceasul festivalului
+- [docs/DESIGN.md](docs/DESIGN.md): culorile, literele și cum arată fiecare bucată (pentru toată interfața)
 - Sarcinile tale, cu căsuțe de bifat:
   - [Alexandru: contractul, API-ul, chatul AI](docs/TASKS-1-alexandru.md)
   - [Andrei: harta 3D și calculul](docs/TASKS-2-harta.md)
   - [Radu: aplicația și ecranul barmanilor](docs/TASKS-3-app.md)
   - [Luca: datele, simulatorul, panoul](docs/TASKS-4-sim-panou.md)
+
+## Cum lucrezi cu Claude Code (ca să ne ajungă tokenii)
+
+- Model: `/model sonnet` pentru interfață, ecrane și cod simplu. Opus doar pentru calculul din `engine/`, simulator și chatul cu funcții.
+- Pornești fiecare sarcină cu o frază: `Fă sarcina „<începutul căsuței>” din docs/TASKS-3-app.md.` Nu lipi documentele în chat, le citește singur.
+- O căsuță bifată și urcată = `/clear`. Conversațiile lungi costă de câteva ori mai mult.
+- La o eroare lipești doar ultimele linii, nu tot logul.
+- Un ecran care merge e mai bun decât trei încercări de design: designul e deja hotărât în `docs/DESIGN.md`.
 
 ## Reguli
 
