@@ -9,5 +9,5 @@ Patru oameni lucrează în paralel pe `main`. Fiecare are folderele lui (vezi ta
 - Nu face `git push --force`, nu rescrie istoria, nu șterge fișierele altora.
 - Cifrele (cozi, timpi, procente) le calculează codul (`engine/`, `sim/`). AI-ul doar le explică și le transformă în acțiuni. Nu inventa cifre.
 - Din `shared/` imporți doar tipuri, cu `import type`. Datele le citești din Supabase.
-- `app/package.json` îl modifică doar Omul 3, chiar dacă lucrezi în `app/src/chat/`.
+- `app/package.json` îl modifică doar Radu, chiar dacă lucrezi în `app/src/chat/`.
 - TypeScript peste tot.

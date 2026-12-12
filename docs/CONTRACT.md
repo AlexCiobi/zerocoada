@@ -6,20 +6,20 @@ Doar Alexandru modifică acest fișier, `shared/types.ts`, `shared/schema.sql` �
 Toată lumea ia ora din `sim_state.sim_time`, nu din ceasul telefonului. Noaptea de festival începe la `2027-07-10 20:00`, ora României, și ține până la `2027-07-11 07:00`. Toate orele din bază sunt `timestamptz` și se afișează în ora României. Simulatorul avansează cu 1 minut de festival pe secundă reală (viteza x60). Programul artiștilor, trenurile, orele de ridicare, `eta` și estimările folosesc ora aceasta.
 
 ## 2. Id-uri și valori fixe
-- **Locuri:** `bar-1`..`bar-6`, `food-1`..`food-4`, `wc-1`..`wc-4`, `water-1`..`water-3`, `topup-1`..`topup-2`, `gate-a`..`gate-c`, `med-1`, `stage-main`, `stage-2`, `station`. Le desenează Omul 2 în `shared/data/places.geojson`.
+- **Locuri:** `bar-1`..`bar-6`, `food-1`..`food-4`, `wc-1`..`wc-4`, `water-1`..`water-3`, `topup-1`..`topup-2`, `gate-a`..`gate-c`, `med-1`, `stage-main`, `stage-2`, `station`. Le desenează Andrei în `shared/data/places.geojson`.
 - **Produse:** `cola`, `fanta`, `apa`, `bere`, `pizza`, `burger`, `shaorma`, `hotdog`, `cartofi`.
 - **Zone:** `main`, `stage2`, `food`, `entrance`. Fiecare loc are o zonă. Zona unui om este zona locului cel mai apropiat de el.
 - **Destinații de transport:** `gara`, `constanta`, `mangalia`, `bucuresti`.
 - **Scenarii:** `none`, `rain`, `delay`, `bar_closed`, `finale`, `heat`.
 - **Fișiere de date:**
-  - `shared/data/places.geojson` (Omul 2): puncte cu proprietățile `id`, `type`, `name`, `zone`, `servers`, `service_sec`, `covered`.
-  - `shared/data/paths.json` (Omul 2): aleile, ca linii GeoJSON. Are extensia `.json` pentru că `engine/` îl importă direct.
-  - `shared/data/menu.json`, `lineup.json`, `transport.json` (Omul 4).
+  - `shared/data/places.geojson` (Andrei): puncte cu proprietățile `id`, `type`, `name`, `zone`, `servers`, `service_sec`, `covered`.
+  - `shared/data/paths.json` (Andrei): aleile, ca linii GeoJSON. Are extensia `.json` pentru că `engine/` îl importă direct.
+  - `shared/data/menu.json`, `lineup.json`, `transport.json` (Luca).
 
 ## 3. Tabele
 | Tabel | Coloane | Scrie | Citește |
 |---|---|---|---|
-| `places` | id, type (`bar` `food` `wc` `water` `topup` `gate` `medical` `stage` `station`), name, lng, lat, zone, servers, service_sec, covered, open | seed (Omul 4), panoul (open, servers) | toți |
+| `places` | id, type (`bar` `food` `wc` `water` `topup` `gate` `medical` `stage` `station`), name, lng, lat, zone, servers, service_sec, covered, open | seed (Luca), panoul (open, servers) | toți |
 | `menu_items` | id, place_id, product, name, category (`drink` `food`), price_lei, prep_sec, vegan, in_stock | seed, ecranul barmanilor (in_stock) | api, app, map |
 | `lineup` | id, stage_id, artist, starts_at, ends_at | seed | api, sim, app |
 | `transport` | id, mode (`train` `bus` `shuttle`), destination, departs_at, from_place_id, capacity, booked, expected_load | seed, sim (expected_load), app (booked) | app, api, panou |
@@ -89,7 +89,7 @@ Reguli de calcul:
 `Card` = `{ type: 'place', option: Optiune }` sau `{ type: 'transport', transport_id, text }` sau `{ type: 'lineup', artist, starts_at, stage_id }` sau `{ type: 'plan', steps: [{time, text, place_id?}] }`.
 
 ## 6. Mesajele hărții
-Forma: `{ source: 'zerocoada', type, payload }`. În aplicație trec prin WebView (`injectJavaScript` spre hartă, `window.ReactNativeWebView.postMessage` spre aplicație). Pe web trec prin `iframe.contentWindow.postMessage` și `window.parent.postMessage`. Omul 2 scrie o funcție `send()` care alege singură canalul.
+Forma: `{ source: 'zerocoada', type, payload }`. În aplicație trec prin WebView (`injectJavaScript` spre hartă, `window.ReactNativeWebView.postMessage` spre aplicație). Pe web trec prin `iframe.contentWindow.postMessage` și `window.parent.postMessage`. Andrei scrie o funcție `send()` care alege singură canalul.
 
 | Direcție | type | payload | Când |
 |---|---|---|---|
@@ -103,7 +103,7 @@ Forma: `{ source: 'zerocoada', type, payload }`. În aplicație trec prin WebVie
 | de la hartă | `placeClicked` | `{place_id}` | omul apasă pe un loc |
 | de la hartă | `placeAction` | `{place_id, action}` cu `action` = `go`, `order` sau `report` | omul apasă un buton din fișa locului |
 
-Fișa locului o desenează harta (Omul 2). În modul `user` are 3 butoane: „Du-mă aici” (`go`), „Comandă” (`order`, doar la baruri și mâncare) și „Raportează” (`report`). La apăsare, harta doar trimite `placeAction`, iar aplicația (Omul 3) face restul. În modul `admin` fișa nu are butoane.
+Fișa locului o desenează harta (Andrei). În modul `user` are 3 butoane: „Du-mă aici” (`go`), „Comandă” (`order`, doar la baruri și mâncare) și „Raportează” (`report`). La apăsare, harta doar trimite `placeAction`, iar aplicația (Radu) face restul. În modul `admin` fișa nu are butoane.
 
 Linkul hărții: `MAP_URL?mode=user` (telefon, cu poziție și trasee) și `MAP_URL?mode=admin` (panou, cu aglomerația pornită și fără poziție).
 
@@ -115,7 +115,7 @@ Kpi = { avg_wait_min, max_wait_min, worst_place_id, people_leaving_30 }
 ```
 
 ## 8. Componenta de chat
-`app/src/chat/ChatScreen.tsx` (Alexandru) primește de la aplicație (Omul 3): `userId`, `position`, `apiUrl` și `onShowOnMap(option)`. Componenta cheamă singură `/api/chat`. `onShowOnMap` face același lucru ca butonul „Pornește”. Componenta folosește doar componente de bază din React Native și pachetele deja instalate în `app/`. Dacă îi trebuie un pachet nou, Alexandru i-l cere Omului 3, care modifică `app/package.json`.
+`app/src/chat/ChatScreen.tsx` (Alexandru) primește de la aplicație (Radu): `userId`, `position`, `apiUrl` și `onShowOnMap(option)`. Componenta cheamă singură `/api/chat`. `onShowOnMap` face același lucru ca butonul „Pornește”. Componenta folosește doar componente de bază din React Native și pachetele deja instalate în `app/`. Dacă îi trebuie un pachet nou, Alexandru i-l cere lui Radu, care modifică `app/package.json`.
 
 ## 9. Importuri, linkuri și chei
 - Din `shared/` se importă doar tipuri, cu `import type`. Datele se citesc din Supabase. Excepții: `engine/` importă `paths.json`, iar `sim/seed.ts` citește fișierele din `shared/data/`.

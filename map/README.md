@@ -1,4 +1,4 @@
-# map/ (Omul 2)
+# map/ (Andrei)
 
 Harta 3D cu MapLibre, pagină separată, publicată la `https://zerocoada-map.vercel.app`.
 - planul festivalului peste Costinești, ridicat în 3D; straturi pe tip; culoare după coadă

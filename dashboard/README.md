@@ -1,4 +1,4 @@
-# dashboard/ (Omul 4), panoul organizatorului
+# dashboard/ (Luca), panoul organizatorului
 
 - harta în `?mode=admin`, cifrele mari (coadă medie, redirecționați, comenzi, plecări în 30 min), alertele
 - butoane „ce se întâmplă dacă” -> rând în sim_runs -> rezultat -> `/api/plan` -> acțiuni

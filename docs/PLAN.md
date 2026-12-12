@@ -1,6 +1,6 @@
 # ZeroCoadă: planul
 
-HACKSTAGE, 12 decembrie, 10:00-22:00. Contractul e în [CONTRACT.md](CONTRACT.md). Sarcinile: [Alexandru](TASKS-1-alexandru.md), [Omul 2: harta și calculul](TASKS-2-harta.md), [Omul 3: aplicația](TASKS-3-app.md), [Omul 4: simulatorul și panoul](TASKS-4-sim-panou.md).
+HACKSTAGE, 12 decembrie, 10:00-22:00. Contractul e în [CONTRACT.md](CONTRACT.md). Sarcinile: [Alexandru](TASKS-1-alexandru.md), [Andrei: harta și calculul](TASKS-2-harta.md), [Radu: aplicația](TASKS-3-app.md), [Luca: simulatorul și panoul](TASKS-4-sim-panou.md).
 
 ## Ce face aplicația (lista finală de funcții)
 
@@ -59,9 +59,9 @@ Publicăm din terminal, fiecare de pe contul lui de Vercel, fără să legăm re
 | Ce | Cine | Cum | Link |
 |---|---|---|---|
 | API | Alexandru | din rădăcina repo-ului, proiect cu Root Directory = `api`: `npx vercel --prod` | `https://zerocoada-api.vercel.app` |
-| Harta | Omul 2 | în `map/`: `npm run build`, apoi `npx vercel deploy dist --prod` | `https://zerocoada-map.vercel.app` |
-| Aplicația web | Omul 3 | în `app/`: `npx expo export -p web`, apoi `npx vercel deploy dist --prod` | `https://zerocoada-app.vercel.app` |
-| Panoul | Omul 4 | în `dashboard/`: `npm run build`, apoi `npx vercel deploy dist --prod` | `https://zerocoada-panou.vercel.app` |
+| Harta | Andrei | în `map/`: `npm run build`, apoi `npx vercel deploy dist --prod` | `https://zerocoada-map.vercel.app` |
+| Aplicația web | Radu | în `app/`: `npx expo export -p web`, apoi `npx vercel deploy dist --prod` | `https://zerocoada-app.vercel.app` |
+| Panoul | Luca | în `dashboard/`: `npm run build`, apoi `npx vercel deploy dist --prod` | `https://zerocoada-panou.vercel.app` |
 
 Harta, aplicația și panoul se construiesc pe laptop, deci cheile vin din fișierul `.env` al folderului. Simulatorul nu se publică, rulează pe un laptop. Dacă un nume de proiect e luat, îi spui lui Alexandru, care schimbă linkul în `.env.example`.
 
@@ -71,7 +71,7 @@ Din `shared/` se importă doar tipuri, cu `import type`. Datele se citesc din Su
 
 | Ora | Ce se întâmplă |
 |---|---|
-| 10:00-10:45 | Alexandru scrie contractul. Omul 2 desenează locurile. Omul 3 și Omul 4 își instalează mediul și creează proiectele goale. |
+| 10:00-10:45 | Alexandru scrie contractul. Andrei desenează locurile. Radu și Luca își instalează mediul și creează proiectele goale. |
 | 10:45-12:00 | Fiecare urcă varianta falsă care respectă contractul. |
 | 12:00 | Prima potrivire: totul pornește cu date false. |
 | 13:00 | Verificare comună 1. |
@@ -99,7 +99,7 @@ Din `shared/` se importă doar tipuri, cu `import type`. Datele se citesc din Su
 ## Ce pregătește fiecare diseară (fără cod)
 
 - Face `git clone` (toți 4 au acceptat invitația pe GitHub).
-- Instalează Node 20 sau mai nou și git. Omul 3 instalează Expo Go pe telefon.
+- Instalează Node 20 sau mai nou și git. Radu instalează Expo Go pe telefon.
 - Își face cont pe Supabase și pe Vercel cu contul de GitHub și rulează o dată `npx vercel login`.
 - Citește `docs/CONTRACT.md` și fișierul lui de sarcini.
 - Alexandru verifică dacă are credit pe console.anthropic.com și citește regulamentul la partea despre cod scris dinainte.

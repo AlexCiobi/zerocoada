@@ -1,4 +1,4 @@
-# engine/ (Omul 2)
+# engine/ (Andrei)
 
 Cod TypeScript curat, fără dependențe. Îl folosesc chatul, aplicația și simulatorul.
 

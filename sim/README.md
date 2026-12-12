@@ -1,4 +1,4 @@
-# sim/ (Omul 4)
+# sim/ (Luca)
 
 - 3.000 de oameni cu sete, foame, toaletă, artiști preferați; se mișcă după program
 - fiecare loc: număr de case + timp de servire; cozile rezultă din calcul

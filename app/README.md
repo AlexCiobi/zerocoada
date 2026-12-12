@@ -1,4 +1,4 @@
-# app/ (Omul 3), Expo: iPhone, Android și web
+# app/ (Radu), Expo: iPhone, Android și web
 
 `src/chat/` e al lui Alexandru, nu se modifică aici.
 

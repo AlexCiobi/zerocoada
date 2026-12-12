@@ -13,13 +13,13 @@ HACKSTAGE, 12-13 decembrie 2026. Echipa quantex.
 | `shared/types.ts`, `shared/schema.sql`, `.env.example`, `docs/CONTRACT.md` | Alexandru | contractul: cum arată datele, tabelele din Supabase |
 | `api/` | Alexandru | chatul AI, planul pentru organizator, gruparea raportărilor |
 | `app/src/chat/` | Alexandru | ecranul de chat din aplicație |
-| `map/` | Omul 2 | harta 3D (MapLibre), pagină separată, `?mode=user` / `?mode=admin` |
-| `engine/` | Omul 2 | calculul „cel mai rapid”: drum + coadă la sosire + preparare |
-| `shared/data/places.geojson`, `paths.json` | Omul 2 | toate locurile, cu id-uri fixe (`bar-1`, `food-2`, `wc-3`) |
-| `app/` (fără `src/chat/`) | Omul 3 | aplicația Expo: taburi, căutare, comenzi, ecran barmani, transport, SOS |
-| `shared/data/menu.json`, `transport.json`, `lineup.json` | Omul 4 | datele demo |
-| `sim/` | Omul 4 | simulatorul cu 3.000 de oameni și scenariile |
-| `dashboard/` | Omul 4 | panoul organizatorului |
+| `map/` | Andrei | harta 3D (MapLibre), pagină separată, `?mode=user` / `?mode=admin` |
+| `engine/` | Andrei | calculul „cel mai rapid”: drum + coadă la sosire + preparare |
+| `shared/data/places.geojson`, `paths.json` | Andrei | toate locurile, cu id-uri fixe (`bar-1`, `food-2`, `wc-3`) |
+| `app/` (fără `src/chat/`) | Radu | aplicația Expo: taburi, căutare, comenzi, ecran barmani, transport, SOS |
+| `shared/data/menu.json`, `transport.json`, `lineup.json` | Luca | datele demo |
+| `sim/` | Luca | simulatorul cu 3.000 de oameni și scenariile |
+| `dashboard/` | Luca | panoul organizatorului |
 
 Fiecare folder are un README cu ce trebuie să facă.
 
@@ -29,9 +29,9 @@ Fiecare folder are un README cu ce trebuie să facă.
 - [docs/CONTRACT.md](docs/CONTRACT.md): tabelele, endpoint-urile, mesajele hărții, id-urile, ceasul festivalului
 - Sarcinile tale, cu căsuțe de bifat:
   - [Alexandru: contractul, API-ul, chatul AI](docs/TASKS-1-alexandru.md)
-  - [Omul 2: harta 3D și calculul](docs/TASKS-2-harta.md)
-  - [Omul 3: aplicația și ecranul barmanilor](docs/TASKS-3-app.md)
-  - [Omul 4: datele, simulatorul, panoul](docs/TASKS-4-sim-panou.md)
+  - [Andrei: harta 3D și calculul](docs/TASKS-2-harta.md)
+  - [Radu: aplicația și ecranul barmanilor](docs/TASKS-3-app.md)
+  - [Luca: datele, simulatorul, panoul](docs/TASKS-4-sim-panou.md)
 
 ## Reguli
 
@@ -65,7 +65,7 @@ Pull pe laptopul lui Alexandru, pornim tot și bifăm:
 
 ## Program
 
-- 10:00-10:45 contractul (Alexandru) și id-urile locurilor (Omul 2). Ceilalți își instalează mediul de lucru.
+- 10:00-10:45 contractul (Alexandru) și id-urile locurilor (Andrei). Ceilalți își instalează mediul de lucru.
 - până la 12:00 variantele false urcate de toți
 - până la 18:00 tot ce e obligatoriu: harta, „cel mai rapid”, simulatorul fără/cu aplicație, chatul, panoul
 - 21:00 nu mai adăugăm nimic, doar repetăm demo-ul

@@ -1,4 +1,4 @@
-# Omul 4: datele, simulatorul, panoul (`shared/data/`, `sim/`, `dashboard/`)
+# Luca (@ionigerul): datele, simulatorul, panoul (`shared/data/`, `sim/`, `dashboard/`)
 
 Contractul (tabele, endpoint-uri, mesaje, id-uri) e în [CONTRACT.md](CONTRACT.md). Planul general e în [PLAN.md](PLAN.md).
 Fiecare sarcină spune ce faci, cum și când e gata. Ordinea e ordinea de lucru. Bifezi căsuța când e gata și urcat pe `main`.
@@ -7,10 +7,10 @@ P0 = obligatoriu până la 18:00. P1 = până la 20:30. P2 = doar dacă rămâne
 **10:00-11:00 Datele demo**
 - [ ] Scrii `menu.json`: pentru fiecare bar și loc cu mâncare, produsele din secțiunea 2 a contractului cu preț, timp de preparare, vegan. Nu toate barurile au toate produsele. Gata când e pe `main`.
 - [ ] Scrii `lineup.json` (2 scene, seara 20:00-04:00, nume de artiști demo) și `transport.json` (trenuri, autobuze și navete între 03:00 și 07:00, cu capacitate). Fiecare rând e o plecare, cu destinația din contract (`gara`, `constanta`, `mangalia`, `bucuresti`). Navetele pleacă din 15 în 15 minute spre `gara`. Orele sunt în noaptea din secțiunea 1 a contractului. Gata când sunt pe `main`. Toate sunt marcate ca date demo.
-- [ ] Scrii `sim/seed.ts`, care golește toate tabelele și încarcă `places` (din `places.geojson` al Omului 2, cu `open` = adevărat), `menu_items`, `lineup`, `transport` și rândul unic din `sim_state` (id 1, ora 20:00). Până urcă Omul 2 fișierul, pui 3 locuri de probă cu id-uri din contract. Gata când `npm run seed` umple baza.
+- [ ] Scrii `sim/seed.ts`, care golește toate tabelele și încarcă `places` (din `places.geojson` al lui Andrei, cu `open` = adevărat), `menu_items`, `lineup`, `transport` și rândul unic din `sim_state` (id 1, ora 20:00). Până urcă Andrei fișierul, pui 3 locuri de probă cu id-uri din contract. Gata când `npm run seed` umple baza.
 
 **11:00-12:00 Varianta falsă**
-- [ ] Scrii `sim/fake.ts`, care la fiecare secundă pune valori la întâmplare în `queues` pentru toate locurile și avansează `sim_time`. Gata când harta Omului 2 își schimbă culorile.
+- [ ] Scrii `sim/fake.ts`, care la fiecare secundă pune valori la întâmplare în `queues` pentru toate locurile și avansează `sim_time`. Gata când harta lui Andrei își schimbă culorile.
 - [ ] Creezi panoul (Vite + React) cu iframe-ul hărții în modul admin și 4 cifre mari: coada medie, oamenii redirecționați și plecările în 30 de minute (din `sim_state`) și numărul de comenzi (din `orders`). Cheile stau în `dashboard/.env`, cu prefixul `VITE_`. Îl publici cu `npm run build`, apoi `npx vercel deploy dist --prod`, cu numele de proiect `zerocoada-panou`. Gata când `https://zerocoada-panou.vercel.app` arată harta și cifrele.
 
 **12:00-16:00 Simulatorul adevărat (P0)**

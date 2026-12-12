@@ -1,4 +1,4 @@
-# Omul 3: aplicația pe telefon și ecranul barmanilor (`app/`, fără `app/src/chat/`)
+# Radu (@R4du7): aplicația pe telefon și ecranul barmanilor (`app/`, fără `app/src/chat/`)
 
 Contractul (tabele, endpoint-uri, mesaje, id-uri) e în [CONTRACT.md](CONTRACT.md). Planul general e în [PLAN.md](PLAN.md).
 Fiecare sarcină spune ce faci, cum și când e gata. Ordinea e ordinea de lucru. Bifezi căsuța când e gata și urcat pe `main`.
