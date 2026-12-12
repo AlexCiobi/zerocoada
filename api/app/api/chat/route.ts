@@ -1,21 +1,59 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { ask, textOf, type MsgParam } from '../../../lib/claude'
+import { localChat, toOaiTools, hasLocal, type OaiMsg } from '../../../lib/llm'
 import { TOOLS, runTool, hhmm, type Ctx } from '../../../lib/tools'
 import { simNow, json, bad } from '../../../lib/db'
 import { chatFallback } from '../../../lib/fallback'
-import type { ChatRequest, ChatResponse } from '../../../../shared/types'
+import type { ChatMessage, ChatRequest, ChatResponse } from '../../../../shared/types'
 
-export const maxDuration = 30
+export const maxDuration = 60
 
 const SYSTEM = `Ești asistentul ZeroCoadă dintr-un festival mare de pe litoral, noaptea.
 Răspunzi în română, scurt: maximum 2 propoziții. Detaliile (timpi, prețuri, trasee) apar oricum în fișele de sub mesaj, nu le înșira pe toate.
 Pentru orice timp, coadă, preț, meniu, artist sau plecare chemi o funcție. Nu inventa cifre și nu ghici.
 Id-uri de locuri: bar-1..bar-6, food-1..food-4, wc-1..wc-4, water-1..water-3, topup-1..topup-2, gate-a..gate-c, med-1, stage-main, stage-2, station.
 „Ceva rece / de băut” = category drink. „Ceva de mâncare” = category food. Mai multe produse în același loc = products cu toate.
+Dacă omul vrea să vadă artiști și să mănânce sau să plece acasă, folosești plan_noapte.
 Dacă omul spune o problemă (nu curge apa, s-a terminat ceva, e murdar), folosești raporteaza.
 Dacă cineva e rănit sau pierdut, îi spui să apese butonul SOS din aplicație și îi dai cel mai apropiat punct medical.`
 
-const MAX_STEPS = 5
+const MAX_STEPS = 4
+const OAI_TOOLS = toOaiTools(TOOLS)
+
+async function exec(name: string, input: unknown, ctx: Ctx) {
+  try { return await runTool(name, (input ?? {}) as Record<string, unknown>, ctx) } catch (e) { return `Eroare: ${(e as Error).message}` }
+}
+
+/** Qwen pe PC-ul de acasă. */
+async function viaLocal(history: ChatMessage[], system: string, ctx: Ctx): Promise<string> {
+  const messages: OaiMsg[] = [{ role: 'system', content: system }, ...history.map((m) => ({ role: m.role, content: m.content }) as OaiMsg)]
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const r = await localChat(messages, { tools: OAI_TOOLS })
+    if (!r.tool_calls.length) return r.content
+    messages.push({ role: 'assistant', content: r.content || null, tool_calls: r.tool_calls })
+    for (const c of r.tool_calls) {
+      let args: unknown = {}
+      try { args = JSON.parse(c.function.arguments || '{}') } catch { /* argumente stricate: funcția întoarce eroare */ }
+      messages.push({ role: 'tool', tool_call_id: c.id, content: await exec(c.function.name, args, ctx) })
+    }
+  }
+  return ''
+}
+
+/** Claude, rezerva când PC-ul nu răspunde. */
+async function viaClaude(history: ChatMessage[], system: string, ctx: Ctx): Promise<string> {
+  const messages: MsgParam[] = history.map((m) => ({ role: m.role, content: m.content }))
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const res = await ask({ max_tokens: 4000, system, tools: TOOLS, messages })
+    if (res.stop_reason === 'refusal') return 'Nu te pot ajuta cu asta. Întreabă-mă de mâncare, băutură, toalete, artiști sau transport.'
+    const calls = res.content.filter((b): b is Anthropic.Beta.Messages.BetaToolUseBlock => b.type === 'tool_use')
+    if (res.stop_reason !== 'tool_use' || !calls.length) return textOf(res.content)
+    messages.push({ role: 'assistant', content: res.content })
+    const results = await Promise.all(calls.map(async (c) => ({ type: 'tool_result' as const, tool_use_id: c.id, content: await exec(c.name, c.input, ctx) })))
+    messages.push({ role: 'user', content: results })
+  }
+  return ''
+}
 
 export async function POST(req: Request) {
   let body: ChatRequest
@@ -23,38 +61,24 @@ export async function POST(req: Request) {
   if (!Array.isArray(body.messages) || !body.messages.length || !body.position) return bad('lipsesc messages sau position')
 
   const now = await simNow()
-  const ctx: Ctx = { userId: body.user_id ?? 'anon', position: body.position, now, cards: [] }
-  const messages: MsgParam[] = body.messages.slice(-12).map((m) => ({ role: m.role, content: String(m.content) }))
-  const lastUser = body.messages[body.messages.length - 1]?.content ?? ''
+  const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.`
+  const history = body.messages.slice(-12).map((m) => ({ role: m.role, content: String(m.content) }))
+  const lastUser = history[history.length - 1]?.content ?? ''
+  const newCtx = (): Ctx => ({ userId: body.user_id ?? 'anon', position: body.position, now, cards: [] })
 
-  try {
-    for (let step = 0; step < MAX_STEPS; step++) {
-      const res = await ask({
-        max_tokens: 4000,
-        system: `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.`,
-        tools: TOOLS,
-        messages,
-      })
-      if (res.stop_reason === 'refusal') return json({ reply: 'Nu te pot ajuta cu asta. Întreabă-mă de mâncare, băutură, toalete, artiști sau transport.', cards: ctx.cards } satisfies ChatResponse)
-      const calls = res.content.filter((b): b is Anthropic.Beta.Messages.BetaToolUseBlock => b.type === 'tool_use')
-      if (res.stop_reason !== 'tool_use' || !calls.length) {
-        return json({ reply: textOf(res.content) || 'Gata, uite ce am găsit.', cards: ctx.cards } satisfies ChatResponse)
-      }
-      messages.push({ role: 'assistant', content: res.content })
-      // Toate rezultatele într-un singur mesaj (apeluri paralele).
-      const results = await Promise.all(calls.map(async (c) => {
-        try {
-          return { type: 'tool_result' as const, tool_use_id: c.id, content: await runTool(c.name, (c.input ?? {}) as Record<string, unknown>, ctx) }
-        } catch (e) {
-          return { type: 'tool_result' as const, tool_use_id: c.id, content: `Eroare: ${(e as Error).message}`, is_error: true }
-        }
-      }))
-      messages.push({ role: 'user', content: results })
-    }
-    return json({ reply: 'Uite ce am găsit.', cards: ctx.cards } satisfies ChatResponse)
-  } catch (e) {
-    console.error('chat', e)
-    // Modelul nu răspunde: întoarcem răspunsul salvat dinainte (sau fișele deja calculate).
-    return json(chatFallback(lastUser, ctx.cards))
+  let ctx = newCtx()
+  if (hasLocal()) {
+    try {
+      const reply = await viaLocal(history, system, ctx)
+      return json({ reply: reply || 'Uite ce am găsit.', cards: ctx.cards } satisfies ChatResponse)
+    } catch (e) { console.error('chat local', e) }
   }
+  if (process.env.ANTHROPIC_API_KEY) {
+    ctx = newCtx() // fără fișe duplicate de la încercarea locală
+    try {
+      const reply = await viaClaude(history, system, ctx)
+      return json({ reply: reply || 'Uite ce am găsit.', cards: ctx.cards } satisfies ChatResponse)
+    } catch (e) { console.error('chat claude', e) }
+  }
+  return json(chatFallback(lastUser, ctx.cards))
 }

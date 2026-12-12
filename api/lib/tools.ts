@@ -60,6 +60,18 @@ export const TOOLS: Tool[] = [
       },
     },
   },
+  {
+    name: 'plan_noapte',
+    description: 'Face planul serii pe ore: artiștii pe care vrea să-i vadă, când să mănânce ca să nu-i rateze și cu ce pleacă acasă.',
+    input_schema: {
+      type: 'object', additionalProperties: false, required: ['artisti'],
+      properties: {
+        artisti: { type: 'array', items: { type: 'string' }, description: 'numele artiștilor, cum le-a scris omul' },
+        mancare: { type: 'string', enum: [...PRODUCTS], description: 'ce vrea să mănânce; lipsă = orice mâncare' },
+        destinatie: { type: 'string', enum: ['gara', 'constanta', 'mangalia', 'bucuresti'] },
+      },
+    },
+  },
 ]
 
 type In = Record<string, unknown>
@@ -122,6 +134,28 @@ export async function runTool(name: string, input: In, ctx: Ctx): Promise<string
     case 'raporteaza': {
       const r = await addReport({ user_id: ctx.userId, place_id: String(input.place_id), kind: input.kind as ReportKind, text: input.text ? String(input.text) : undefined })
       return r.alert_id ? 'Raportat. Echipa festivalului a primit deja alerta.' : 'Raportat. Mulțumim!'
+    }
+    case 'plan_noapte': {
+      const names = (Array.isArray(input.artisti) ? input.artisti : []).map((a) => String(a).toLowerCase())
+      const { data } = await db.from('lineup').select('*').order('starts_at')
+      const sets = ((data ?? []) as Lineup[]).filter((l) => names.some((n) => l.artist.toLowerCase().includes(n)) && l.ends_at > ctx.now)
+      if (!sets.length) return 'Nu am găsit artiștii ăștia în programul rămas. Cheamă program_artisti ca să vezi numele.'
+      const steps: { time: string; text: string; place_id?: string }[] = []
+      const s0 = await getStare(ctx)
+      const food = fastest({ position: ctx.position, now: ctx.now, ...(input.mancare ? { products: [input.mancare as Product] } : { category: 'food' as Category }) }, s0)[0]
+      if (food) {
+        const eatAt = new Date(Math.max(new Date(ctx.now).getTime(), new Date(sets[0].starts_at).getTime() - (food.total_min + 15) * 60_000)).toISOString()
+        steps.push({ time: hhmm(eatAt), text: `${food.label} la ${food.name} (${Math.round(food.total_min)} min cu tot cu coada)`, place_id: food.place_id })
+      }
+      for (const l of sets) steps.push({ time: hhmm(l.starts_at), text: `${l.artist} la ${l.stage_id === 'stage-main' ? 'scena mare' : 'scena 2'}`, place_id: l.stage_id })
+      if (input.destinatie) {
+        const after = sets[sets.length - 1].ends_at
+        const { data: tr } = await db.from('transport').select('*').eq('destination', String(input.destinatie)).gte('departs_at', after).order('departs_at').limit(10)
+        const best = ((tr ?? []) as Transport[]).find((t) => t.expected_load < t.capacity) ?? (tr ?? [])[0] as Transport | undefined
+        if (best) steps.push({ time: hhmm(best.departs_at), text: `${best.mode === 'train' ? 'Trenul' : best.mode === 'bus' ? 'Autobuzul' : 'Naveta'} spre ${input.destinatie}`, place_id: best.from_place_id })
+      }
+      ctx.cards.push({ type: 'plan', steps })
+      return JSON.stringify(steps)
     }
     default:
       return `Funcție necunoscută: ${name}`

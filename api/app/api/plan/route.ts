@@ -1,4 +1,5 @@
 import { ask, textOf } from '../../../lib/claude'
+import { localChat, hasLocal } from '../../../lib/llm'
 import { planFallback } from '../../../lib/fallback'
 import { json, bad } from '../../../lib/db'
 import type { PlanRequest, PlanResponse } from '../../../../shared/types'
@@ -27,11 +28,23 @@ export async function POST(req: Request) {
   let b: PlanRequest
   try { b = await req.json() } catch { return bad('JSON invalid') }
   if (!b.scenario || !b.result) return bad('lipsesc scenario sau result')
+  const input = `Scenariu: ${b.scenario}\nRezultat simulare:\n${JSON.stringify(b.result)}`
+  if (hasLocal()) {
+    try {
+      const r = await localChat([
+        { role: 'system', content: `${SYSTEM}\nRăspunzi DOAR cu JSON: {"summary": string, "actions": [{"title": string, "detail": string, "place_id"?: string}]}` },
+        { role: 'user', content: input },
+      ], { json: true, timeoutMs: 40_000 })
+      const plan = JSON.parse(r.content) as PlanResponse
+      if (plan.summary && Array.isArray(plan.actions)) return json(plan)
+    } catch (e) { console.error('plan local', e) }
+  }
   try {
+    if (!process.env.ANTHROPIC_API_KEY) throw new Error('fără cheie Anthropic')
     const res = await ask({
       max_tokens: 4000,
       system: SYSTEM,
-      messages: [{ role: 'user', content: `Scenariu: ${b.scenario}\nRezultat simulare:\n${JSON.stringify(b.result)}` }],
+      messages: [{ role: 'user', content: input }],
       output_config: { format: { type: 'json_schema', schema: SCHEMA } },
     })
     return json(JSON.parse(textOf(res.content)) as PlanResponse)

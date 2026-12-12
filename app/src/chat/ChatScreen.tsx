@@ -1,0 +1,173 @@
+// Chatul ZeroCoadă (Alexandru). Doar componente React Native de bază. Stil: docs/DESIGN.md.
+// Radu îl pune în tabul Chat: <ChatScreen userId position apiUrl onShowOnMap />
+import { useRef, useState } from 'react'
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import type { Card, ChatMessage, ChatResponse, ChatScreenProps, Optiune } from '../../../shared/types'
+
+const C = {
+  bg: '#0A0A0F', surface: '#15151E', surface2: '#1F1F2B', line: '#2A2A3A', text: '#F5F3EE', muted: '#9A98A8',
+  accent: '#D4FF3A', accentText: '#0A0A0F', hot: '#FF3D8B', ok: '#3DFFA2', mid: '#FFC83D', bad: '#FF4D4D',
+}
+const F = { display: 'Anton_400Regular', body: 'SpaceGrotesk_400Regular', bold: 'SpaceGrotesk_600SemiBold' }
+const SUGGESTIONS = ['Vreau ceva rece sub 15 lei', 'Unde e cea mai liberă toaletă?', 'Cum ajung la gară după concert?']
+
+type Item = ChatMessage & { id: string; cards?: Card[] }
+
+const waitColor = (m: number) => (m < 5 ? C.ok : m <= 12 ? C.mid : C.bad)
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })
+const r = (n: number) => Math.round(n)
+
+export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: ChatScreenProps) {
+  const [items, setItems] = useState<Item[]>([])
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const list = useRef<FlatList<Item>>(null)
+
+  async function send(q: string) {
+    const content = q.trim()
+    if (!content || busy) return
+    const mine: Item = { id: `u${Date.now()}`, role: 'user', content }
+    const next = [...items, mine]
+    setItems(next)
+    setText('')
+    setBusy(true)
+    try {
+      const res = await fetch(`${apiUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ messages: next.map(({ role, content }) => ({ role, content })), user_id: userId, position }),
+      })
+      const data = (await res.json()) as ChatResponse
+      setItems((s) => [...s, { id: `a${Date.now()}`, role: 'assistant', content: data.reply ?? '', cards: data.cards ?? [] }])
+    } catch {
+      setItems((s) => [...s, { id: `e${Date.now()}`, role: 'assistant', content: 'Nu am conexiune acum. Încearcă tabul Caută.' }])
+    } finally {
+      setBusy(false)
+      setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50)
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={80}>
+      <FlatList
+        ref={list}
+        data={items}
+        keyExtractor={(i) => i.id}
+        contentContainerStyle={s.list}
+        ListHeaderComponent={<Text style={s.title}>ÎNTREABĂ-MĂ</Text>}
+        ListEmptyComponent={
+          <View style={{ gap: 8 }}>
+            {SUGGESTIONS.map((q) => (
+              <Pressable key={q} style={s.suggestion} onPress={() => send(q)}>
+                <Text style={s.body}>{q}</Text>
+              </Pressable>
+            ))}
+          </View>
+        }
+        renderItem={({ item }) => (
+          <View style={{ gap: 8 }}>
+            {!!item.content && (
+              <View style={[s.bubble, item.role === 'user' ? s.me : s.bot]}>
+                <Text style={[s.body, item.role === 'user' && { color: C.accentText }]}>{item.content}</Text>
+              </View>
+            )}
+            {item.cards?.map((c, i) => <CardView key={i} card={c} first={i === 0} onShowOnMap={onShowOnMap} />)}
+          </View>
+        )}
+        ListFooterComponent={busy ? <View style={[s.bubble, s.bot, { width: 64 }]}><ActivityIndicator color={C.accent} /></View> : null}
+      />
+      <View style={s.inputRow}>
+        <TextInput
+          style={s.input}
+          value={text}
+          onChangeText={setText}
+          placeholder="Ce vrei? (ex: o bere și un hotdog)"
+          placeholderTextColor={C.muted}
+          onSubmitEditing={() => send(text)}
+          returnKeyType="send"
+        />
+        <Pressable style={[s.send, (busy || !text.trim()) && { opacity: 0.4 }]} onPress={() => send(text)} disabled={busy || !text.trim()}>
+          <Text style={s.sendText}>TRIMITE</Text>
+        </Pressable>
+      </View>
+    </KeyboardAvoidingView>
+  )
+}
+
+function CardView({ card, first, onShowOnMap }: { card: Card; first: boolean; onShowOnMap: (o: Optiune) => void }) {
+  if (card.type === 'place') {
+    const o = card.option
+    return (
+      <View style={[s.card, first && s.cardFirst]}>
+        {first && <Text style={s.badge}>CEL MAI RAPID</Text>}
+        <View style={s.row}>
+          <Text style={s.name}>{o.name}</Text>
+          {o.price_lei != null && <Text style={s.name}>{o.price_lei} lei</Text>}
+        </View>
+        <Text style={s.muted}>{o.label}</Text>
+        <View style={[s.row, { alignItems: 'flex-end', marginTop: 8 }]}>
+          <Text style={s.total}>{r(o.total_min)} MIN</Text>
+          <View style={s.parts}>
+            <Part label="DRUM" v={o.walk_min} />
+            <Part label="COADĂ" v={o.queue_min} color={waitColor(o.queue_min)} />
+            <Part label="PREP" v={o.prep_min} />
+          </View>
+        </View>
+        <Pressable style={s.btn} onPress={() => onShowOnMap(o)}>
+          <Text style={s.btnText}>ARATĂ PE HARTĂ</Text>
+        </Pressable>
+      </View>
+    )
+  }
+  if (card.type === 'transport') return <View style={s.card}><Text style={s.label}>TRANSPORT</Text><Text style={s.body}>{card.text}</Text></View>
+  if (card.type === 'lineup') return (
+    <View style={s.card}>
+      <Text style={s.label}>{card.stage_id === 'stage-main' ? 'SCENA MARE' : 'SCENA 2'} · {hhmm(card.starts_at)}</Text>
+      <Text style={s.name}>{card.artist}</Text>
+    </View>
+  )
+  return (
+    <View style={s.card}>
+      <Text style={s.label}>PLANUL TĂU</Text>
+      {card.steps.map((st, i) => (
+        <View key={i} style={[s.row, { justifyContent: 'flex-start', gap: 12, marginTop: 6 }]}>
+          <Text style={[s.name, { color: C.accent, width: 52 }]}>{st.time}</Text>
+          <Text style={[s.body, { flex: 1 }]}>{st.text}</Text>
+        </View>
+      ))}
+    </View>
+  )
+}
+
+const Part = ({ label, v, color }: { label: string; v: number; color?: string }) => (
+  <View style={{ alignItems: 'center' }}>
+    <Text style={s.label}>{label}</Text>
+    <Text style={[s.name, color ? { color } : null]}>{r(v)}</Text>
+  </View>
+)
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  list: { padding: 16, gap: 12, paddingBottom: 24 },
+  title: { fontFamily: F.display, fontSize: 32, color: C.text, letterSpacing: 0.5, marginBottom: 8 },
+  body: { fontFamily: F.body, fontSize: 15, color: C.text },
+  muted: { fontFamily: F.body, fontSize: 15, color: C.muted },
+  label: { fontFamily: F.bold, fontSize: 11, color: C.muted, letterSpacing: 0.5 },
+  name: { fontFamily: F.bold, fontSize: 18, color: C.text },
+  bubble: { maxWidth: '85%', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 20 },
+  me: { alignSelf: 'flex-end', backgroundColor: C.accent },
+  bot: { alignSelf: 'flex-start', backgroundColor: C.surface, borderWidth: 1, borderColor: C.line },
+  suggestion: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 20, padding: 16 },
+  card: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 20, padding: 16, gap: 4 },
+  cardFirst: { borderWidth: 2, borderColor: C.accent },
+  badge: { fontFamily: F.bold, fontSize: 11, color: C.accent, letterSpacing: 0.5 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  total: { fontFamily: F.display, fontSize: 44, color: C.accent, letterSpacing: 0.5 },
+  parts: { flexDirection: 'row', gap: 16 },
+  btn: { marginTop: 12, height: 52, borderRadius: 999, backgroundColor: C.surface2, alignItems: 'center', justifyContent: 'center' },
+  btnText: { fontFamily: F.bold, fontSize: 15, color: C.text, letterSpacing: 0.5 },
+  inputRow: { flexDirection: 'row', gap: 8, padding: 16, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bg },
+  input: { flex: 1, height: 52, borderRadius: 14, backgroundColor: C.surface2, paddingHorizontal: 16, color: C.text, fontFamily: F.body, fontSize: 15 },
+  send: { height: 52, paddingHorizontal: 20, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+  sendText: { fontFamily: F.bold, fontSize: 15, color: C.accentText, letterSpacing: 0.5 },
+})
