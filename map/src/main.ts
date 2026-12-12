@@ -132,6 +132,21 @@ const sheet = document.getElementById('sheet') as HTMLElement
 // ciupitul pe touchpad / Ctrl+rotiță în afara hărții ar mări toată pagina (fișa iese din ecran); harta își face zoom-ul ei
 addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault() }, { passive: false })
 addEventListener('gesturestart', e => e.preventDefault())
+// pe telefon tragi fișa în jos ca s-o închizi, ca la sheet-urile iOS (mânerul de sus promite asta)
+let drag: { y: number } | null = null
+sheet.addEventListener('pointerdown', e => {
+  const t = e.target as HTMLElement
+  if (innerWidth >= 900 || !t.closest('.grab, .head') || t.closest('button')) return
+  drag = { y: e.clientY }; sheet.setPointerCapture(e.pointerId); sheet.style.transition = 'none'
+})
+sheet.addEventListener('pointermove', e => { if (drag) sheet.style.transform = `translate(-50%, ${Math.max(0, e.clientY - drag.y)}px)` })
+const endDrag = (e: PointerEvent) => {
+  if (!drag) return
+  const dy = e.clientY - drag.y; drag = null
+  sheet.style.transition = ''; sheet.style.transform = ''
+  if (dy > 80) closeSheet()
+}
+sheet.addEventListener('pointerup', endDrag); sheet.addEventListener('pointercancel', endDrag)
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
 let menuOpen = false
@@ -157,7 +172,7 @@ function renderSheet(id: string) {
     </div>` : ''}
     ${sells ? `<details class="menu"${menuOpen ? ' open' : ''}>
       <summary>Meniu<span>${items.length ? items.length + ' produse' : ''}</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></summary>
-      ${items.length ? `<ul>${items.map(m => `<li class="${m.in_stock ? '' : 'out'}"><span class="pname">${esc(m.name)}</span><span class="price">${m.in_stock ? m.price_lei + ' lei' : 's-a terminat'}</span></li>`).join('')}</ul>` : '<p class="empty">Meniul se încarcă.</p>'}
+      ${items.length ? `<ul>${items.map(m => `<li class="${m.in_stock ? '' : 'out'}"><span class="pname">${esc(m.name)}</span><span class="price">${m.in_stock ? m.price_lei + ' <span class="unit">lei</span>' : 's-a terminat'}</span></li>`).join('')}</ul>` : '<p class="empty">Meniul se încarcă.</p>'}
     </details>` : ''}
     ${mode === 'user' && p.open ? `<div class="actions">
       <button class="btn primary" data-a="go" type="button">Du-mă aici</button>

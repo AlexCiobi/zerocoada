@@ -31,7 +31,7 @@ html, body, #map { margin: 0; height: 100%; background: var(--bg); color: var(--
 
 /* fișa locului */
 .sheet { touch-action: pan-y; position: fixed; left: 50%; bottom: 0; width: min(100%, 440px); max-height: 62dvh; overflow: auto; overscroll-behavior: contain;
-  background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0;
+  background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 24px 24px 0 0;
   padding: 8px 16px 0;
   z-index: 5; transform: translate(-50%, 0); opacity: 1; filter: blur(0);
   transition: transform .55s var(--ease), opacity .35s var(--ease), filter .45s var(--ease); }
@@ -39,11 +39,13 @@ html, body, #map { margin: 0; height: 100%; background: var(--bg); color: var(--
   transition: transform .4s var(--ease), opacity .3s, filter .3s, visibility 0s .4s; }
 @media (min-width: 900px) { .sheet { left: 16px; bottom: 16px; transform: none; border-radius: 20px; border-bottom: 1px solid var(--line); max-height: calc(100vh - 32px); }
   .sheet[hidden] { transform: translateX(-24px); } }
-.grab { width: 36px; height: 4px; border-radius: 999px; background: var(--line); margin: 0 auto 8px; }
+.grab { width: 36px; height: 5px; border-radius: 999px; background: var(--line); margin: 0 auto 8px; }
+.grab, .head { touch-action: none; } /* tragerea fișei nu trebuie să devină scroll */
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .name { font: 600 18px/1.2 'Space Grotesk', sans-serif; margin: 0; text-wrap: balance; }
 .x { flex: none; width: 36px; height: 36px; border-radius: 999px; border: 0; background: var(--surface2); color: var(--text); display: grid; place-items: center; cursor: pointer; }
 .x:hover { background: var(--line); }
+.x { position: relative; } .x::before { content: ''; position: absolute; inset: -4px; } /* zonă de apăsare 44px */
 .sheet > :last-child:not(.actions) { margin-bottom: calc(16px + env(safe-area-inset-bottom)); }
 .meta { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 .now { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
@@ -62,6 +64,7 @@ html, body, #map { margin: 0; height: 100%; background: var(--bg); color: var(--
 .menu li:last-child { border-bottom: 0; }
 .menu li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .menu .price { font-weight: 600; font-variant-numeric: tabular-nums; }
+.menu .price .unit { color: var(--muted); font-weight: 400; }
 .menu li.out { color: var(--muted); }
 .menu li.out .pname { text-decoration: line-through; text-decoration-color: var(--hot); }
 .menu li.out .price { color: var(--hot); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
