@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { UserProvider, useUser } from '@/lib/user';
 import { colors } from '@/theme';
 
 export { ErrorBoundary } from 'expo-router';
@@ -38,10 +39,26 @@ export default function RootLayout() {
   if (!loaded) return null;
 
   return (
+    <UserProvider>
+      <RootNav />
+    </UserProvider>
+  );
+}
+
+function RootNav() {
+  const { user, ready } = useUser();
+  if (!ready) return null;
+
+  return (
     <ThemeProvider value={theme}>
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Screen name="(tabs)" />
+        <Stack.Protected guard={!!user}>
+          <Stack.Screen name="(tabs)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!user}>
+          <Stack.Screen name="intrare" />
+        </Stack.Protected>
       </Stack>
     </ThemeProvider>
   );
