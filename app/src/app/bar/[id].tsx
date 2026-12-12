@@ -91,8 +91,8 @@ export default function BarScreen() {
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/bar' as never))} accessibilityRole="button" accessibilityLabel="Toate barurile" style={styles.logo}>
             <Ionicons name="grid" size={22} color={v4.onAccent} />
           </Pressable>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.kicker}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Text style={styles.kicker} numberOfLines={1}>
               Ecranul barmanilor · {live ? 'live' : 'se conectează…'}
             </Text>
             <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
@@ -100,8 +100,8 @@ export default function BarScreen() {
             </Text>
           </View>
           <View style={styles.counts}>
-            <Count n={pieces} label="BUCĂȚI CERUTE" strong />
-            <Count n={demand?.length ?? 0} label="PRODUSE" />
+            <Count n={pieces} label="Bucăți cerute" strong />
+            <Count n={demand?.length ?? 0} label="Produse" />
           </View>
         </View>
 
@@ -194,7 +194,7 @@ function LivePanel({ placeId, name }: { placeId: string; name: string }) {
   return (
     <View style={styles.live}>
       <Glass style={styles.liveCard}>
-        <Text style={styles.kicker}>COADA ACUM</Text>
+        <Text style={styles.modTitle}>Coada acum</Text>
         <Text style={[styles.liveN, { color: queueColor(now, v4queue) }]}>
           {Math.round(now)}
           <Text style={styles.liveU}> min</Text>
@@ -202,7 +202,7 @@ function LivePanel({ placeId, name }: { placeId: string; name: string }) {
         <Text style={styles.liveMeta}>{q ? `${q.people} oameni la coadă` : 'fără date încă'}</Text>
       </Glass>
       <Glass style={styles.liveCard}>
-        <Text style={styles.kicker}>PESTE 15 MINUTE</Text>
+        <Text style={styles.modTitle}>Peste 15 minute</Text>
         <Text style={[styles.liveN, { color: queueColor(later, v4queue) }]}>
           {Math.round(later)}
           <Text style={styles.liveU}> min</Text>
@@ -210,7 +210,7 @@ function LivePanel({ placeId, name }: { placeId: string; name: string }) {
         <Text style={styles.liveMeta}>{q ? `coada ${trend}` : ' '}</Text>
       </Glass>
       <Glass style={[styles.liveCard, { flexGrow: 2 }]}>
-        <Text style={styles.kicker}>ANUNȚĂ ORGANIZATORUL</Text>
+        <Text style={styles.modTitle}>Anunță organizatorul</Text>
         <View style={styles.helpRow}>
           {HELP.map((h) => (
             <Pressable key={h.kind} onPress={() => ask(h)} disabled={sent[h.kind]} accessibilityRole="button" style={[styles.help, sent[h.kind] && styles.helpSent]}>
@@ -258,12 +258,13 @@ const styles = StyleSheet.create({
   page: { padding: 20, gap: 16, width: '100%', maxWidth: 1400, alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' },
   logo: { width: 52, height: 52, borderRadius: 26, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center' },
+  modTitle: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.text },
   kicker: { fontFamily: v4fonts.medium, fontSize: 15, color: v4.text2 },
   title: { fontFamily: v4fonts.display, fontSize: 38, lineHeight: 42, letterSpacing: -1, color: v4.text },
   counts: { flexDirection: 'row', gap: 18 },
   count: { alignItems: 'flex-end' },
   countN: { fontFamily: v4fonts.display, fontSize: 44, letterSpacing: -1.1, lineHeight: 46, color: v4.text },
-  countL: { fontFamily: v4fonts.bold, fontSize: 11, letterSpacing: 0.5, color: v4.text2 },
+  countL: { fontFamily: v4fonts.medium, fontSize: 13, color: v4.text2 },
   err: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 20, padding: 14 },
   errText: { flex: 1, fontFamily: v4fonts.medium, fontSize: 14, color: v4.text },
   errBtn: { paddingHorizontal: 14, height: 40, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
@@ -290,7 +291,7 @@ const styles = StyleSheet.create({
   sep: { borderTopWidth: 1, borderTopColor: v4.glassEdge },
   stockName: { fontFamily: v4fonts.bold, fontSize: 17, color: v4.text },
   stockState: { fontFamily: v4fonts.bold, fontSize: 12, letterSpacing: 0.4, marginTop: 2 },
-  stockBtn: { height: 44, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(255,122,110,0.14)', borderWidth: 1, borderColor: 'rgba(255,122,110,0.45)' },
+  stockBtn: { height: 44, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(255,122,110,0.16)' },
   stockBtnBack: { backgroundColor: v4.accent, borderColor: v4.accent },
   live: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   liveCard: { flexGrow: 1, flexBasis: 220, borderRadius: 26, padding: 18, gap: 6 },
@@ -298,7 +299,7 @@ const styles = StyleSheet.create({
   liveU: { fontFamily: v4fonts.bold, fontSize: 18, color: v4.text2 },
   liveMeta: { fontFamily: v4fonts.medium, fontSize: 14, color: v4.text2 },
   helpRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 6 },
-  help: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: v4.glassEdge },
+  help: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: v4.fill },
   helpSent: { backgroundColor: v4.accent, borderColor: v4.accent },
   helpText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.text },
   stockBtnText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.bad },

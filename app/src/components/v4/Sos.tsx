@@ -96,7 +96,7 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
       <Animated.View
         style={[styles.sheetWrap, { paddingBottom: bottom + 16, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [300, 0] }) }] }]}
         accessibilityViewIsModal>
-        <Glass style={styles.sheet} edge="rgba(255,59,48,0.35)">
+        <Glass style={styles.sheet}>
           <View style={styles.head}>
             <Text style={styles.kicker}>SOS</Text>
             {step.s !== 'sending' ? (
@@ -110,13 +110,13 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
             <>
               <Text style={styles.h}>
                 De ce ai{'\n'}
-                <Text style={{ color: v4.bad }}>nevoie?</Text>
+                <Text style={{ color: v4.text2 }}>nevoie?</Text>
               </Text>
               <View style={{ gap: 8, marginTop: 14 }}>
                 {KINDS.map((k) => (
                   <Pressable key={k.kind} onPress={() => setStep({ s: 'confirm', kind: k.kind })} accessibilityRole="button" accessibilityLabel={`${k.title}. ${k.hint}`}>
                     {({ pressed }) => (
-                      <View style={[styles.option, pressed && { borderColor: v4.bad }]}>
+                      <View style={[styles.option, pressed && { backgroundColor: 'rgba(255,255,255,0.12)' }]}>
                         <View style={styles.optIcon}>
                           <Ionicons name={k.icon} size={22} color={v4.bad} />
                         </View>
@@ -220,11 +220,11 @@ const styles = StyleSheet.create({
   sheetWrap: { position: 'absolute', left: 8, right: 8, bottom: 0 },
   sheet: { borderRadius: 32, padding: 20 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
-  kicker: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.6, color: v4.bad },
+  kicker: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.bad },
   close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)' },
   h: { fontFamily: v4fonts.display, fontSize: 32, lineHeight: 36, letterSpacing: -0.8, color: v4.text },
   p: { fontFamily: v4fonts.body, fontSize: 16, lineHeight: 23, color: v4.text2, marginTop: 8 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 12, borderRadius: 22, borderWidth: 1, borderColor: v4.glassEdge, backgroundColor: 'rgba(255,255,255,0.05)' },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 12, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.07)' },
   optIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,59,48,0.14)' },
   optTitle: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text },
   optHint: { fontFamily: v4fonts.body, fontSize: 13, lineHeight: 18, color: v4.text2, marginTop: 2 },

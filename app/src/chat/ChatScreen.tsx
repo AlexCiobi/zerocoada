@@ -12,7 +12,7 @@ const THINKING = ['Mă uit la cozi…', 'Calculez drumul…', 'Compar locurile�
 const SUGGESTIONS = ['Vreau ceva rece sub 15 lei', 'Unde e cea mai liberă toaletă?', 'Cum ajung la gară după concert?', 'Ce cântă acum?']
 const CHIPS = ['Bere', 'Pizza', 'Toaletă', 'Apă', 'Gara', 'Cine cântă']
 const CHIP_Q: Record<string, string> = { 'Bere': 'vreau o bere', 'Pizza': 'vreau pizza', 'Toaletă': 'unde e toaleta', 'Apă': 'unde e apa gratuita', 'Gara': 'cum ajung la gara', 'Cine cântă': 'ce canta acum' }
-const SOURCE: Record<string, string> = { rapid: 'INSTANT', cache: 'INSTANT', qwen: 'AI', claude: 'AI', salvat: 'OFFLINE', filtru: 'INSTANT' }
+const SOURCE: Record<string, string> = { rapid: 'Instant', cache: 'Instant', qwen: 'AI', claude: 'AI', salvat: 'Offline', filtru: 'Instant' }
 
 type Item = ChatMessage & { id: string; cards?: Card[]; source?: string; retry?: string }
 
@@ -124,7 +124,7 @@ function CardView({ card, first, onShowOnMap }: { card: Card; first: boolean; on
     // Alternativele: un singur rând (minute, nume, drum · coadă · preț). Doar primul card e mare.
     if (!first) return (
       <Pressable style={[s.card, s.cardRow]} onPress={() => onShowOnMap(o)} accessibilityRole="button" accessibilityLabel={`Du-mă la ${o.name}, ${r(o.total_min)} minute`}>
-        <Text style={s.rowMin}>{r(o.total_min)}<Text style={s.rowMinU}> MIN</Text></Text>
+        <Text style={s.rowMin}>{r(o.total_min)}<Text style={s.rowMinU}> min</Text></Text>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={s.rowName} numberOfLines={1}>{o.name}</Text>
           <Text style={s.rowSub} numberOfLines={1}>
@@ -136,7 +136,7 @@ function CardView({ card, first, onShowOnMap }: { card: Card; first: boolean; on
     )
     return (
       <View style={[s.card, first && s.cardFirst]}>
-        {first && <Text style={s.badge}>CEL MAI RAPID</Text>}
+        {first && <Text style={s.badge}>Cel mai rapid</Text>}
         <View style={s.row}>
           <Text style={s.name}>{o.name}</Text>
           {o.price_lei != null && <Text style={s.name}>{o.price_lei} lei</Text>}
@@ -144,7 +144,7 @@ function CardView({ card, first, onShowOnMap }: { card: Card; first: boolean; on
         <Text style={s.muted}>{o.label}</Text>
         {o.camera && <Text style={s.label}>CAMERĂ LIVE · {o.camera.lo}–{o.camera.hi} OAMENI LA COADĂ</Text>}
         <View style={[s.row, { alignItems: 'flex-end', marginTop: 8 }]}>
-          <Text style={s.total}>{r(o.total_min)} MIN</Text>
+          <Text style={s.total}>{r(o.total_min)} min</Text>
           <View style={s.parts}>
             <Part label="DRUM" v={o.walk_min} />
             <Part label="COADĂ" v={o.queue_min} color={waitColor(o.queue_min)} />
@@ -152,21 +152,21 @@ function CardView({ card, first, onShowOnMap }: { card: Card; first: boolean; on
           </View>
         </View>
         <Pressable style={s.btn} onPress={() => onShowOnMap(o)}>
-          <Text style={s.btnText}>DU-MĂ ACOLO</Text>
+          <Text style={s.btnText}>Du-mă acolo</Text>
         </Pressable>
       </View>
     )
   }
-  if (card.type === 'transport') return <View style={s.card}><Text style={s.label}>TRANSPORT</Text><Text style={s.body}>{card.text}</Text></View>
+  if (card.type === 'transport') return <View style={s.card}><Text style={s.label}>Transport</Text><Text style={s.body}>{card.text}</Text></View>
   if (card.type === 'lineup') return (
     <View style={s.card}>
-      <Text style={s.label}>{card.stage_id === 'stage-main' ? 'SCENA MARE' : 'SCENA 2'} · {hhmm(card.starts_at)}</Text>
+      <Text style={s.label}>{card.stage_id === 'stage-main' ? 'Scena mare' : 'Scena 2'} · {hhmm(card.starts_at)}</Text>
       <Text style={s.name}>{card.artist}</Text>
     </View>
   )
   return (
     <View style={s.card}>
-      <Text style={s.label}>PLANUL TĂU</Text>
+      <Text style={s.label}>Planul tău</Text>
       {card.steps.map((st, i) => (
         <View key={i} style={[s.row, { justifyContent: 'flex-start', gap: 12, marginTop: 6 }]}>
           <Text style={[s.name, { width: 52 }]}>{st.time}</Text>
@@ -190,11 +190,11 @@ const s = StyleSheet.create({
   title: { fontFamily: F.display, fontSize: 32, color: C.text, letterSpacing: -0.8, marginBottom: 8 },
   body: { fontFamily: F.body, fontSize: 15, color: C.text },
   muted: { fontFamily: F.body, fontSize: 15, color: C.muted },
-  label: { fontFamily: F.bold, fontSize: 11, color: C.muted, letterSpacing: 0.5 },
+  label: { fontFamily: F.body, fontSize: 12, color: C.muted },
   name: { fontFamily: F.bold, fontSize: 16, color: C.text },
   bubble: { maxWidth: '85%', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 20 },
   me: { alignSelf: 'flex-end', backgroundColor: 'rgba(255,255,255,0.12)' },
-  bot: { alignSelf: 'flex-start', backgroundColor: C.surface, borderWidth: 1, borderColor: C.line },
+  bot: { alignSelf: 'flex-start', backgroundColor: C.surface },
   suggestion: { backgroundColor: C.surface, borderRadius: 14, padding: 16 },
   card: { backgroundColor: C.surface, borderRadius: 18, padding: 12, gap: 2 },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
@@ -204,7 +204,7 @@ const s = StyleSheet.create({
   rowSub: { fontFamily: F.body, fontSize: 12, color: C.muted },
   rowGo: { fontFamily: F.bold, fontSize: 22, color: C.text, paddingHorizontal: 4 },
   cardFirst: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
-  badge: { fontFamily: F.bold, fontSize: 11, color: C.muted, letterSpacing: 0.5 },
+  badge: { fontFamily: F.bold, fontSize: 13, color: C.muted },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   total: { fontFamily: F.display, fontSize: 32, color: C.accent, letterSpacing: -0.8 },
   parts: { flexDirection: 'row', gap: 12 },
