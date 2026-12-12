@@ -31,9 +31,9 @@ export const THEME = {
   halo: 'rgba(20,22,20,0.9)',
   glass: 'rgba(18,20,18,0.5)', glassSolid: 'rgba(18,20,18,0.94)', glassEdge: 'rgba(255,255,255,0.12)', line: 'rgba(255,255,255,0.08)',
   // accent (selecție, traseu, buton principal): verdele aplicației
-  accent: '#00E05A', onAccent: '#001A0A',
+  accent: '#34C77B', onAccent: '#04150B',
   // cozile și poziția mea: aceleași valori ca în aplicație (docs/design/INTERFATA.md, v6)
-  ok: '#00E05A', mid: '#F2D16B', bad: '#FF7A6E', me: '#3DA9FF',
+  ok: '#34C77B', mid: '#F2D16B', bad: '#FF7A6E', me: '#3DA9FF',
   // mulțimea: gri deschis spre alb
   crowdCalm: '#9A9D9A', crowdDense: '#F2F3F0',
   // prietenii: aceeași luminozitate, departe de albastrul meu, de verdele accentului și de semaforul cozilor
