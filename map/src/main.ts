@@ -30,6 +30,20 @@ const NEUTRAL: PlaceType[] = ['stage', 'station', 'medical']
 const KEY: PlaceType[] = ['stage', 'station', 'medical']
 const KIND: Record<PlaceType, string> = { bar: 'Bar', food: 'Mâncare', wc: 'Toaletă', water: 'Apă gratuită', topup: 'Încărcare brățară', gate: 'Poartă', medical: 'Punct medical', stage: 'Scenă', station: 'Gară' }
 
+// iconițe minimaliste (traseu 24px, linie 2.4) pe bulina etichetei
+const ICON: Record<PlaceType, string> = {
+  bar: 'M5 4h14l-7 8zM12 12v8M8 20h8',
+  food: 'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2.2 1.2-3 4-3 7v4h3',
+  wc: '',
+  water: 'M12 3.5c3 4 6 7 6 10.5a6 6 0 0 1-12 0c0-3.5 3-6.5 6-10.5z',
+  topup: 'M13 2 5 13h6l-1 9 8-11h-6z',
+  gate: 'M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5',
+  medical: 'M12 5v14M5 12h14',
+  stage: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  station: 'M5 15V7a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM5 11h14M9 21l1.5-3M15 21l-1.5-3',
+}
+const glyph = (t: PlaceType) => t === 'wc' ? '<b>WC</b>' : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[t]}"/></svg>`
+
 const pathFC = paths as FeatureCollection<LineString>
 const pathPts = pathFC.features.filter(f => !f.properties?.spur).flatMap(f => f.geometry.coordinates)
 let places: Place[] = []
@@ -48,7 +62,7 @@ const map = new maplibregl.Map({
   style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
   center: [28.6199, 43.9576], zoom: 15, pitch: 0, bearing: 0,
   maxPitch: 72, attributionControl: { compact: true },
-  pixelRatio: Math.min(devicePixelRatio, 2), // telefoanele 3x nu au nevoie de mai mult, dar plătesc de 2x mai mulți pixeli
+  pixelRatio: Math.min(devicePixelRatio, 1.5), // shortcut: 1.5 în loc de 2 = cu ~45% mai puțini pixeli de desenat (etichetele sunt HTML, rămân clare); urcă la 2 dacă telefoanele țin 60 fps
 })
 if (import.meta.env.DEV) Object.assign(window, { __map: map }) // pentru capturi de test
 // Atribuirea compactă pornește desfăcută și acoperă etichete: o strângem la „i” (rămâne la un tap).
@@ -70,7 +84,7 @@ function paint() {
     el.classList.toggle('closed', !p.open)
     el.parentElement!.style.display = visible(p) ? '' : 'none'
     const dot = el.querySelector<HTMLElement>('.dot'), min = el.querySelector<HTMLElement>('.min')
-    if (dot) dot.style.background = p.open ? waitColor(w ?? 0) : C.muted
+    if (dot && !NEUTRAL.includes(p.type)) dot.style.background = p.open ? waitColor(w ?? 0) : C.muted
     if (min) min.textContent = !p.open ? 'închis' : String(Math.round(w ?? 0))
     // de departe, pe telefon: locurile fără coadă rămân doar bulina verde (mai puțin zgomot)
     el.classList.toggle('ok', mode === 'user' && p.open && (w ?? 0) < 5)
@@ -86,7 +100,7 @@ function addTags() {
     el.setAttribute('aria-label', p.name)
     const neutral = NEUTRAL.includes(p.type)
     el.className = 'tag' + (p.type === 'stage' ? ' big' : '')
-    if (!neutral) el.append(Object.assign(document.createElement('span'), { className: 'dot' }))
+    el.append(Object.assign(document.createElement('span'), { className: 'dot' + (neutral ? ' key' : ''), innerHTML: glyph(p.type) }))
     el.append(Object.assign(document.createElement('span'), { className: 'nm', textContent: p.name }))
     if (!neutral) el.append(Object.assign(document.createElement('span'), { className: 'min' }), Object.assign(document.createElement('span'), { className: 'unit', textContent: 'min' }))
     el.addEventListener('click', e => { e.stopPropagation(); select(p.id) })
@@ -226,11 +240,6 @@ map.on('load', async () => {
   }
   map.setSky({ 'sky-color': '#0A0A0F', 'horizon-color': '#15151E', 'fog-color': '#0A0A0F', 'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 })
   map.setLight({ anchor: 'map', position: [1.3, 210, 35], intensity: 0.45, color: '#F5F3EE' })
-  // iarba câmpului: zgomot fin în două tonuri închise, ca terenul să nu fie o pată plată
-  const cv = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), cx = cv.getContext('2d')!
-  cx.fillStyle = '#18181F'; cx.fillRect(0, 0, 64, 64)
-  for (let i = 0; i < 260; i++) { cx.fillStyle = Math.random() < 0.6 ? '#1C1C25' : '#131319'; cx.fillRect(Math.random() * 64 | 0, Math.random() * 64 | 0, 1, 1) }
-  map.addImage('grass', cx.getImageData(0, 0, 64, 64))
   await load()
   // three.js vine într-un fișier separat: harta pornește fără să-l aștepte la descărcare
   if (places.length) models = await import('./models').then(m => m.placeModels(map, places.find(p => p.id === 'gate-a') ?? places[0]), e => { console.warn('modele 3D', e); return null })
@@ -245,20 +254,20 @@ map.on('load', async () => {
     const wheelLL = [gate.lng + WHEEL_AT[0] * k.kx, gate.lat + WHEEL_AT[1] * k.ky]
     const l = lamps(places, pathFC.features.filter(f => f.properties?.main).map(f => f.geometry.coordinates))
     map.addSource('ground', { type: 'geojson', data: fc([{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }]) })
-    map.addLayer({ id: 'ground', type: 'fill', source: 'ground', paint: { 'fill-pattern': 'grass' } })
-    map.addLayer({ id: 'ground-edge', type: 'line', source: 'ground', paint: { 'line-color': '#2A2A3A', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 18, 3], 'line-blur': 1 } })
+    map.addLayer({ id: 'ground', type: 'fill', source: 'ground', paint: { 'fill-color': '#16161D' } })
+    map.addLayer({ id: 'ground-edge', type: 'line', source: 'ground', paint: { 'line-color': '#2A2A3A', 'line-width': 1 } })
     map.addSource('decor', { type: 'geojson', data: fc(fence(ring)) })
     map.addSource('lamps', { type: 'geojson', data: fc(l.lights) })
-    models?.setSpots([...trees(places, pathPts, ring, zones, [wheelLL]), ...outskirts(places, ring), ...l.spots, { lng: wheelLL[0], lat: wheelLL[1], kind: 'wheel' }], ['tree', 'pine', 'car', 'tent', 'lamp', 'wheel'])
+    models?.setSpots([...trees(places, pathPts, ring, zones, [wheelLL]), ...outskirts(places, ring), ...l.spots, { lng: wheelLL[0], lat: wheelLL[1], kind: 'wheel' }], ['pine', 'car', 'tent', 'lamp', 'wheel'])
     map.addSource('people', { type: 'geojson', data: fc(people(places, pathPts)) })
   }
   map.addSource('crowd-zones', { type: 'geojson', data: fc(zones) })
-  map.addLayer({ id: 'crowd-zones', type: 'fill', source: 'crowd-zones', paint: { 'fill-color': '#17171F' } })
-  map.addLayer({ id: 'crowd-edge', type: 'line', source: 'crowd-zones', paint: { 'line-color': C.accent, 'line-opacity': 0.25, 'line-width': 1, 'line-dasharray': [2, 3] } })
+  map.addLayer({ id: 'crowd-zones', type: 'fill', source: 'crowd-zones', paint: { 'fill-color': '#1B1B24' } })
+  map.addLayer({ id: 'crowd-edge', type: 'line', source: 'crowd-zones', paint: { 'line-color': '#262632', 'line-width': 1 } })
 
   map.addSource('paths', { type: 'geojson', data: pathFC })
-  map.addLayer({ id: 'paths-edge', type: 'line', source: 'paths', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#2A2A38', 'line-width': metres(13, 6.5), 'line-blur': 2 } })
-  map.addLayer({ id: 'paths', type: 'line', source: 'paths', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#22222E', 'line-width': metres(11, 5) } })
+  map.addLayer({ id: 'paths-edge', type: 'line', source: 'paths', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#30303E', 'line-width': metres(12, 6) } })
+  map.addLayer({ id: 'paths', type: 'line', source: 'paths', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#24242F', 'line-width': metres(11, 5) } })
   map.addSource('route', { type: 'geojson', data: fc([]) })
   const round = { 'line-cap': 'round', 'line-join': 'round' } as const
   map.addLayer({ id: 'route-halo', type: 'line', source: 'route', layout: round, paint: { 'line-color': '#3DA9FF', 'line-width': 12, 'line-opacity': 0.25 } })

@@ -14,7 +14,7 @@ const S = 1.6, H = 1.35
 const PAINT = ['#4E5C8E', '#6E4F80', '#3F6E69', '#7D6C4A', '#5A5A72', '#4A6C9E']
 const CLOSED = new THREE.Color('#3A3A48')
 const PLACE_KEYS = ['stage-main', 'stage-small', 'bar', 'food', 'wc', 'water', 'topup', 'gate', 'medical', 'station']
-const DECOR: Record<string, { max: number; scale: number }> = { tree: { max: 600, scale: 1 }, pine: { max: 300, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, tent: { max: 400, scale: 1.25 }, person: { max: 2500, scale: 1.6 }, wheel: { max: 1, scale: 1 } }
+const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 600, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, tent: { max: 400, scale: 1.25 }, person: { max: 2500, scale: 1.6 }, wheel: { max: 1, scale: 1 } }
 export const modelKey = (p: Place) => (p.type === 'stage' ? (p.id === 'stage-main' ? 'stage-main' : 'stage-small') : p.type)
 
 const Y_UP_TO_Z_UP = new THREE.Matrix4().makeRotationX(Math.PI / 2)
@@ -62,26 +62,20 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
   const scene = new THREE.Scene(), camera = new THREE.Camera(), world = new THREE.Group()
   scene.add(world)
   scene.add(new THREE.HemisphereLight('#9AA0D0', '#0E0E14', 0.75))
-  // luna aruncă umbre reale (o singură hartă de umbre, recalculată doar când se schimbă ceva)
-  const moon = new THREE.DirectionalLight('#DDE3FF', 1.7); moon.castShadow = true
-  moon.shadow.mapSize.set(2048, 2048); moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.25
+  // luna doar luminează; fără umbre reale (costă pe telefon), clădirile au doar pata de contact de dedesubt
+  const moon = new THREE.DirectionalLight('#DDE3FF', 1.7)
   scene.add(moon, moon.target)
   const warm = new THREE.DirectionalLight('#FFB37A', 0.25); warm.position.set(80, -40, 40); scene.add(warm)
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.8, depthWrite: false }))
-  ground.receiveShadow = true; ground.position.z = 0.03; scene.add(ground)
   let framed = false
-  // umbrele acoperă zona festivalului (+ o margine); campingul și parcarea rămân fără, nu se văd oricum de aproape
+  // luna bate din același unghi peste tot festivalul: o îndreptăm spre centrul lui
   function frameShadows(places: Place[]) {
     if (framed || !places.length) return
     const pts = places.map(p => xy(p.lng, p.lat)), xs = pts.map(q => q[0]), ys = pts.map(q => q[1])
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2
     const half = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 90
     moon.target.position.set(cx, cy, 0); moon.position.set(cx - 220, cy - 150, 360)
-    Object.assign(moon.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 10, far: 900 }); moon.shadow.camera.updateProjectionMatrix()
-    ground.position.set(cx, cy, 0.03); ground.scale.set(half * 2, half * 2, 1)
     framed = true
   }
-  const shadowsDirty = () => { if (renderer) renderer.shadowMap.needsUpdate = true }
 
   const o = maplibregl.MercatorCoordinate.fromLngLat(origin, 0), m = o.meterInMercatorCoordinateUnits()
   // metri locali (x est, y nord, z sus) → Mercator (y spre sud)
@@ -101,7 +95,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
       let mt = mat
       if (mat.name === 'queue') { mt = mat.clone(); queue.push(mt) }
       else if (mat.name === 'paint') { mt = refine(Object.assign(mat.clone(), { userData: {} })); mt.color.set(PAINT[i % PAINT.length]) }
-      const mesh = new THREE.Mesh(geo, mt); mesh.castShadow = mesh.receiveShadow = true; model.add(mesh)
+      const mesh = new THREE.Mesh(geo, mt); model.add(mesh)
     }
     // umbra de contact: o pată moale sub clădire, ca să „stea” pe pământ
     const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3())
@@ -125,7 +119,6 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
       for (const q of it.queue) { q.color.copy(col); q.emissive.copy(col).multiplyScalar(p.open ? 0.55 : 0) }
     })
     for (const [id, it] of items) it.root.visible = seen.has(id)
-    shadowsDirty()
   }
 
   const tmp = new THREE.Object3D(), tint = new THREE.Color()
@@ -138,7 +131,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
         const tinted = mat.name === 'paint' || mat.name === 'leaf' || mat.name === 'pine'
         const mt = tinted ? refine(Object.assign(mat.clone(), { userData: {} })) : mat
         if (mat.name === 'paint') mt.color.set('#ffffff') // culoarea vine pe fiecare instanță
-        const im = new THREE.InstancedMesh(geo, mt, cfg.max); im.frustumCulled = false; im.castShadow = true; im.receiveShadow = kind !== 'person'; im.userData.tinted = tinted; im.userData.leaf = mat.name !== 'paint'
+        const im = new THREE.InstancedMesh(geo, mt, cfg.max); im.frustumCulled = false; im.userData.tinted = tinted; im.userData.leaf = mat.name !== 'paint'
         world.add(im); return im
       })
       decor.set(kind, meshes)
@@ -154,7 +147,6 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
       }
     }
     for (const im of meshes) { im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true }
-    shadowsDirty()
   }
 
   const mvp = new THREE.Matrix4(), inv = new THREE.Matrix4(), shift = new THREE.Matrix4(), eye = new THREE.Vector4()
@@ -163,7 +155,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     onAdd(_m, gl) {
       renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true })
       renderer.autoClear = false
-      renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true
+      renderer.shadowMap.enabled = false
       renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1
       const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.25; pm.dispose()
     },

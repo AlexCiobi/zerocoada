@@ -14,15 +14,19 @@ html, body, #map { margin: 0; height: 100%; background: var(--bg); color: var(--
 
 /* etichete pe hartă */
 .pin { pointer-events: none; }
-.tag { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; border-radius: 999px; background: rgba(10,10,15,.72); border: 1px solid var(--line);
+.tag { display: flex; align-items: center; gap: 6px; padding: 3px 8px 3px 3px; border-radius: 999px; background: rgba(10,10,15,.72); border: 1px solid var(--line);
   font: 600 12px/1 'Space Grotesk', sans-serif; color: var(--text); white-space: nowrap; pointer-events: auto; cursor: pointer;
   transform: translateY(-34px); will-change: transform; transition: transform .4s var(--ease), border-color .2s, opacity .3s; }
 .tag:hover, .tag.on { border-color: var(--accent); transform: translateY(-38px); }
-.tag .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); transition: background .6s var(--ease); }
+.tag .dot { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--muted); color: #0A0A0F; transition: background .6s var(--ease); }
+.tag .dot svg { width: 12px; height: 12px; }
+.tag .dot b { font: 700 8px/1 'Space Grotesk', sans-serif; }
+.tag .dot.key { background: rgba(245,243,238,.1); color: var(--text); }
+.tag.big .dot.key { color: var(--accent); }
 .tag .min { color: var(--muted); font-variant-numeric: tabular-nums; }
 .tag.big { font: 400 14px/1 Anton, sans-serif; letter-spacing: .5px; text-transform: uppercase; padding: 6px 10px; border-color: var(--accent); }
 .tag.closed { opacity: .45; }
-.tag.compact { gap: 5px; padding: 4px 7px 4px 6px; }
+.tag.compact { gap: 5px; padding: 3px 7px 3px 3px; }
 .tag.compact .nm, .tag.compact .unit { display: none; }
 .tag .unit { color: var(--muted); margin-left: -3px; }
 .tag.compact .min { color: var(--text); }
@@ -113,4 +117,4 @@ html, body, #map { margin: 0; height: 100%; background: var(--bg); color: var(--
 @media (prefers-reduced-motion: reduce) { .nav { animation: none; } }
 /* de departe, locurile fără coadă: doar bulina */
 .tag.compact.ok:not(.on) .min { display: none; }
-.tag.compact.ok:not(.on) { padding: 5px; }
+.tag.compact.ok:not(.on) { padding: 3px; }

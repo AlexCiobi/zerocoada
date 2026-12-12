@@ -174,8 +174,8 @@ export function trees(places: Place[], pathPts: number[][], ring: number[][], zo
     if (inRing(x, y, R) && far(x, y, P, 34) && far(x, y, A, 10) && !Z.some(z => inRing(x, y, z))) spots.push([x, y])
   }
   R.forEach(([x, y], i) => { if (i % 2 || x < 15) return; const L = Math.hypot(x - cx, y - cy); for (let k = 0; k < 2; k++) { const d = 6 + rnd() * 30; spots.push([x + (x - cx) / L * d + (rnd() - 0.5) * 8, y + (y - cy) / L * d + (rnd() - 0.5) * 8]) } })
-  // foioase rotunde, din când în când un pin; mărimi și rotații diferite ca pădurea să nu pară clonată
-  return spots.map(([x, y]) => { const [lng, lat] = F.ll(x, y), r = 2 + rnd() * 2.4, h = 5 + rnd() * 4; return { lng, lat, a: rnd() * Math.PI * 2, s: r / 2.4, sz: h / 6.5, kind: rnd() < 0.28 ? 'pine' : 'tree' } })
+  // doar brazi, 4-13 m (mai mulți mici, câțiva înalți), lățimea după înălțime ca să nu iasă bețe sau turtiți
+  return spots.map(([x, y]) => { const [lng, lat] = F.ll(x, y), h = 4 + rnd() ** 1.6 * 9, sz = h / 6.4; return { lng, lat, a: rnd() * Math.PI * 2, s: sz ** 0.7 * (0.85 + rnd() * 0.3), sz, kind: 'pine' } })
 }
 
 // reperul festivalului: roata mare, în planul est-vest ca s-o vezi din unghiul de pornire
