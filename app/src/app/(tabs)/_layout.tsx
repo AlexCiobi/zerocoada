@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 
 import { CapsuleTabBar } from '@/components/v4/CapsuleTabBar';
-import { ChatFab, ChatSheet } from '@/components/v4/ChatSheet';
+import { ChatSheet } from '@/components/v4/ChatSheet';
 import { MessageBanner } from '@/components/v4/MessageBanner';
 import { v4 } from '@/theme';
 
@@ -17,12 +17,11 @@ const TABS: { name: string; title: string; hidden?: boolean }[] = [
 export default function TabLayout() {
   return (
     <Tabs
-      // capsula, banda cu mesajul organizatorului, butonul rotund de chat și foaia lui, deasupra tuturor ecranelor
+      // capsula (cu butonul de chat în capătul din dreapta), banda cu mesajul organizatorului și foaia chatului, deasupra tuturor ecranelor
       tabBar={(props) => (
         <>
           <MessageBanner />
           <CapsuleTabBar {...props} />
-          <ChatFab />
           <ChatSheet />
         </>
       )}

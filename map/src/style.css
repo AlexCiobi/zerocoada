@@ -38,42 +38,42 @@ html, body, #map { margin: 0; height: 100%; background: var(--bg); color: var(--
 /* de departe, locurile fără coadă: doar cerculețul */
 .tag.compact.ok:not(.on) .min { display: none; }
 
-/* fișa locului: sticlă închisă, plutește deasupra marginii de jos a aplicației */
-.sheet { touch-action: pan-y; position: fixed; left: 50%; bottom: calc(max(var(--ib), env(safe-area-inset-bottom)) + 8px); width: min(calc(100% - 16px), 440px);
-  max-height: min(62dvh, calc(100dvh - var(--it) - var(--ib) - 24px)); overflow: auto; overscroll-behavior: contain;
+/* fișa locului: sticlă închisă, compactă; coboară peste bara de taburi a aplicației (aplicația își ascunde bara cât e deschisă) */
+.sheet { touch-action: pan-y; position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 8px); width: min(calc(100% - 16px), 440px);
+  max-height: min(46dvh, calc(100dvh - var(--it) - 24px)); overflow: auto; overscroll-behavior: contain;
   background: var(--glass); backdrop-filter: blur(30px) saturate(1.5); -webkit-backdrop-filter: blur(30px) saturate(1.5);
   border: 1px solid var(--glassEdge); border-radius: 28px; box-shadow: 0 20px 50px rgba(0,0,0,.5);
-  padding: 8px 18px 0;
+  padding: 6px 16px 0;
   z-index: 5; transform: translate(-50%, 0); opacity: 1;
   transition: transform .55s var(--ease), opacity .35s var(--ease); }
 .sheet[hidden] { display: block; transform: translate(-50%, calc(100% + var(--ib) + 24px)); opacity: 0; pointer-events: none; visibility: hidden;
   transition: transform .4s var(--ease), opacity .3s, visibility 0s .4s; }
-@media (min-width: 900px) { .sheet { left: 16px; bottom: calc(var(--ib) + 16px); transform: none; max-height: calc(100vh - var(--it) - var(--ib) - 32px); }
+@media (min-width: 900px) { .sheet { left: 16px; bottom: 16px; transform: none; max-height: calc(100vh - var(--it) - 32px); }
   .sheet[hidden] { transform: translateX(-24px); } }
 .grab { width: 36px; height: 5px; border-radius: 999px; background: var(--glassEdge); margin: 0 auto 10px; }
 .grab, .head { touch-action: none; } /* tragerea fișei nu trebuie să devină scroll */
 .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.name { font: 800 26px/1.1 var(--display); letter-spacing: -.045em; margin: 0; text-wrap: balance; }
+.name { font: 800 22px/1.1 var(--display); letter-spacing: -.045em; margin: 0; text-wrap: balance; }
 .x { flex: none; width: 36px; height: 36px; border-radius: 999px; border: 0; background: rgba(255,255,255,.08); color: var(--text); display: grid; place-items: center; cursor: pointer; }
 .x:hover { background: rgba(255,255,255,.14); }
 .x { position: relative; } .x::before { content: ''; position: absolute; inset: -4px; } /* zonă de apăsare 44px */
 .sheet > :last-child:not(.actions) { margin-bottom: 18px; }
 .meta { margin: 4px 0 0; color: var(--text2); font-size: 14px; }
-.now { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
-.now .big { margin: 0; display: flex; align-items: center; gap: 10px; font: 800 56px/1 var(--display); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+.now { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.now .big { margin: 0; display: flex; align-items: center; gap: 10px; font: 800 42px/1 var(--display); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
 .now .big small { align-self: flex-end; margin: 0 0 6px 2px; font: 700 13px/1 var(--sans); letter-spacing: .04em; color: var(--text2); }
 .now .dot { width: 12px; height: 12px; border-radius: 50%; }
 .later { margin: 0; text-align: right; color: var(--text2); font-size: 13px; line-height: 1.4; }
 .later b { color: var(--text); font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
 .menu { border-top: 1px solid var(--line); }
-.menu summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; font-weight: 600; }
+.menu summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 600; }
 .menu summary::-webkit-details-marker { display: none; }
 .menu summary span { margin-left: auto; color: var(--text2); font-weight: 400; font-size: 13px; }
 .menu summary svg { color: var(--text2); transition: transform .3s var(--ease); }
 .menu[open] summary svg { transform: rotate(180deg); }
 .menu ul { list-style: none; margin: 0; padding: 0; }
 .menu li:last-child { border-bottom: 0; }
-.menu li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.menu li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
 .menu .price { font-weight: 600; font-variant-numeric: tabular-nums; }
 .menu .price .unit { color: var(--text2); font-weight: 400; }
 .menu li.out { color: var(--text3); }
@@ -81,11 +81,11 @@ html, body, #map { margin: 0; height: 100%; background: var(--bg); color: var(--
 .menu li.out .price { color: var(--bad); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .empty { color: var(--text2); margin: 0 0 12px; font-size: 14px; }
 /* butoanele stau mereu jos, chiar dacă meniul e lung */
-.actions { position: sticky; bottom: 0; display: flex; gap: 8px; margin: 0 -18px; padding: 12px 18px 18px; background: var(--glassSolid); border-top: 1px solid var(--line); border-radius: 0 0 27px 27px; }
+.actions { position: sticky; bottom: 0; display: flex; gap: 8px; margin: 0 -16px; padding: 10px 16px 14px; background: var(--glassSolid); border-top: 1px solid var(--line); border-radius: 0 0 27px 27px; }
 .actions .btn { flex: 1; padding: 0 16px; }
 .actions .btn.primary { flex: 1.6; }
-.actions .btn.icon { flex: none; width: 54px; padding: 0; display: grid; place-items: center; }
-.btn { height: 54px; border-radius: 999px; border: 1px solid var(--glassEdge); font: 700 16px/1 var(--sans); cursor: pointer;
+.actions .btn.icon { flex: none; width: 48px; padding: 0; display: grid; place-items: center; }
+.btn { height: 48px; border-radius: 999px; border: 1px solid var(--glassEdge); font: 700 16px/1 var(--sans); cursor: pointer;
   background: rgba(255,255,255,.06); color: var(--text); transition: transform .15s var(--ease), background .2s, filter .2s; }
 .btn:active { transform: scale(.97); }
 .btn:hover { background: rgba(255,255,255,.1); }

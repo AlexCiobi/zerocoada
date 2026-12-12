@@ -168,7 +168,7 @@ function openSheet(html: string, bind: (el: HTMLElement) => void, onClose: () =>
   sheet.querySelector('.x')?.addEventListener('click', closeSheet)
   bind(sheet)
 }
-const sheetPadding = () => innerWidth >= 900 ? { left: 460, top: INSET.top, right: 0, bottom: INSET.bottom } : { bottom: sheet.offsetHeight + INSET.bottom + 8, top: INSET.top, left: 0, right: 0 }
+const sheetPadding = () => innerWidth >= 900 ? { left: 460, top: INSET.top, right: 0, bottom: INSET.bottom } : { bottom: sheet.offsetHeight + 16, top: INSET.top, left: 0, right: 0 }
 
 function closeSheet() {
   if (!openId && !extraClose) return

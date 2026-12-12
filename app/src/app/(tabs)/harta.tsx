@@ -53,8 +53,9 @@ export default function MapTab() {
 
   const panelVisible = !sheetOpen && !active;
   useEffect(() => {
-    setMapLayout({ panelVisible, panelBottomSpace: panelNow ? panelNow + tabSpace : 0 });
-  }, [panelVisible, panelNow, tabSpace]);
+    setMapLayout({ panelVisible, sheetOpen, panelBottomSpace: panelNow ? panelNow + tabSpace : 0 });
+  }, [panelVisible, sheetOpen, panelNow, tabSpace]);
+  useEffect(() => () => setMapLayout({ sheetOpen: false }), []);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>

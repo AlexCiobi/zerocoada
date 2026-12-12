@@ -1,14 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { usePathname } from 'expo-router';
 import { useEffect, useRef, type ComponentType } from 'react';
-import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ChatScreenProps, Optiune } from '../../../../shared/types';
 import ChatScreen from '@/chat/ChatScreen';
 import { useChatSheet, type ChatSeedMessage } from '@/lib/chatSheet';
-import { COLUMN_MAX, useTabBarSpace } from '@/lib/layout';
-import { useMapLayout } from '@/lib/mapLayout';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
@@ -21,21 +18,12 @@ const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 type ChatScreenWithSeed = ComponentType<ChatScreenProps & { initialMessages?: ChatSeedMessage[] }>;
 const Chat = ChatScreen as unknown as ChatScreenWithSeed;
 
-/** Butonul rotund de chat (62 px), dreapta jos. Pe Hartă stă deasupra panoului „Cel mai rapid”; când panoul e ascuns
- * (fișa locului deschisă sau traseu), coboară în locul lui, sub fișă, deasupra capsulei. */
-const PHONE_MAX = 430;
-export function ChatFab() {
-  const { visible, open } = useChatSheet();
-  const tabSpace = useTabBarSpace();
-  const onMap = usePathname() === '/harta';
-  const map = useMapLayout();
-  const { width } = useWindowDimensions();
-  if (visible) return null;
-  const right = Math.max(16, (Math.min(width, PHONE_MAX) - COLUMN_MAX) / 2); // în cadrul de telefon de pe desktop
-  const pos = onMap && map.panelVisible && map.panelBottomSpace > 0 ? { bottom: map.panelBottomSpace + 8, right } : { bottom: tabSpace - 8 - 64 + 2 + (onMap ? 0 : map.screenBarSpace), right: right + 2 };
+/** Butonul rotund de chat, mereu în capătul din dreapta al capsulei de taburi. */
+export function ChatTabButton() {
+  const { open } = useChatSheet();
   return (
-    <Pressable onPress={() => open()} accessibilityRole="button" accessibilityLabel="Întreabă asistentul" style={({ pressed }) => [styles.fab, pos, pressed && { transform: [{ scale: 0.92 }] }]}>
-      <Ionicons name="chatbubble-ellipses" size={27} color={v4.onAccent} />
+    <Pressable onPress={() => open()} accessibilityRole="button" accessibilityLabel="Întreabă asistentul" style={({ pressed }) => [styles.fab, pressed && { transform: [{ scale: 0.92 }] }]}>
+      <Ionicons name="chatbubble-ellipses" size={24} color={v4.onAccent} />
     </Pressable>
   );
 }
@@ -100,19 +88,17 @@ export function ChatSheet() {
 
 const styles = StyleSheet.create({
   fab: {
-    position: 'absolute',
-    zIndex: 25,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     backgroundColor: v4.accent,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
-    shadowOpacity: 0.45,
-    shadowRadius: 28,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 10,
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 40, backgroundColor: 'rgba(2,3,2,0.55)' },
   sheet: {
