@@ -60,3 +60,24 @@ Linkurile vechi (zerocoada.vercel.app, zerocoada-map.vercel.app) rămân pe vers
 | `app/src/app/(tabs)/comenzi.tsx` | Butonul de înapoi din comandă duce la Hartă (înainte: „Barurile mele”). |
 
 Verificat local și live (390×844): unghiul hărții 50°, 3 taburi + chat. Fluxul hartă → Bar 1 → Comandă → meniul barului → „Hartă” merge. Consola nu dă erori. Aplicația și harta sunt republicate pe https://zerocoada-luca.vercel.app și https://zerocoada-luca-harta.vercel.app.
+
+## `91fe228`, 12.12 la ~20:00: taxi, săgeata de înapoi, tastatura, linkuri fără „luca”
+
+| Fișier | Ce s-a modificat |
+|---|---|
+| `app/src/app/(tabs)/transport.tsx` | Filtru nou „Taxi” în Plecare: Bolt și Uber spre destinația căutată (implicit Constanța), cu prețul (lei), în cât vine mașina, cât durează drumul, „cerere mare ×1.3” când crește prețul, zona de urcare și butonul „Comandă în Bolt/Uber”. Datele vin din `GET /api/taxi` (al lui Alexandru, CONTRACT §12) și se reîmprospătează la 30 s. |
+| `app/src/lib/api.ts` | `taxi(dest, poziție)` pentru `/api/taxi`. |
+| `app/src/components/v4/TopBar.tsx` | Săgeată mică de înapoi în stânga sus (ca în aplicațiile iOS), doar unde ai de unde să te întorci. |
+| `app/src/app/(tabs)/cauta.tsx` | Săgeata închide rezultatul, iar din pagina goală te duce la Acum. |
+| `app/src/app/(tabs)/comenzi.tsx` | Săgeata te duce la Hartă (înlocuiește pastila „Hartă”). |
+| `app/public/index.html` | `interactive-widget=resizes-content`: pe Android tastatura micșorează pagina, deci câmpul de scris (chat, nume, căutare) și butoanele rămân deasupra tastaturii. |
+| `app/public/manifest.json`, `app/public/icon.png` | Pusă pe ecranul principal („Adaugă la ecranul principal”), aplicația se deschide fără bara browserului, ca o aplicație adevărată. |
+
+## Linkuri noi, fără „luca” (12.12 la ~20:00)
+
+| Ce | Link |
+|---|---|
+| Aplicația | https://zerocoada-festival.vercel.app |
+| Harta | https://zerocoada-harta.vercel.app |
+
+Verificat live (390×844): taxi spre Constanța și Vama Veche, săgeata pe Caută și pe Comandă, hartă → Bar 1 → Comandă → înapoi. Consola nu dă erori. Linkurile `zerocoada-luca*` merg în continuare, dar le dăm pe cele de mai sus.
