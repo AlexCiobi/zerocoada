@@ -9,6 +9,7 @@ import { Glass } from '@/components/v4/Glass';
 import { useTabBarSpace } from '@/lib/layout';
 import { useMessages } from '@/lib/messages';
 import { useRoute } from '@/lib/route';
+import { animate } from '@/lib/motion';
 import { v4, v4fonts } from '@/theme';
 
 const ICON: Record<string, ComponentProps<typeof Ionicons>['name']> = { info: 'megaphone', offer: 'pricetag', warning: 'warning' };
@@ -30,8 +31,8 @@ export function MessageBanner() {
     y.setValue(-40);
     fade.setValue(0);
     Animated.parallel([
-      Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 14, bounciness: 6 }),
-      Animated.timing(fade, { toValue: 1, duration: 250, useNativeDriver: true }),
+      animate(y, 0, 'pop'),
+      Animated.timing(fade, { toValue: 1, duration: 200, useNativeDriver: true }),
     ]).start();
   }, [current?.id, y, fade]);
 

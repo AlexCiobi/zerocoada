@@ -4,6 +4,7 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Glass } from '@/components/v4/Glass';
 import { useRoute } from '@/lib/route';
+import { animate } from '@/lib/motion';
 import { v4, v4fonts } from '@/theme';
 
 /** Banda de traseu v4 (app.html #routeBar): „Mergi spre” + locul, minutele de mers în lila, X = clearRoute. */
@@ -12,7 +13,7 @@ export function RouteBanner() {
   const y = useRef(new Animated.Value(-90)).current;
 
   useEffect(() => {
-    if (active) Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 14, bounciness: 6 }).start();
+    if (active) animate(y, 0, 'pop').start();
     else y.setValue(-90);
   }, [active, y]);
 

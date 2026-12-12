@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { startClock } from '@/lib/clock';
+import { CSS_SPRING, CSS_SPRING_MS } from '@/lib/motion';
 import { ChatSheetProvider } from '@/lib/chatSheet';
 import { FriendsProvider } from '@/lib/friends';
 import { MessagesProvider } from '@/lib/messages';
@@ -23,11 +24,12 @@ SplashScreen.preventAutoHideAsync();
 // Ora festivalului pornește o dată pentru toată sesiunea, indiferent de tabul deschis.
 startClock();
 
-// Pe web: apăsările se arcuiesc ca în iOS (transform-ul din stilul „pressed” trece cu un arc, nu dintr-odată).
+// Pe web: apăsarea coboară repede (120 ms, fără arc), eliberarea revine cu arcul real din motion.tsx (linear(), ca în iOS).
 if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getElementById('zc-motion')) {
   const st = document.createElement('style');
   st.id = 'zc-motion';
-  st.textContent = '[role="button"],[role="tab"],[role="link"]{transition:transform .42s cubic-bezier(.2,.9,.25,1.15),opacity .2s ease,background-color .25s ease}'
+  st.textContent = `[role="button"],[role="tab"],[role="link"]{transition:transform ${CSS_SPRING_MS}ms ${CSS_SPRING},opacity .2s ease,background-color .25s ease,box-shadow .3s ease}`
+    + '[role="button"]:active,[role="tab"]:active,[role="link"]:active{transition-duration:120ms,.2s,.25s,.3s;transition-timing-function:cubic-bezier(.3,0,.4,1),ease,ease,ease}'
     + 'html{-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}'
     + '@media (prefers-reduced-motion:reduce){[role="button"],[role="tab"],[role="link"]{transition:none}}';
   document.head.appendChild(st);

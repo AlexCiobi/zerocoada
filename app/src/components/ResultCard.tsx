@@ -6,6 +6,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { Glass } from '@/components/v4/Glass';
 import { Mark } from '@/components/v4/Mark';
 import { queueLevel, splitMinutes } from '@/lib/minutes';
+import { animate } from '@/lib/motion';
 import { v4, v4fonts, v4queue } from '@/theme';
 
 type Props = {
@@ -30,7 +31,7 @@ export function ResultCard({ option: o, first, index = 0, onGo, onOrder, busy, d
   // Cardurile apar unul după altul, la 80 ms (INTERFATA.md, Mișcare).
   const rise = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.spring(rise, { toValue: 1, delay: index * 80, useNativeDriver: true, speed: 12, bounciness: 4 }).start();
+    animate(rise, 1, 'pop', index * 60).start();
   }, [rise, index]);
 
   return (

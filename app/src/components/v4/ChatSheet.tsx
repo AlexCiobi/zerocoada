@@ -5,7 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ChatScreenProps, Optiune } from '../../../../shared/types';
 import ChatScreen from '@/chat/ChatScreen';
+import { LIT, LitFill } from '@/components/v4/Lit';
 import { useChatSheet, type ChatSeedMessage } from '@/lib/chatSheet';
+import { rememberPress, useZoom } from '@/lib/motion';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
@@ -22,7 +24,8 @@ const Chat = ChatScreen as unknown as ChatScreenWithSeed;
 export function ChatTabButton() {
   const { open } = useChatSheet();
   return (
-    <Pressable onPress={() => open()} accessibilityRole="button" accessibilityLabel="Întreabă asistentul" style={({ pressed }) => [styles.fab, pressed && { transform: [{ scale: 0.92 }] }]}>
+    <Pressable onPress={() => open()} onPressIn={rememberPress} accessibilityRole="button" accessibilityLabel="Întreabă asistentul" style={({ pressed }) => [styles.fab, pressed && { transform: [{ scale: 0.92 }] }]}>
+      <LitFill />
       <Ionicons name="chatbubble-ellipses" size={24} color={v4.onAccent} />
     </Pressable>
   );
@@ -35,11 +38,8 @@ export function ChatSheet() {
   const position = usePosition();
   const { startRoute } = useRoute();
   const { top } = useSafeAreaInsets();
-  const y = useRef(new Animated.Value(0)).current; // 0 = închis, 1 = deschis
-
-  useEffect(() => {
-    Animated.spring(y, { toValue: visible ? 1 : 0, useNativeDriver: true, speed: 14, bounciness: 2 }).start();
-  }, [visible, y]);
+  // se deschide din butonul apăsat (zoom ca în iOS) și se strânge înapoi în el
+  const z = useZoom(visible);
 
   useEffect(() => {
     if (!visible || Platform.OS !== 'web') return;
@@ -56,12 +56,11 @@ export function ChatSheet() {
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={visible ? 'auto' : 'none'} accessibilityElementsHidden={!visible} importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'} aria-hidden={!visible}>
-      <Animated.View style={[styles.shade, { opacity: y }]}>
+      <Animated.View style={[styles.shade, { opacity: z.fade }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="Închide chatul" />
       </Animated.View>
-      <Animated.View
-        style={[styles.sheet, { top: top + 58, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [1200, 0] }) }] }]}
-        accessibilityViewIsModal={visible}>
+      <View ref={z.box} style={[styles.sheetBox, { top: top + 58 }]} pointerEvents="box-none">
+      <Animated.View style={[styles.sheet, z.zoom]} accessibilityViewIsModal={visible}>
         <View style={styles.head}>
           <View style={styles.grab} />
           <Text style={styles.title} accessibilityRole="header">
@@ -82,6 +81,7 @@ export function ChatSheet() {
           )}
         </View>
       </Animated.View>
+      </View>
     </View>
   );
 }
@@ -94,21 +94,12 @@ const styles = StyleSheet.create({
     backgroundColor: v4.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    ...LIT,
   },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 40, backgroundColor: 'rgba(2,3,2,0.55)' },
+  sheetBox: { position: 'absolute', left: 0, right: 0, maxWidth: 640, marginHorizontal: 'auto', bottom: 0, zIndex: 41 },
   sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    maxWidth: 640,
-    marginHorizontal: 'auto',
-    bottom: 0,
-    zIndex: 41,
+    flex: 1,
     borderTopLeftRadius: 34,
     borderTopRightRadius: 34,
     overflow: 'hidden',

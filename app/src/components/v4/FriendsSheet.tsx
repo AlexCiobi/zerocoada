@@ -1,12 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Friend, FriendActivity } from '../../../../shared/types';
 import { formatTime } from '@/lib/clock';
 import { useFriends } from '@/lib/friends';
 import { supabase } from '@/lib/supabase';
+import { LIT, LitFill } from '@/components/v4/Lit';
+import { ZoomModal } from '@/lib/motion';
 import { v4, v4fonts } from '@/theme';
 
 const DOING: Record<FriendActivity, string> = {
@@ -53,8 +55,7 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Închide lista de prieteni" />
+    <ZoomModal visible={visible} onClose={onClose} kind="sheet" closeLabel="Închide lista de prieteni" style={styles.sheetBox}>
       <View style={[styles.sheet, { paddingBottom: Math.max(bottom, 16) + 12 }]}>
         <View style={styles.grabber} />
         <View style={styles.head}>
@@ -122,6 +123,7 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
 
           {!meetup && here.length ? (
             <Pressable onPress={pick} accessibilityRole="button" style={styles.btn}>
+              <LitFill />
               <Ionicons name="map" size={17} color={v4.onAccent} />
               <Text style={styles.btnText}>Alege locul întâlnirii</Text>
             </Pressable>
@@ -136,13 +138,13 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
           </View>
         </ScrollView>
       </View>
-    </Modal>
+    </ZoomModal>
   );
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: 'rgba(2,3,2,0.55)' },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '86%', width: '100%', maxWidth: 430, alignSelf: 'center', backgroundColor: '#1A1C1A', borderTopLeftRadius: 32, borderTopRightRadius: 32, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 16, paddingTop: 10 },
+  sheetBox: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '86%', width: '100%', maxWidth: 430, alignSelf: 'center' },
+  sheet: { backgroundColor: '#1A1C1A', borderTopLeftRadius: 32, borderTopRightRadius: 32, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 16, paddingTop: 10 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)', marginBottom: 8 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   title: { fontFamily: v4fonts.display, fontSize: 32, lineHeight: 35, letterSpacing: -0.8, color: v4.text },
@@ -161,7 +163,7 @@ const styles = StyleSheet.create({
   where: { fontFamily: v4fonts.body, fontSize: 13, color: v4.text2, marginTop: 2 },
   empty: { alignItems: 'center', gap: 8, padding: 20 },
   muted: { fontFamily: v4fonts.body, fontSize: 14, color: v4.text2 },
-  btn: { height: 50, borderRadius: 999, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: v4.accent },
+  btn: { height: 50, borderRadius: 999, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: v4.accent, ...LIT },
   btnText: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.onAccent },
   err: { fontFamily: v4fonts.medium, fontSize: 14, color: v4.bad },
   toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 14, minHeight: 56, paddingVertical: 8 },

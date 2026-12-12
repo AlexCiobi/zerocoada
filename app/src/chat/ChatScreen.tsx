@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import type { Card, ChatMessage, ChatResponse, ChatScreenProps, Optiune } from '../../../shared/types'
+import { LIT, LitFill } from '@/components/v4/Lit'
 import { colors as C, fonts } from '@/theme'
 
 // Culorile și literele vin din theme.ts: când tema aplicației se schimbă, chatul o urmează.
@@ -110,7 +111,8 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
           onSubmitEditing={() => send(text)}
           returnKeyType="send"
         />
-        <Pressable accessibilityRole="button" accessibilityLabel="Trimite" style={[s.send, (busy || !text.trim()) && { opacity: 0.4 }]} onPress={() => send(text)} disabled={busy || !text.trim()}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Trimite" style={[s.send, (busy || !text.trim()) ? { opacity: 0.4 } : LIT]} onPress={() => send(text)} disabled={busy || !text.trim()}>
+          {busy || !text.trim() ? null : <LitFill />}
           <Text style={s.sendText}>Trimite</Text>
         </Pressable>
       </View>
@@ -152,6 +154,7 @@ function CardView({ card, first, onShowOnMap }: { card: Card; first: boolean; on
           </View>
         </View>
         <Pressable style={s.btn} onPress={() => onShowOnMap(o)}>
+          <LitFill />
           <Text style={s.btnText}>Du-mă acolo</Text>
         </Pressable>
       </View>
@@ -209,7 +212,7 @@ const s = StyleSheet.create({
   total: { fontFamily: F.display, fontSize: 32, color: C.accent, letterSpacing: -0.8 },
   parts: { flexDirection: 'row', gap: 12 },
   chip: { height: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.surface, justifyContent: 'center' },
-  btn: { marginTop: 8, height: 40, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+  btn: { marginTop: 8, height: 40, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', ...LIT },
   btnText: { fontFamily: F.bold, fontSize: 14, color: C.accentText },
   inputRow: { flexDirection: 'row', gap: 8, padding: 16, borderTopWidth: 1, borderColor: C.line, backgroundColor: 'transparent' },
   input: { flex: 1, height: 52, borderRadius: 14, outlineStyle: 'none' as never, backgroundColor: C.surface2, paddingHorizontal: 16, color: C.text, fontFamily: F.body, fontSize: 15 },

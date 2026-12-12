@@ -20,6 +20,7 @@ import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
 import { queueLevel } from '@/lib/minutes';
+import { LIT, LitFill } from '@/components/v4/Lit';
 import { v4, v4fonts, v4queue } from '@/theme';
 
 const PHOTO = require('../../../assets/images/crowd-stage.jpg');
@@ -169,6 +170,7 @@ export default function AcumTab() {
             accessibilityLabel="Întreabă ce vrei"
           />
           <Pressable onPress={() => ask(q)} accessibilityRole="button" accessibilityLabel="Trimite întrebarea" style={styles.askGo} disabled={!position}>
+            <LitFill />
             <Ionicons name="arrow-forward" size={21} color={v4.onAccent} />
           </Pressable>
         </Glass>
@@ -220,7 +222,6 @@ export default function AcumTab() {
         {data?.tip ? (
           <Glass style={styles.tip}>
             <View style={styles.tag}>
-              <Ionicons name="sparkles" size={15} color={v4.text2} />
               <Text style={styles.tagText}>Sfat pentru acum</Text>
             </View>
             <Text style={styles.tipTitle}>{data.tip.title}</Text>
@@ -390,7 +391,7 @@ const styles = StyleSheet.create({
   setmetaText: { fontFamily: v4fonts.medium, fontSize: 12, color: v4.text2, flexShrink: 1, fontVariant: ['tabular-nums'] },
   ask: { marginTop: 22, height: 58, borderRadius: 999, paddingLeft: 20, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },
   askInput: { flex: 1, minWidth: 0, height: '100%', fontFamily: v4fonts.body, fontSize: 16, color: v4.text, outlineStyle: 'none' } as never,
-  askGo: { width: 46, height: 46, borderRadius: 23, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center' },
+  askGo: { width: 46, height: 46, borderRadius: 23, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center', ...LIT },
   // rândul curge până la marginea ecranului, nu se taie în marginea conținutului
   hintsBleed: { marginHorizontal: -16 },
   hints: { gap: 6, paddingTop: 10, paddingHorizontal: 16 },

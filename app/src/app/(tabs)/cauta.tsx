@@ -16,6 +16,7 @@ import { useHeaderBottom, useTabBarSpace } from '@/lib/layout';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
+import { animate } from '@/lib/motion';
 import { v4, v4fonts } from '@/theme';
 
 const PHOTO = require('../../../assets/images/crowd-hands.jpg');
@@ -115,7 +116,7 @@ export default function SearchTab() {
   const hero = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     hero.setValue(0);
-    Animated.timing(hero, { toValue: 1, duration: 700, useNativeDriver: true }).start();
+    animate(hero, 1, 'open').start();
   }, [hero, item]);
   const heroStyle = { opacity: hero, transform: [{ translateY: hero.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] };
 
@@ -227,7 +228,7 @@ export default function SearchTab() {
 function Tile({ item, cols, onPress }: { item: Item; cols: number; onPress: () => void }) {
   const [pressed, setPressed] = useState(false);
   const scale = useRef(new Animated.Value(1)).current;
-  const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
+  const to = (v: number) => animate(scale, v, v < 1 ? 'press' : 'release').start();
   const basis = cols === 4 ? '22.5%' : '31%';
   return (
     <Animated.View style={{ width: basis, flexGrow: 1, aspectRatio: 1, transform: [{ scale }] }}>

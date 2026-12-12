@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Backdrop } from '@/components/v4/Backdrop';
 import { Mark } from '@/components/v4/Mark';
 import { useUser } from '@/lib/user';
+import { LIT, LitFill } from '@/components/v4/Lit';
 import { colors, fonts, radius, space } from '@/theme';
 
 const PHOTO = require('../../assets/images/crowd-confetti.jpg');
@@ -63,6 +64,7 @@ export default function Intrare() {
             disabled={!ok}
             accessibilityRole="button"
             style={({ pressed }) => [styles.button, !ok && styles.buttonOff, pressed && ok && styles.buttonPressed]}>
+            {ok ? <LitFill /> : null}
             <Text style={[styles.buttonText, !ok && styles.buttonTextOff]}>{busy ? 'Intrăm…' : 'Intră în festival'}</Text>
           </Pressable>
         </View>
@@ -98,13 +100,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.45,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
+    ...LIT,
   },
   // fără nume: sticlă stinsă, nu verde pe jumătate; se aprinde când poți intra
-  buttonOff: { backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: colors.line, shadowOpacity: 0 },
+  buttonOff: { backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: colors.line, boxShadow: 'none' },
   buttonPressed: { transform: [{ scale: 0.96 }] },
   buttonText: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.accentText },
   buttonTextOff: { color: colors.muted },

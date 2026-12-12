@@ -11,6 +11,7 @@ import { useClock } from '@/lib/clock';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
+import { animate } from '@/lib/motion';
 import { v4, v4fonts } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -34,7 +35,7 @@ export function MapQuickPanel({ visible, bottom, onHeight }: { visible: boolean;
   const y = useRef(new Animated.Value(visible ? 0 : 1)).current;
 
   useEffect(() => {
-    Animated.spring(y, { toValue: visible ? 0 : 1, useNativeDriver: true, speed: 14, bounciness: 2 }).start();
+    animate(y, visible ? 0 : 1, visible ? 'open' : 'close').start();
   }, [visible, y]);
 
   const posRef = useRef(position);

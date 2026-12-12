@@ -1,16 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
-import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { BookResult, TaxiResponse, Transport, TransportBooking, TransportStop } from '../../../../shared/types';
 import { Backdrop } from '@/components/v4/Backdrop';
 import { Glass } from '@/components/v4/Glass';
+import { LIT, LitFill } from '@/components/v4/Lit';
 import { TopBar } from '@/components/v4/TopBar';
 import { fastest, taxi } from '@/lib/api';
 import { formatTime, useClock } from '@/lib/clock';
 import { useTabBarSpace } from '@/lib/layout';
+import { ZoomModal } from '@/lib/motion';
 import { sendToMap } from '@/lib/map';
 import { usePosition } from '@/lib/position';
 import { supabase } from '@/lib/supabase';
@@ -78,6 +80,10 @@ export default function TransportTab() {
   const [changesLeft, setChangesLeft] = useState<number | null>(null); // din răspunsul book_transport
   const [pageMsg, setPageMsg] = useState<string | null>(null); // după anulare foaia se închide: mesajul stă pe pagină
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  // cât foaia coboară, păstrăm conținutul ultimei foi (altfel s-ar goli înainte să dispară)
+  const lastSheet = useRef<Sheet>(null);
+  if (sheet) lastSheet.current = sheet;
+  const shownSheet = sheet ?? lastSheet.current;
   const heroTop = Math.max(top, 14) + 8 + 48 + 28;
 
   // Plecările, live: simulatorul schimbă expected_load, rezervările schimbă booked.
@@ -289,17 +295,16 @@ export default function TransportTab() {
         {mode !== 'taxi' ? <Text style={styles.note}>Trenuri: mersul oficial 2026–2027 (data.gov.ro). Autobuze: autogari.ro. Navetele festivalului sunt demo. Locurile libere sunt estimate. Soldul e demo, nu bani reali.</Text> : null}
       </ScrollView>
 
-      <Modal visible={!!sheet} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
-        <Pressable style={styles.scrim} onPress={() => setSheet(null)} accessibilityLabel="Închide" />
+      <ZoomModal visible={!!sheet} onClose={() => setSheet(null)} kind="sheet" style={styles.sheetBox}>
         <View style={[styles.sheet, { paddingBottom: Math.max(bottom, 16) + 12 }]}>
           <View style={styles.grabber} />
-          {sheet?.kind === 'confirm' ? (
-            <Confirm t={sheet.t} wallet={wallet} busy={busy} msg={sheetMsg} onConfirm={() => confirmBook(sheet.t)} onClose={() => setSheet(null)} />
-          ) : sheet?.kind === 'ticket' && booking ? (
+          {shownSheet?.kind === 'confirm' ? (
+            <Confirm t={shownSheet.t} wallet={wallet} busy={busy} msg={sheetMsg} onConfirm={() => confirmBook(shownSheet.t)} onClose={() => setSheet(null)} />
+          ) : shownSheet?.kind === 'ticket' && booking ? (
             <Ticket b={booking} t={reserved} now={now} busy={busy} msg={sheetMsg} changesLeft={changesLeft} onCancel={cancel} onBoard={board} onClose={() => setSheet(null)} />
           ) : null}
         </View>
-      </Modal>
+      </ZoomModal>
     </View>
   );
 }
@@ -350,7 +355,8 @@ const DepartureCard = memo(function DepartureCard({ t, stop, also, walk, first, 
 
       <View style={styles.actions}>
         <Pressable onPress={() => (mine ? onTicket() : onBook(t))} disabled={!enabled} accessibilityRole="button" accessibilityState={{ disabled: !enabled }}
-          style={({ pressed }) => [styles.btn, mine && styles.btnMine, !enabled && styles.btnOff, pressed && { transform: [{ scale: 0.96 }] }]}>
+          style={({ pressed }) => [styles.btn, enabled && !mine && styles.lit, mine && styles.btnMine, !enabled && styles.btnOff, pressed && { transform: [{ scale: 0.96 }] }]}>
+          {enabled && !mine ? <LitFill /> : null}
           <Text style={[styles.btnText, !enabled && { color: v4.text2 }]} numberOfLines={1}>{label}</Text>
         </Pressable>
         <Pressable onPress={() => onMap(t)} accessibilityRole="button" accessibilityLabel={`Arată pe hartă ${t.from_stop ?? ''}`}>
@@ -396,7 +402,8 @@ function TaxiPanel({ q }: { q: string }) {
           </View>
           <View style={styles.actions}>
             <Pressable onPress={() => Linking.openURL(TAXI_APP[x.partner])} accessibilityRole="link" accessibilityLabel={`Comandă ${x.partner} spre ${label}`}
-              style={({ pressed }) => [styles.btn, pressed && { transform: [{ scale: 0.96 }] }]}>
+              style={({ pressed }) => [styles.btn, styles.lit, pressed && { transform: [{ scale: 0.96 }] }]}>
+              <LitFill />
               <Text style={styles.btnText}>Comandă în {x.partner}</Text>
             </Pressable>
           </View>
@@ -425,6 +432,7 @@ function Confirm({ t, wallet, busy, msg, onConfirm, onClose }: { t: Transport; w
       <Text style={styles.sheetSmall}>Dacă nu urci, garanția se pierde. Poți anula cu cel puțin {CUTOFF_MIN} de minute înainte. Sold: {wallet.balance} lei (demo).</Text>
       {msg ? <Text style={styles.sheetErr}>{msg}</Text> : null}
       <Pressable onPress={onConfirm} disabled={busy} accessibilityRole="button" style={({ pressed }) => [styles.sheetBtn, busy && styles.btnOff, pressed && { transform: [{ scale: 0.96 }] }]}>
+        {busy ? null : <LitFill />}
         {busy ? <ActivityIndicator color={v4.onAccent} /> : <Text style={styles.btnText}>Rezervă cu {DEPOSIT} lei garanție</Text>}
       </Pressable>
       <Pressable onPress={onClose} accessibilityRole="button" style={styles.sheetLink}><Text style={styles.sheetLinkText}>Renunță</Text></Pressable>
@@ -442,6 +450,7 @@ function Ticket({ b, t, now, busy, msg, changesLeft, onCancel, onBoard, onClose 
   return (
     <View>
       <View style={styles.ticket} accessible accessibilityLabel={`Loc rezervat, cod ${b.code.split('').join(' ')}`}>
+        <LitFill radius={30} />
         <View style={styles.row}>
           <Text style={styles.tKicker}>LOC REZERVAT</Text>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Închide biletul" hitSlop={10}>
@@ -522,15 +531,16 @@ const styles = StyleSheet.create({
   btn2: { height: 50, borderRadius: 999, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8 },
   btn2Text: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text },
   btnMine: { backgroundColor: v4.soft },
-  btnOff: { backgroundColor: 'rgba(246,247,244,0.10)' },
+  btnOff: { backgroundColor: 'rgba(246,247,244,0.10)', boxShadow: 'none' },
+  lit: LIT,
   btnDanger: { backgroundColor: v4.bad },
   wallet: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 14, paddingHorizontal: 12, height: 30, borderRadius: 999, backgroundColor: v4.softBg, borderWidth: 1, borderColor: v4.softEdge },
   walletText: { fontFamily: v4fonts.bold, fontSize: 13, color: v4.soft },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 6 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   factText: { fontFamily: v4fonts.medium, fontSize: 14, color: v4.text2 },
-  scrim: { flex: 1, backgroundColor: 'rgba(2,3,2,0.6)' },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', maxWidth: 430, alignSelf: 'center', marginHorizontal: 'auto', backgroundColor: '#1A1C1A', borderTopLeftRadius: 34, borderTopRightRadius: 34, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 18, paddingTop: 10 },
+  sheetBox: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', maxWidth: 430, alignSelf: 'center', marginHorizontal: 'auto' },
+  sheet: { backgroundColor: '#1A1C1A', borderTopLeftRadius: 34, borderTopRightRadius: 34, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 18, paddingTop: 10 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(246,247,244,0.25)', marginBottom: 14 },
   sheetKicker: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.6, color: v4.text2 },
   sheetTitle: { fontFamily: v4fonts.display, fontSize: 30, lineHeight: 34, letterSpacing: -0.8, color: v4.text, marginTop: 6 },
@@ -541,7 +551,7 @@ const styles = StyleSheet.create({
   changesText: { fontFamily: v4fonts.bold, fontSize: 13, color: v4.soft },
   lost: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 18, backgroundColor: 'rgba(255,122,110,0.12)', borderWidth: 1, borderColor: 'rgba(255,122,110,0.45)' },
   lostText: { flex: 1, fontFamily: v4fonts.bold, fontSize: 14, color: v4.text },
-  sheetBtn: { height: 54, borderRadius: 999, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center', marginTop: 18 },
+  sheetBtn: { height: 54, borderRadius: 999, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center', marginTop: 18, ...LIT },
   sheetLink: { alignSelf: 'center', paddingVertical: 14 },
   sheetLinkText: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.text2 },
   deposit: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16, padding: 14, borderRadius: 18, backgroundColor: v4.softBg, borderWidth: 1, borderColor: v4.softEdge },

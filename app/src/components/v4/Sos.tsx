@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Glass } from '@/components/v4/Glass';
 import { fastest } from '@/lib/api';
+import { rememberPress, ZoomModal } from '@/lib/motion';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { sendSos, type SosKind } from '@/lib/sos';
@@ -30,6 +31,7 @@ export function SosButton() {
     <>
       <Pressable
         onPress={() => setOpen(true)}
+        onPressIn={rememberPress}
         accessibilityRole="button"
         accessibilityLabel="SOS, cere ajutor de urgență"
         style={[styles.fab, { top: active ? 88 : 64 }]}>
@@ -47,13 +49,10 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
   const { bottom } = useSafeAreaInsets();
   const [step, setStep] = useState<Step>({ s: 'choose' });
   const sending = useRef(false);
-  const rise = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (!visible) return;
     if (step.s !== 'sending') setStep({ s: 'choose' });
-    rise.setValue(0);
-    Animated.spring(rise, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 4 }).start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
@@ -91,11 +90,8 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
   const chosen = 'kind' in step ? KINDS.find((k) => k.kind === step.kind)! : null;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Închide" accessibilityRole="button" />
-      <Animated.View
-        style={[styles.sheetWrap, { paddingBottom: bottom + 16, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [300, 0] }) }] }]}
-        accessibilityViewIsModal>
+    // se deschide din butonul SOS și se strânge înapoi în el
+    <ZoomModal visible={visible} onClose={close} style={[styles.sheetWrap, { paddingBottom: bottom + 16 }]}>
         <Glass style={styles.sheet}>
           <View style={styles.head}>
             <Text style={styles.kicker}>SOS</Text>
@@ -191,8 +187,7 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
             </Pressable>
           ) : null}
         </Glass>
-      </Animated.View>
-    </Modal>
+    </ZoomModal>
   );
 }
 
@@ -216,7 +211,6 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   fabText: { fontFamily: v4fonts.display, fontSize: 15, letterSpacing: -0.2, color: v4.bad},
-  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(2,3,2,0.6)' },
   sheetWrap: { position: 'absolute', left: 8, right: 8, bottom: 0 },
   sheet: { borderRadius: 32, padding: 20 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
