@@ -179,7 +179,7 @@ export default function AcumTab() {
             <Ionicons name="arrow-forward" size={21} color={v4.onAccent} />
           </Pressable>
         </Glass>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hints}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hintsBleed} contentContainerStyle={styles.hints}>
           {HINTS.map((h) => (
             <Pressable key={h.text} onPress={() => ask(h.text)} accessibilityRole="button">
               <Glass style={styles.chip}>
@@ -444,7 +444,9 @@ const styles = StyleSheet.create({
   ask: { marginTop: 22, height: 58, borderRadius: 999, paddingLeft: 20, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },
   askInput: { flex: 1, minWidth: 0, height: '100%', fontFamily: v4fonts.body, fontSize: 16, color: v4.text, outlineStyle: 'none' } as never,
   askGo: { width: 46, height: 46, borderRadius: 23, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center' },
-  hints: { gap: 6, paddingTop: 10 },
+  // rândul curge până la marginea ecranului, nu se taie în marginea conținutului
+  hintsBleed: { marginHorizontal: -16 },
+  hints: { gap: 6, paddingTop: 10, paddingHorizontal: 16 },
   chip: { height: 38, borderRadius: 999, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 7 },
   chipText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.text },
   answer: { marginTop: 14 },
