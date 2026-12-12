@@ -47,19 +47,19 @@ export const colors = {
 - **Sticla**: `expo-blur` (`npx expo install expo-blur`) → `<BlurView intensity={50} tint="dark">` cu `backgroundColor: colors.glass`, `borderWidth: 1`, `borderColor: colors.glassEdge`. Pe Android e destul de bun și fără blur, pentru că fundalul semi-transparent rămâne.
 - **Buton principal**: pastilă `accent`, text `onAccent`, umbră neagră discretă (fără strălucire colorată). **Secundar**: sticlă cu margine.
 - **Pastila cu numărătoare**: `softBg` + margine `softEdge`, text `soft`. Stânga: iconiță + text cu majuscule („LUMEN DRIVE URCĂ ÎN”, „ULTIMA PLECARE ÎN”). Dreapta: cifre Bricolage 800, 22 cu H/M/S mici. Se actualizează în fiecare secundă, din ora festivalului (`sim_state.sim_time`).
-- **Card de rezultat**: sticlă, colțuri 28. Primul card are marginea lila, simbolul + „CEL MAI RAPID” și butonul lila. Sus: numele (Bricolage) și prețul. Pe mijloc: minutele uriașe în stânga, în dreapta 3 coloane DRUM / COADĂ / PREP. Sub ele, bara de timp (lățimile = minutele: drum alb, coadă în culoarea cozii, prep gri). Jos: „Du-mă acolo” + buton cu pungă (doar la baruri și mâncare). Când camera vede coada: pastilă lila mică cu un punct care clipește, „CAMERĂ LIVE · 95–130 OAMENI LA COADĂ”.
-- **Biletul** (comandă / transport): lila plin, colțuri 30, două semicercuri decupate pe margini și o linie punctată, cod uriaș în Bricolage.
+- **Card de rezultat**: sticlă, colțuri 28. Primul card are marginea verde, simbolul + „CEL MAI RAPID” și butonul verde. Sus: numele (Bricolage) și prețul. Pe mijloc: minutele uriașe în stânga, în dreapta 3 coloane DRUM / COADĂ / PREP. Sub ele, bara de timp (lățimile = minutele: drum alb, coadă în culoarea cozii, prep gri). Jos: „Du-mă acolo” + buton cu pungă (doar la baruri și mâncare). Când camera vede coada: pastilă verde mică cu un punct care clipește, „CAMERĂ LIVE · 95–130 OAMENI LA COADĂ”.
+- **Biletul** (comandă / transport): verde plin, colțuri 30, două semicercuri decupate pe margini și o linie punctată, cod uriaș în Bricolage.
 
 ## Ecranele
 
 | Tab | Conținut |
 |---|---|
 | **Intrare** | poză cu confetti, „10–11 IULIE / COSTINEȘTI”, „Iei ce vrei. / **Fără coadă.**”, câmp de sticlă, „Intră în festival”. |
-| **Hartă** | WebView cu harta pe tot ecranul, bara de sus (căutare + ceas). Jos, o foaie de sticlă „Cel mai rapid / **lângă tine**” cu 3 pătrate (Bere, Toaletă, Apă gratuită: minute în Bricolage + numele locului) și pastila lila cu concertul. La „Du-mă acolo” foaia coboară și sus apare banda de sticlă cu locul și minutele în lila, plus X (`clearRoute`). |
-| **Caută** | „Ce vrei / **mai repede?**”, câmp de sticlă, apoi DE BĂUT (4 pe rând), DE MÂNCARE (6), LOCURI (3): pătrate de sticlă cu iconițe lila. Rezultate: „‹ Altceva”, numele produsului mare și 3 carduri. |
-| **Întreabă** | „Zi ce vrei. / **Îți zic unde.**”, 3 sugestii ca pastile de sticlă. Bulele omului sunt lila, ale AI-ului de sticlă. Jos: chips de sticlă și câmpul de sticlă cu buton rotund lila. |
+| **Hartă** | WebView cu harta pe tot ecranul, bara de sus (căutare + ceas). Jos, o foaie de sticlă „Cel mai rapid / **lângă tine**” cu 3 pătrate (Bere, Toaletă, Apă gratuită: minute în Bricolage + numele locului) și pastila verde cu concertul. La „Du-mă acolo” foaia coboară și sus apare banda de sticlă cu locul și minutele în verde, plus X (`clearRoute`). |
+| **Caută** | „Ce vrei / **mai repede?**”, câmp de sticlă, apoi DE BĂUT (4 pe rând), DE MÂNCARE (6), LOCURI (3): pătrate de sticlă cu iconițe verde. Rezultate: „‹ Altceva”, numele produsului mare și 3 carduri. |
+| **Întreabă** | „Zi ce vrei. / **Îți zic unde.**”, 3 sugestii ca pastile de sticlă. Bulele omului sunt verde, ale AI-ului de sticlă. Jos: chips de sticlă și câmpul de sticlă cu buton rotund verde. |
 | **Comenzi** | Gol: „Comanzi aici. / **Ridici direct.**”. Meniul unui loc: listă de sticlă cu − 1 +, iar jos bara de sticlă cu totalul în Bricolage + „Plătește”. După plată: „Se face. / **Tu nu stai.**” și biletul cu codul și pașii TRIMISĂ / SE PREPARĂ / GATA. |
-| **Acasă** | „Pleci acasă / **la timp.**”, segmentele de destinație (activ = lila), pastila lila „ULTIMA PLECARE ÎN”, biletul rezervat, apoi lista de plecări: ora în Bricolage, bara de ocupare, „Rezervă”. Cea mai goală plecare primește „RECOMANDAT”. |
+| **Acasă** | „Pleci acasă / **la timp.**”, segmentele de destinație (activ = verde), pastila verde „ULTIMA PLECARE ÎN”, biletul rezervat, apoi lista de plecări: ora în Bricolage, bara de ocupare, „Rezervă”. Cea mai goală plecare primește „RECOMANDAT”. |
 
 ## Mișcare
 
@@ -70,4 +70,4 @@ export const colors = {
 
 ## Pentru Andrei (harta)
 
-Pe Vercel harta zice „Lipsește map/.env: VITE_SUPABASE_URL și VITE_SUPABASE_ANON_KEY”, deci cozile de pe hartă sunt inventate. Pune variabilele în proiectul Vercel `zerocoada-map` și refă deploy-ul. Aplicația are acum accentul lila `#C9BBFF`, iar culorile pentru cozi sunt `#7EE8B5` / `#F5D27A` / `#F59AB0`. Ca harta să se potrivească, schimbă lime-ul de pe etichetele scenelor și culorile cozilor cu acestea.
+Pe Vercel harta zice „Lipsește map/.env: VITE_SUPABASE_URL și VITE_SUPABASE_ANON_KEY”, deci cozile de pe hartă sunt inventate. Pune variabilele în proiectul Vercel `zerocoada-map` și refă deploy-ul. Aplicația are acum accentul verde `#C9BBFF`, iar culorile pentru cozi sunt `#7EE8B5` / `#F5D27A` / `#F59AB0`. Ca harta să se potrivească, schimbă lime-ul de pe etichetele scenelor și culorile cozilor cu acestea.
