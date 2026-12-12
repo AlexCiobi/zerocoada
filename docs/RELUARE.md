@@ -16,6 +16,13 @@
 1. Portează docs/design/chat-glass.html în ChatScreen.tsx (Radu: `npx expo install expo-blur expo-linear-gradient`).
 2. Actualizează docs/DESIGN.md cu paleta nouă: fundal #05060B, lime #C8FF3D, violet #8E6BFF, coral #FF5C8A, SF Pro, sticlă cu blur. Fără branding Beach Please / NIBIRU.
 
+## Chat AI (12 dec, ~14:30)
+- Tunelul spre Qwen îl păzește `scripts/tunel.sh` (rulează pe Mac: `nohup scripts/tunel.sh > /tmp/tunel.log 2>&1 &`). Dacă pică, îl repornește și scrie adresa nouă în Supabase Storage `config/llm_url.txt`; API-ul o citește singur în 15 s, fără redeploy. Oprire: `pkill -f scripts/tunel.sh; pkill -f "cloudflared tunnel"`.
+- Când modelul nu răspunde, 20 s răspundem direct din rezervă (`lib/fallback.ts`: rapoarte cu loc, planuri, multe sinonime).
+- Aplicația trimite înapoi fișele arătate (`ChatMessage.cards`, opțional): „acolo”, „al doilea” merg.
+- `raporteaza` arată singură alternativele; planul = o singură fișă, fraza scrisă din cod (~6 s în loc de 18 s); programul serii e direct în prompt.
+- Deploy API: commitul din vârf trebuie să fie al lui Alexandru, altfel Vercel îl pune BLOCKED (cont gratuit).
+
 ## Deschis
 - Luca: simulatorul să nu suprascrie cozile cu source='camera' actualizate în ultimele 30 s.
 - Andrei: servers/service_sec realiste; când Dijkstra e gata, în api/lib/engine.ts: `export { fastest, route, walkMin } from '../../engine'`.
