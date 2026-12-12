@@ -90,3 +90,11 @@ Verificat live (390×844): taxi spre Constanța și Vama Veche, săgeata pe Caut
 | `app/src/components/v4/TopBar.tsx` | Am scos punctul verde de lângă oră și de pe celelalte ecrane. |
 
 Republicat pe https://zerocoada-festival.vercel.app.
+
+## `4835421`, 12.12 la ~20:50: simulatorul rulează pe GitHub
+
+| Fișier | Ce s-a modificat |
+|---|---|
+| `.github/workflows/simulator.yml` | Simulatorul pornește din GitHub → Actions → „Simulator” → Run workflow și merge până la 6 ore, fără niciun laptop pornit. O pornire nouă o oprește pe cea veche. Se oprește cu Cancel run. Cheile Supabase sunt puse ca secrete în repo, nu în cod. |
+
+Important: nu porniți `npm run dev` în `sim/` cât timp merge pe GitHub (două simulatoare pe aceeași bază = cozi haotice).
