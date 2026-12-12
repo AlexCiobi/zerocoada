@@ -8,9 +8,10 @@ export const THEME = {
   path: '#1E1D32',          // aleile
   water: '#0A0A22',
   // clădiri și decor: gri mat neutru
-  building: '#4A4956', building2: '#3C3B47', buildingLight: '#8D8C99', canopy: '#5A5966', steel: '#2E2D38', closed: '#26252F',
-  paint: ['#55545F', '#4B4A55', '#605F6A', '#45444E'],
-  tree: '#34443E',          // verde-gri închis, desaturat
+  // pereți mai închiși, acoperișuri deschise: volumele se citesc din contrast, nu din culoare; o nuanță rece de lila ca la fundal
+  building: '#5E5B72', building2: '#43405A', buildingLight: '#B9B6C8', canopy: '#9592A8', steel: '#34314A', closed: '#2A2838',
+  paint: ['#6E6A86', '#5F5C78', '#7B7892', '#56536C'],
+  tree: '#4F7A63',          // verde de brad, ușor stins
   // text și sticlă
   text: '#F4F2FF', text2: 'rgba(232,228,255,0.66)', text3: 'rgba(232,228,255,0.42)', muted: '#6E6B85',
   halo: 'rgba(8,7,26,0.9)',

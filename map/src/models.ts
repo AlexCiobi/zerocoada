@@ -67,9 +67,9 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
   const scene = new THREE.Scene(), camera = new THREE.Camera(), world = new THREE.Group()
   scene.add(world)
   // o singură lumină moale de sus (cer + lună aproape verticală)
-  scene.add(new THREE.HemisphereLight('#E6E4F0', THEME.bg, 0.9))
+  scene.add(new THREE.HemisphereLight('#E6E4F0', THEME.bg, 0.55))
   // luna doar luminează; fără umbre reale (costă pe telefon), clădirile au doar pata de contact de dedesubt
-  const moon = new THREE.DirectionalLight('#FFFFFF', 1.3)
+  const moon = new THREE.DirectionalLight('#FFFFFF', 2.2)
   scene.add(moon, moon.target)
   let framed = false
   // luna bate din același unghi peste tot festivalul: o îndreptăm spre centrul lui
@@ -78,7 +78,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     const pts = places.map(p => xy(p.lng, p.lat)), xs = pts.map(q => q[0]), ys = pts.map(q => q[1])
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2
     const half = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 90
-    moon.target.position.set(cx, cy, 0); moon.position.set(cx - 80, cy - 60, 420)
+    moon.target.position.set(cx, cy, 0); moon.position.set(cx - 220, cy - 140, 300) // din lateral-sus: fețele clădirilor primesc lumini diferite, nu par plate
     framed = true
   }
 
