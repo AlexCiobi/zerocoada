@@ -142,7 +142,7 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
 
 const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: 'rgba(2,3,2,0.55)' },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '86%', width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: v4.ink, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 16, paddingTop: 10 },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '86%', width: '100%', maxWidth: 430, alignSelf: 'center', backgroundColor: v4.ink, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 16, paddingTop: 10 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)', marginBottom: 8 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   title: { fontFamily: v4fonts.display, fontSize: 32, lineHeight: 36, letterSpacing: -1.2, color: v4.text },

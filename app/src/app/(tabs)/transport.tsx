@@ -432,7 +432,7 @@ function Ticket({ b, t, now, busy, msg, changesLeft, onCancel, onBoard, onClose 
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: v4.ink },
-  scroll: { paddingHorizontal: 16, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  scroll: { paddingHorizontal: 16, width: '100%', maxWidth: 430, alignSelf: 'center' },
   meta: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.5, color: v4.text, marginBottom: 10 },
   slash: { color: v4.accent },
   h1: { fontFamily: v4fonts.display, fontSize: 50, lineHeight: 55, letterSpacing: -2.25, color: v4.text },
@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
   fact: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   factText: { fontFamily: v4fonts.medium, fontSize: 14, color: v4.text2 },
   scrim: { flex: 1, backgroundColor: 'rgba(2,3,2,0.6)' },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', maxWidth: 560, alignSelf: 'center', marginHorizontal: 'auto', backgroundColor: '#14112E', borderTopLeftRadius: 34, borderTopRightRadius: 34, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 18, paddingTop: 10 },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', maxWidth: 430, alignSelf: 'center', marginHorizontal: 'auto', backgroundColor: '#0B0D0B', borderTopLeftRadius: 34, borderTopRightRadius: 34, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 18, paddingTop: 10 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(246,247,244,0.25)', marginBottom: 14 },
   sheetKicker: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.6, color: v4.accent },
   sheetTitle: { fontFamily: v4fonts.display, fontSize: 30, lineHeight: 34, letterSpacing: -1.3, color: v4.text, marginTop: 6 },
