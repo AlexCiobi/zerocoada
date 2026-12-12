@@ -3,10 +3,7 @@ import type { FromMapMessage, ToMapMessage } from '../../shared/types'
 
 type RNWindow = Window & { ReactNativeWebView?: { postMessage(s: string): void } }
 
-// shortcut: placeOpened/placeClosed sunt în CONTRACT.md §6, dar încă nu în shared/types.ts (le adaugă Alexandru)
-type Extra = { type: 'placeOpened'; payload: { place_id: string } } | { type: 'placeClosed'; payload?: undefined }
-
-export function send(msg: Omit<FromMapMessage, 'source'> | Extra) {
+export function send(msg: Omit<FromMapMessage, 'source'>) {
   const full = { source: 'zerocoada', ...msg }
   const rn = (window as RNWindow).ReactNativeWebView
   if (rn) rn.postMessage(JSON.stringify(full))

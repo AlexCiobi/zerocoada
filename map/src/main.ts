@@ -149,7 +149,7 @@ function closeSheet() {
   if (!openId) return
   tags.get(openId)?.classList.remove('on'); openId = null
   sheet.hidden = true
-  send({ type: 'placeClosed' })
+  send({ type: 'placeClosed', payload: undefined })
   map.easeTo({ padding: { left: 0, right: 0, top: INSET.top, bottom: INSET.bottom }, duration: calm ? 0 : 700 })
 }
 
