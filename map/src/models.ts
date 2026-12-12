@@ -11,7 +11,6 @@ import { THEME } from './theme'
 
 // aceeași mărire ca vechiul decor din scene.ts (să se vadă de pe telefon)
 const S = 1.6, H = 1.35
-const PAINT = THEME.paint
 // materialele din modele, recolorate din THEME: gri mat neutru, fără lumini proprii (stil Apple Maps dark)
 const RESTYLE: Record<string, string> = {
   clay: THEME.building2, clay2: THEME.building, white: THEME.buildingLight, tent: THEME.canopy, roof: THEME.canopy, queue: THEME.canopy,
@@ -19,7 +18,7 @@ const RESTYLE: Record<string, string> = {
   screen: THEME.steel, siren: THEME.building, drop: THEME.building, tank: THEME.building2, water: THEME.building, cross: THEME.bad, pine: THEME.tree, leaf: THEME.tree,
 }
 const PLACE_KEYS = ['stage-main', 'stage-small', 'bar', 'food', 'wc', 'water', 'topup', 'gate', 'medical', 'station']
-const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 600, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, tent: { max: 400, scale: 1.25 }, person: { max: 2500, scale: 1.6 }, wheel: { max: 1, scale: 1 } }
+const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 600, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, person: { max: 2500, scale: 1.6 }, wheel: { max: 1, scale: 1 } }
 export const modelKey = (p: Place) => (p.type === 'stage' ? (p.id === 'stage-main' ? 'stage-main' : 'stage-small') : p.type)
 
 const Y_UP_TO_Z_UP = new THREE.Matrix4().makeRotationX(Math.PI / 2)
@@ -108,7 +107,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     for (const { geo, mat } of parts.get(key)!) {
       let mt = mat
       if (mat.name === 'queue') { mt = mat.clone(); queue.push(mt) }
-      else if (mat.name === 'paint') { mt = refine(Object.assign(mat.clone(), { userData: {} })); mt.color.set(['food', 'bar', 'wc'].includes(key) ? PAINT[i % PAINT.length] : THEME.kinds[key]?.roof ?? PAINT[0]) } // standurile au fiecare altă culoare; scenele, poarta etc. rămân în paleta lor
+      else if (mat.name === 'paint') { mt = refine(Object.assign(mat.clone(), { userData: {} })); mt.color.set(THEME.kinds[key]?.roof ?? THEME.canopy) } // același tip = aceeași culoare (se recunoaște dintr-o privire)
       const mesh = new THREE.Mesh(geo, mt); model.add(mesh)
     }
     // umbra de contact: o pată moale sub clădire, ca să „stea” pe pământ
@@ -157,7 +156,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
       for (const im of meshes) {
         im.setMatrixAt(i, tmp.matrix)
         // frunzișul variază ușor de la copac la copac; „paint” ia culoarea obiectului
-        if (im.userData.tinted) im.setColorAt(i, im.userData.leaf ? tint.setScalar(0.8 + ((i * 37) % 11) / 25) : tint.set(sp.color ?? THEME.paint[0]))
+        if (im.userData.tinted) im.setColorAt(i, im.userData.leaf ? tint.setScalar(0.8 + ((i * 37) % 11) / 25) : tint.set(sp.color ?? THEME.canopy))
       }
     }
     for (const im of meshes) { im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true }

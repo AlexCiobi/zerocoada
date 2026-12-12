@@ -1,3 +1,0 @@
-units("m")
-dome = sphere(1) | scale(1.5,1.25,1.15) | bisect(normal=(0,0,-1), offset=0) | remesh(0.25) | mat("paint", color=(0.3,0.32,0.38), metallic=0.25, roughness=0.45)
-fly = box(0.04,0.7,0.8) | move(-1.38,0,0.4) | mat("black", color=(0.03,0.03,0.04), roughness=0.9)

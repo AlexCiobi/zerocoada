@@ -269,7 +269,7 @@ map.on('load', async () => {
     map.addSource('ground', { type: 'geojson', data: fc([{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }]) })
     map.addLayer({ id: 'ground', type: 'fill', source: 'ground', paint: { 'fill-color': THEME.ground } })
     map.addSource('decor', { type: 'geojson', data: fc(fence(ring)) })
-    models?.setSpots([...trees(places, pathPts, ring, zones, [wheelLL]), ...outskirts(places, ring), ...l.spots, { lng: wheelLL[0], lat: wheelLL[1], kind: 'wheel' }], ['pine', 'car', 'tent', 'lamp', 'wheel'])
+    models?.setSpots([...trees(places, pathPts, ring, zones, [wheelLL]), ...outskirts(places, ring), ...l.spots, { lng: wheelLL[0], lat: wheelLL[1], kind: 'wheel' }], ['pine', 'car', 'lamp', 'wheel'])
     map.addSource('people', { type: 'geojson', data: fc(people(places, pathPts)) })
   }
   map.addSource('crowd-zones', { type: 'geojson', data: fc(zones) })

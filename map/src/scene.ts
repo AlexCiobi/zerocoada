@@ -181,17 +181,9 @@ export function trees(places: Place[], pathPts: number[][], ring: number[][], zo
 
 // reperul festivalului: roata mare, în planul est-vest ca s-o vezi din unghiul de pornire
 export const WHEEL_AT: XY = [425, -24] // metri față de Poarta A
-// în afara gardului: campingul la nord și parcarea lângă gară, ca festivalul să aibă scară
+// în afara gardului: parcarea lângă gară, ca festivalul să aibă scară
 export function outskirts(places: Place[], ring: number[][]): Spot[] {
   const rnd = rng(23), F = frame(anchor(places)), R = ring.map(q => F.xy(q[0], q[1])), out: Spot[] = []
-  const maxY = Math.max(...R.map(q => q[1])), tents = THEME.tents
-  const [ccx, ccy, rx, ry] = [270, maxY + 85, 160, 62]
-  for (let x = ccx - rx; x <= ccx + rx; x += 9) for (let y = ccy - ry; y <= ccy + ry; y += 8) {
-    const jx = x + (rnd() - 0.5) * 3, jy = y + (rnd() - 0.5) * 3
-    if (((jx - ccx) / rx) ** 2 + ((jy - ccy) / ry) ** 2 > 1 || inRing(jx, jy, R) || rnd() < 0.18 || Math.abs(jx - ccx) < 4) continue
-    const a = (rnd() - 0.5) * 0.6, c = tents[(rnd() * tents.length) | 0]
-    const [lng, lat] = F.ll(jx, jy); out.push({ lng, lat, a: a + Math.PI / 2 + (rnd() < 0.5 ? Math.PI : 0), color: c, kind: 'tent' })
-  }
   const st = places.find(p => p.id === 'station'), cars = THEME.cars
   if (st) { const [sx, sy] = F.xy(st.lng, st.lat)
     for (let row = 0; row < 8; row++) for (let k = 0; k < 44; k++) {
