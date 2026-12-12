@@ -10,3 +10,14 @@
 Până la 11:00: datele demo în `shared/data/` + script de încărcare în Supabase.
 
 Detaliile exacte: [sarcinile](../docs/TASKS-4-sim-panou.md) și [contractul](../docs/CONTRACT.md).
+
+## Cum pornești
+
+```
+cd dashboard
+npm install
+npm run dev                             # local
+npm run build && npx vercel deploy dist --prod   # publicare: zerocoada-panou
+```
+
+`dashboard/.env`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_MAP_URL`, `VITE_API_URL`. Fără chei, panoul merge cu date false (MOCK).
