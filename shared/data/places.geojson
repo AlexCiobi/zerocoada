@@ -8,8 +8,8 @@
     "type": "gate",
     "name": "Poarta A",
     "zone": "entrance",
-    "servers": 6,
-    "service_sec": 15,
+    "servers": 8,
+    "service_sec": 20,
     "covered": false
    },
    "geometry": {
@@ -28,7 +28,7 @@
     "name": "Poarta B",
     "zone": "entrance",
     "servers": 6,
-    "service_sec": 15,
+    "service_sec": 20,
     "covered": false
    },
    "geometry": {
@@ -46,8 +46,8 @@
     "type": "gate",
     "name": "Poarta C",
     "zone": "entrance",
-    "servers": 6,
-    "service_sec": 15,
+    "servers": 4,
+    "service_sec": 20,
     "covered": false
    },
    "geometry": {
@@ -84,7 +84,7 @@
     "type": "medical",
     "name": "Punct medical",
     "zone": "entrance",
-    "servers": 2,
+    "servers": 3,
     "service_sec": 300,
     "covered": true
    },
@@ -103,8 +103,8 @@
     "type": "topup",
     "name": "Încărcare brățară 1",
     "zone": "entrance",
-    "servers": 2,
-    "service_sec": 45,
+    "servers": 3,
+    "service_sec": 50,
     "covered": true
    },
    "geometry": {
@@ -123,7 +123,7 @@
     "name": "Încărcare brățară 2",
     "zone": "entrance",
     "servers": 2,
-    "service_sec": 45,
+    "service_sec": 50,
     "covered": true
    },
    "geometry": {
@@ -142,7 +142,7 @@
     "name": "Mâncare 1",
     "zone": "food",
     "servers": 3,
-    "service_sec": 60,
+    "service_sec": 45,
     "covered": true
    },
    "geometry": {
@@ -161,7 +161,7 @@
     "name": "Mâncare 2",
     "zone": "food",
     "servers": 3,
-    "service_sec": 60,
+    "service_sec": 75,
     "covered": true
    },
    "geometry": {
@@ -180,7 +180,7 @@
     "name": "Mâncare 3",
     "zone": "food",
     "servers": 2,
-    "service_sec": 60,
+    "service_sec": 70,
     "covered": false
    },
    "geometry": {
@@ -199,7 +199,7 @@
     "name": "Mâncare 4",
     "zone": "food",
     "servers": 2,
-    "service_sec": 60,
+    "service_sec": 50,
     "covered": false
    },
    "geometry": {
@@ -236,8 +236,8 @@
     "type": "water",
     "name": "Apă gratuită 3",
     "zone": "food",
-    "servers": 4,
-    "service_sec": 20,
+    "servers": 3,
+    "service_sec": 30,
     "covered": false
    },
    "geometry": {
@@ -256,7 +256,7 @@
     "name": "Toaletă 4",
     "zone": "food",
     "servers": 6,
-    "service_sec": 90,
+    "service_sec": 120,
     "covered": true
    },
    "geometry": {
@@ -293,8 +293,8 @@
     "type": "bar",
     "name": "Bar 1",
     "zone": "main",
-    "servers": 4,
-    "service_sec": 40,
+    "servers": 6,
+    "service_sec": 35,
     "covered": true
    },
    "geometry": {
@@ -312,8 +312,8 @@
     "type": "bar",
     "name": "Bar 2",
     "zone": "main",
-    "servers": 4,
-    "service_sec": 40,
+    "servers": 5,
+    "service_sec": 35,
     "covered": false
    },
    "geometry": {
@@ -350,8 +350,8 @@
     "type": "wc",
     "name": "Toaletă 1",
     "zone": "main",
-    "servers": 6,
-    "service_sec": 90,
+    "servers": 12,
+    "service_sec": 120,
     "covered": true
    },
    "geometry": {
@@ -369,8 +369,8 @@
     "type": "wc",
     "name": "Toaletă 2",
     "zone": "main",
-    "servers": 6,
-    "service_sec": 90,
+    "servers": 10,
+    "service_sec": 120,
     "covered": true
    },
    "geometry": {
@@ -389,7 +389,7 @@
     "name": "Apă gratuită 1",
     "zone": "main",
     "servers": 4,
-    "service_sec": 20,
+    "service_sec": 30,
     "covered": false
    },
    "geometry": {
@@ -445,7 +445,7 @@
     "type": "bar",
     "name": "Bar 5",
     "zone": "stage2",
-    "servers": 3,
+    "servers": 2,
     "service_sec": 40,
     "covered": false
    },
@@ -464,8 +464,8 @@
     "type": "wc",
     "name": "Toaletă 3",
     "zone": "stage2",
-    "servers": 6,
-    "service_sec": 90,
+    "servers": 8,
+    "service_sec": 120,
     "covered": true
    },
    "geometry": {
@@ -483,8 +483,8 @@
     "type": "water",
     "name": "Apă gratuită 2",
     "zone": "stage2",
-    "servers": 4,
-    "service_sec": 20,
+    "servers": 3,
+    "service_sec": 30,
     "covered": false
    },
    "geometry": {
