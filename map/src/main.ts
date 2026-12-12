@@ -264,8 +264,9 @@ map.on('load', async () => {
   // lățime în metri la orice zoom: m1 pe promenade, m2 pe aleile mici
   const metres = (m1: number, m2: number) => ['interpolate', ['exponential', 2], ['zoom'], 14, ['case', ['get', 'main'], m1 / 8, m2 / 8], 22, ['case', ['get', 'main'], m1 * 32, m2 * 32]] as any
 
+  let ring: number[][] = []
   if (site.length) {
-    const ring = siteRing(places, pathPts)
+    ring = siteRing(places, pathPts)
     const gate = places.find(p => p.id === 'gate-a') ?? site[0], k = metersToLngLat(gate.lat)
     const wheelLL = [gate.lng + WHEEL_AT[0] * k.kx, gate.lat + WHEEL_AT[1] * k.ky]
     const l = lamps(places, pathFC.features.filter(f => f.properties?.main).map(f => f.geometry.coordinates))
@@ -315,14 +316,39 @@ map.on('load', async () => {
   map.on('mouseleave', 'blocks', () => (map.getCanvas().style.cursor = ''))
   addEventListener('keydown', e => e.key === 'Escape' && closeSheet())
 
-  // momentul de intrare: harta se ridică în 3D și încadrează festivalul
-  if (site.length) {
-    const bounds = new maplibregl.LngLatBounds([site[0].lng, site[0].lat], [site[0].lng, site[0].lat]); site.forEach(p => bounds.extend([p.lng, p.lat]))
-    // pe telefon (vertical) rotim ca latura lungă a festivalului să stea pe înălțimea ecranului
-    const tall = innerWidth < innerHeight
-    const cam = map.cameraForBounds(bounds, { pitch: 55, bearing: tall ? -75 : -20, padding: tall ? { top: 90, bottom: 30, left: 10, right: 10 } : { top: 80, bottom: 40, left: 40, right: 40 } })
-    // pe telefon intrăm puțin mai aproape: oricum tragi cu degetul
-    if (cam) map.easeTo({ ...cam, zoom: (cam.zoom ?? 16) + (tall ? 0.7 : 0), pitch: 55, bearing: tall ? -75 : -20, duration: calm ? 0 : 2200, easing: ease })
+  // momentul de intrare: harta se ridică în 3D și încadrează conturul festivalului între butoanele de sus și panoul de jos
+  if (ring.length) {
+    const ll = ring as [number, number][]
+    // fitBounds nu ține cont de înclinare (la 55° festivalul ieșea mic): încadrăm măsurând conturul pe ecran, de câteva ori
+    const fit = (duration: number) => {
+      const start = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }
+  const c = map.getContainer()
+      const box = { l: 8, t: INSET.top + 8, r: c.clientWidth - 8, b: c.clientHeight - INSET.bottom - 8 }
+      if (box.r - box.l < 50 || box.b - box.t < 50) return
+      let best = { center: map.getCenter(), zoom: -1, bearing: 0 }
+      // alegem rotirea la care festivalul iese cel mai mare (pe telefon: latura lungă pe înălțime)
+      // pe telefon înclinăm mai puțin: la 55° adâncimea se turtește și festivalul umple doar o fâșie din înălțime
+      const pitch = c.clientWidth < c.clientHeight ? 40 : 55
+      for (let bearing = -90; bearing <= 90; bearing += 15) {
+      map.jumpTo({ center: ll[0], zoom: 15, pitch, bearing })
+      for (let i = 0; i < 8; i++) {
+        const xy = ll.map(q => map.project(q)), xs = xy.map(p => p.x), ys = xy.map(p => p.y)
+        const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+        const mid = map.project(map.getCenter())
+        const center = map.unproject([mid.x + (x0 + x1) / 2 - (box.l + box.r) / 2, mid.y + (y0 + y1) / 2 - (box.t + box.b) / 2])
+        map.jumpTo({ center, zoom: map.getZoom() + Math.log2(Math.min((box.r - box.l) / (x1 - x0), (box.b - box.t) / (y1 - y0))) })
+      }
+      if (map.getZoom() > best.zoom + 0.05) best = { center: map.getCenter(), zoom: map.getZoom(), bearing }
+      }
+      const end = { ...best, pitch }
+      if (calm || !duration) return map.jumpTo(end)
+      map.jumpTo(start); map.easeTo({ ...end, duration, easing: ease })
+    }
+    fit(2200)
+    // WebView-ul își poate primi mărimea după încărcare: reîncadrăm până pune omul degetul pe hartă
+    const refit = () => fit(0)
+    map.on('resize', refit)
+    map.once('dragstart', () => map.off('resize', refit)); map.once('zoomstart', e => { if (e.originalEvent) map.off('resize', refit) })
   }
 
   // pe telefon ciupești și rotești cu degetele: butoanele de zoom doar în panou (admin), cu mouse
