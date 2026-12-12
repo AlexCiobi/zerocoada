@@ -1,10 +1,14 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { BlurView } from 'expo-blur';
+import type { ComponentProps } from 'react';
 import { useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, fonts, radius } from '@/theme';
+import { v4, v4fonts } from '@/theme';
 
 type Props = {
-  label: string;
+  label?: string;
+  icon?: ComponentProps<typeof Ionicons>['name'];
   onPress: () => void;
   disabled?: boolean;
   variant?: 'primary' | 'secondary';
@@ -12,11 +16,12 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-/** INTERFATA.md: pastilă 54, umbră verde la principal, se micșorează la 0,96 cu un spring. */
-export function PrimaryButton({ label, onPress, disabled, variant = 'primary', style, accessibilityLabel }: Props) {
+/** INTERFATA.md v4: pastilă lila cu umbră neagră discretă; secundar = sticlă cu margine. Se micșorează la 0,96 cu spring. */
+export function PrimaryButton({ label, icon, onPress, disabled, variant = 'primary', style, accessibilityLabel }: Props) {
   const scale = useRef(new Animated.Value(1)).current;
   const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
   const primary = variant === 'primary';
+  const fg = primary ? v4.onAccent : v4.text;
   return (
     <Animated.View style={[{ transform: [{ scale }] }, style]}>
       <Pressable
@@ -27,24 +32,37 @@ export function PrimaryButton({ label, onPress, disabled, variant = 'primary', s
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityState={{ disabled: !!disabled }}
-        style={[styles.base, primary ? styles.primary : styles.secondary, disabled && styles.off]}>
-        <Text style={[styles.text, { color: primary ? colors.accentText : colors.text }]}>{label}</Text>
+        style={[styles.base, primary ? styles.primary : styles.secondary, !label && styles.iconOnly, disabled && styles.off]}>
+        {!primary ? <BlurView intensity={40} tint="dark" style={[StyleSheet.absoluteFill, { borderRadius: 999 }]} /> : null}
+        {icon ? <Ionicons name={icon} size={20} color={fg} /> : null}
+        {label ? <Text style={[styles.text, { color: fg }]}>{label}</Text> : null}
       </Pressable>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { height: 54, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
-  primary: {
-    backgroundColor: colors.accent,
-    shadowColor: colors.accent,
-    shadowOpacity: 0.3,
-    shadowRadius: 13,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+  base: {
+    height: 50,
+    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 24,
+    overflow: 'hidden',
   },
-  secondary: { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.line },
-  off: { opacity: 0.5 },
-  text: { fontFamily: fonts.bodyBold, fontSize: 15, letterSpacing: 0.5 },
+  primary: {
+    backgroundColor: v4.accent,
+    shadowColor: '#000',
+    shadowOpacity: 0.28,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+    overflow: 'visible',
+  },
+  secondary: { backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: v4.glassEdge },
+  iconOnly: { paddingHorizontal: 18 },
+  off: { opacity: 0.35 },
+  text: { fontFamily: v4fonts.bold, fontSize: 16, letterSpacing: -0.16 },
 });

@@ -1,0 +1,32 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Mark } from '@/components/v4/Mark';
+import { v4, v4fonts } from '@/theme';
+
+/** Butoanele care plutesc sus (INTERFATA.md §2): simbolul în cerc lila, în dreapta pastila „Comenzi”. */
+export function TopBar() {
+  const { top } = useSafeAreaInsets();
+  return (
+    <View style={[styles.wrap, { top: Math.max(top, 14) + 8 }]} pointerEvents="box-none">
+      <View style={styles.logo} accessibilityRole="image" accessibilityLabel="ZeroCoadă">
+        <Mark size={24} color={v4.onAccent} />
+      </View>
+      <Pressable onPress={() => router.navigate('/comenzi')} accessibilityRole="button" style={styles.pill}>
+        <Ionicons name="bag-handle" size={18} color={v4.onAccent} />
+        <Text style={styles.pillText}>Comenzi</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const shadow = { shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 6 };
+
+const styles = StyleSheet.create({
+  wrap: { position: 'absolute', left: 12, right: 12, zIndex: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  logo: { width: 48, height: 48, borderRadius: 24, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center', ...shadow },
+  pill: { height: 48, borderRadius: 999, paddingHorizontal: 18, backgroundColor: v4.accent, flexDirection: 'row', alignItems: 'center', gap: 8, ...shadow },
+  pillText: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.onAccent },
+});

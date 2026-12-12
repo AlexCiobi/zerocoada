@@ -1,5 +1,7 @@
 import { Anton_400Regular } from '@expo-google-fonts/anton';
 import { SpaceGrotesk_400Regular, SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk';
+import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
+import { DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { useFonts } from 'expo-font';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -28,7 +30,16 @@ const theme = {
 };
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({ Anton_400Regular, SpaceGrotesk_400Regular, SpaceGrotesk_600SemiBold });
+  const [loaded, error] = useFonts({
+    Anton_400Regular,
+    SpaceGrotesk_400Regular,
+    SpaceGrotesk_600SemiBold,
+    // v4 (INTERFATA.md)
+    BricolageGrotesque_800ExtraBold,
+    DMSans_400Regular,
+    DMSans_500Medium,
+    DMSans_700Bold,
+  });
 
   useEffect(() => {
     if (error) throw error;
