@@ -16,7 +16,7 @@ import { v4 } from '@/theme';
 
 const INSET_TOP = 110;
 // Dacă panoul nu poate fi măsurat repede (tab ascuns), folosim înălțimea lui obișnuită.
-const PANEL_FALLBACK = 248;
+const PANEL_FALLBACK = 114; // măsurat pe web la 390 px după compactare (12 dec)
 const MEASURE_WAIT_MS = 1200;
 
 export default function MapTab() {
