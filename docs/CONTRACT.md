@@ -9,7 +9,7 @@ Toată lumea ia ora din `sim_state.sim_time`, nu din ceasul telefonului. Noaptea
 - **Locuri:** `bar-1`..`bar-6`, `food-1`..`food-4`, `wc-1`..`wc-4`, `water-1`..`water-3`, `topup-1`..`topup-2`, `gate-a`..`gate-c`, `med-1`, `stage-main`, `stage-2`, `station`. Le desenează Andrei în `shared/data/places.geojson`.
 - **Produse:** `cola`, `fanta`, `apa`, `bere`, `pizza`, `burger`, `shaorma`, `hotdog`, `cartofi`.
 - **Zone:** `main`, `stage2`, `food`, `entrance`. Fiecare loc are o zonă. Zona unui om este zona locului cel mai apropiat de el.
-- **Destinații de transport:** `gara`, `constanta`, `mangalia`, `bucuresti`.
+- **Destinații de transport:** text liber = capătul de linie (ex. `Mangalia`, `Constanța`, `Aeroport Otopeni`). Navetele festivalului au `gara`. Căutarea se face după `stops[].slug` (fără diacritice), nu după `destination`.
 - **Scenarii:** `none`, `rain`, `delay`, `bar_closed`, `finale`, `heat`.
 - **Fișiere de date:**
   - `shared/data/places.geojson` (Andrei): puncte cu proprietățile `id`, `type`, `name`, `zone`, `servers`, `service_sec`, `covered`.
@@ -22,7 +22,7 @@ Toată lumea ia ora din `sim_state.sim_time`, nu din ceasul telefonului. Noaptea
 | `places` | id, type (`bar` `food` `wc` `water` `topup` `gate` `medical` `stage` `station`), name, lng, lat, zone, servers, service_sec, covered, open | seed (Luca), panoul (open, servers) | toți |
 | `menu_items` | id, place_id, product, name, category (`drink` `food`), price_lei, prep_sec, vegan, in_stock | seed, ecranul barmanilor (in_stock) | api, app, map |
 | `lineup` | id, stage_id, artist, starts_at, ends_at | seed | api, sim, app |
-| `transport` | id, mode (`train` `bus` `shuttle`), destination, departs_at, from_place_id, capacity, booked, expected_load | seed, sim (expected_load), app (booked) | app, api, panou |
+| `transport` | id, mode (`train` `bus` `shuttle`), destination, departs_at, from_place_id, capacity, booked, expected_load, line_no, operator, from_stop, stops (json: `[{name, slug, arrives_at}]`), source_url, is_demo, schedule_date, capacity_estimated | seed, sim (expected_load), app (booked) | app, api, panou |
 | `queues` | place_id (cheie), people, wait_min, wait_min_15, trend (`up` `down` `flat`), updated_at | sim | map, api, app, panou |
 | `crowd` | cell_id (cheie), lng, lat, people, updated_at | sim | map, panou |
 | `users` | id, name, squad_code, lng, lat, updated_at | app | map |
@@ -40,7 +40,7 @@ Reguli pentru tabele:
 - Nu există chei străine și RLS e oprit, ca seed-ul și simulările să nu se blocheze.
 - Cine scrie într-un rând comun (`sim_state`, `places`, `transport`) modifică doar coloanele lui. Nimeni nu rescrie rândul întreg.
 - `queues` are rânduri doar pentru locurile de tip `bar`, `food`, `wc`, `water`, `topup`, `gate`. Un loc fără rând are coada 0.
-- În `transport`, fiecare rând este o plecare. Navetele (`shuttle`) sunt plecări din 15 în 15 minute spre `gara`. `expected_load` = câți oameni estimează simulatorul că vor acea plecare, cu tot cu cei care au rezervat.
+- În `transport`, fiecare rând este o plecare dintr-o stație din Costinești (`from_place_id`: `station` = Gara Costinești, `station-tabara`, `bus-costinesti`, `bus-bifurcatie`, sau `gate-a` pentru navete). Trenurile vin din mersul oficial 2026-2027 (data.gov.ro), autobuzele din autogari.ro; un tren care oprește în ambele gări are câte un rând pentru fiecare. `stops` = opririle de după Costinești, în ordine. Navetele (`shuttle`, `is_demo = true`) sunt plecări din 15 în 15 minute spre `gara`. `capacity_estimated = true` = capacitatea e estimată. `expected_load` = câți oameni estimează simulatorul că vor acea plecare, cu tot cu cei care au rezervat.
 - În `transport_bookings`, `slot_at` = `departs_at` al plecării rezervate.
 - Pentru un loc și un tip de problemă există cel mult o alertă deschisă. Dacă există deja, i se crește `count`.
 - `sim_runs.params`: pentru `bar_closed` este `{ "place_id": "bar-2" }`, pentru `compare` este `{ "adoption": 0.7 }`.

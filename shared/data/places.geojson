@@ -72,8 +72,65 @@
    "geometry": {
     "type": "Point",
     "coordinates": [
-     28.6149979,
-     43.9575198
+     28.6361868,
+     43.9592432
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "station-tabara",
+    "type": "station",
+    "name": "Gara Costinești Tabără",
+    "zone": "entrance",
+    "servers": 1,
+    "service_sec": 0,
+    "covered": false
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     28.6314784,
+     43.9473992
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "bus-costinesti",
+    "type": "station",
+    "name": "Stația de autobuz Costinești",
+    "zone": "entrance",
+    "servers": 1,
+    "service_sec": 0,
+    "covered": false
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     28.6289789,
+     43.9487943
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "bus-bifurcatie",
+    "type": "station",
+    "name": "Stația de autobuz Bifurcație DN39",
+    "zone": "entrance",
+    "servers": 1,
+    "service_sec": 0,
+    "covered": false
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     28.6035883,
+     43.952504
     ]
    }
   },

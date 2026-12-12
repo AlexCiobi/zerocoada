@@ -7,7 +7,8 @@ export type PlaceType = 'bar' | 'food' | 'wc' | 'water' | 'topup' | 'gate' | 'me
 export type Zone = 'main' | 'stage2' | 'food' | 'entrance'
 export type Product = 'cola' | 'fanta' | 'apa' | 'bere' | 'pizza' | 'burger' | 'shaorma' | 'hotdog' | 'cartofi'
 export type Category = 'drink' | 'food'
-export type Destination = 'gara' | 'constanta' | 'mangalia' | 'bucuresti'
+/** Capătul de linie, text liber (ex. „Mangalia”, „Aeroport Otopeni”). Navetele festivalului au `gara`. */
+export type Destination = string
 export type Scenario = 'none' | 'rain' | 'delay' | 'bar_closed' | 'finale' | 'heat'
 export type ReportKind = 'long_queue' | 'out_of_stock' | 'dirty' | 'no_water' | 'other'
 /** Tipurile de loc care au rând în `queues`. */
@@ -29,9 +30,20 @@ export type MenuItem = {
   price_lei: number; prep_sec: number; vegan: boolean; in_stock: boolean
 }
 export type Lineup = { id: string; stage_id: string; artist: string; starts_at: string; ends_at: string }
+/** O oprire de după Costinești. slug = numele fără diacritice, cu liniuțe (pentru căutare). arrives_at null = sursa nu dă ora. */
+export type TransportStop = { name: string; slug: string; arrives_at: string | null }
 export type Transport = {
   id: string; mode: 'train' | 'bus' | 'shuttle'; destination: Destination; departs_at: string
   from_place_id: string; capacity: number; booked: number; expected_load: number
+  /** ex. „IR 1838”, „Costinești - Aeroport Otopeni”, „Navetă festival” */
+  line_no: string | null; operator: string | null
+  /** Stația din Costinești de unde pleacă (Costinești, Costinești Tabără, stația de autobuz). */
+  from_stop: string | null
+  stops: TransportStop[]
+  /** De unde e orarul; is_demo = true doar la navetele inventate. schedule_date = de când e valabil orarul folosit. */
+  source_url: string | null; is_demo: boolean; schedule_date: string | null
+  /** capacity e o estimare (vagoane × locuri, microbuz 20, autobuz 50). */
+  capacity_estimated: boolean
 }
 export type Queue = {
   place_id: string; people: number; wait_min: number; wait_min_15: number

@@ -42,13 +42,22 @@ create table lineup (
 create table transport (
   id text primary key default gen_random_uuid()::text,
   mode text not null check (mode in ('train','bus','shuttle')),
-  destination text not null check (destination in ('gara','constanta','mangalia','bucuresti')),
+  destination text not null, -- capătul de linie (text liber); navetele au 'gara'
   departs_at timestamptz not null,
   from_place_id text not null,
   capacity int not null,
   booked int not null default 0,
-  expected_load int not null default 0
+  expected_load int not null default 0,
+  line_no text,
+  operator text,
+  from_stop text,
+  stops jsonb not null default '[]'::jsonb, -- [{name, slug, arrives_at}]
+  source_url text,
+  is_demo boolean not null default true,
+  schedule_date date,
+  capacity_estimated boolean not null default true
 );
+create index on transport (departs_at);
 
 create table queues (
   place_id text primary key,
