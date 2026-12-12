@@ -1,5 +1,8 @@
 # Design ZeroCoadă: atmosferă de festival noaptea
 
+> **12 dec: aplicația de telefon are design nou.** Pentru `app/` (Radu) valorile fixe sunt în [design/INTERFATA.md](design/INTERFATA.md), cu prototipul [design/app.html](design/app.html): stil Apple, sticlă doar pe ce plutește, fontul sistemului, fundal `#0A0A0B`. Accentul `#D4FF3A` și culorile de coadă rămân aceleași, deci harta și panoul de mai jos nu se schimbă.
+
+
 Arată ca o aplicație de festival mare: fundal de noapte, un verde acid ca accent, titluri mari și înguste, cifre uriașe. Valorile de mai jos sunt fixe. Le copiezi exact, nu le alegi din nou. Nu folosim logo-uri sau nume de festivaluri reale în interfață.
 
 ## Culori
