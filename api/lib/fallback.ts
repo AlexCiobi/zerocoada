@@ -46,8 +46,12 @@ const DEST = ['constanta', 'mangalia', 'bucuresti', 'gara']
 /** Produsele din contract pomenite într-un text liber (folosit și de raporteaza pentru alternative). */
 export const productsIn = (text: string) => { const q = strip(text); return PROD.filter(([re]) => re.test(q)).map(([, p]) => p) }
 
-export function chatFallback(question: string): Hit {
+export function chatFallback(question: string, scenario?: string): Hit {
   const q = strip(question)
+
+  // 0) Ploaie: adăpost împărțit între locurile acoperite. Merge și fără ploaie activă dacă omul cere explicit.
+  if (/adapost|ploua|ploaie|ma ud|m-am udat|furtuna|acoperit/.test(q) || (scenario === 'rain' && /unde (sa )?(stau|ma duc|merg)|ce fac/.test(q)))
+    return { reply: 'Du-te aici, e acoperit și mai e loc. Îi trimitem pe ceilalți în alte locuri, ca să nu fie înghesuială.', tools: [T('adapost')] }
 
   // 1) Raport: o problemă + locul ei (ex. „nu curge apa la water-2”).
   const pid = q.match(PLACE_ID)

@@ -2,9 +2,10 @@ import type Anthropic from '@anthropic-ai/sdk'
 import { ask, textOf, type MsgParam } from '../../../lib/claude'
 import { localChat, toOaiTools, hasLocal, type OaiMsg } from '../../../lib/llm'
 import { TOOLS, runTool, hhmm, type Ctx } from '../../../lib/tools'
-import { db, simNow, json, bad } from '../../../lib/db'
+import { simNow, json, bad } from '../../../lib/db'
 import { chatFallback } from '../../../lib/fallback'
 import { guard } from '../../../lib/guard'
+import { situatie } from '../../../lib/situatie'
 import type { Card, ChatMessage, ChatRequest, ChatResponse } from '../../../../shared/types'
 
 export const maxDuration = 60
@@ -13,7 +14,7 @@ const SYSTEM = `Ești asistentul ZeroCoadă dintr-un festival mare de pe litoral
 Răspunzi în română, text simplu fără markdown (fără ** sau liste), scurt: maximum 2 propoziții. Detaliile (timpi, prețuri, trasee) apar oricum în fișele de sub mesaj, nu le înșira pe toate.
 Când un rezultat are coada_masurata_de_camera, spui că e măsurată live de cameră (ex: „camera vede 95-130 de oameni”).
 Pentru orice timp, coadă, preț, meniu, artist sau plecare chemi o funcție. Nu inventa cifre și nu ghici.
-Id-uri de locuri: bar-1..bar-6, food-1..food-4, wc-1..wc-4, water-1..water-3, topup-1..topup-2, gate-a..gate-c, med-1, stage-main, stage-2, station.
+Cât mai durează un concert, cine urmează și peste cât: iei EXACT minutele din „Pe scene acum”, nu le calculezi tu.\nId-uri de locuri: bar-1..bar-6, food-1..food-4, wc-1..wc-4, water-1..water-3, topup-1..topup-2, gate-a..gate-c, med-1, stage-main, stage-2, station.
 „Ceva rece / de băut” = category drink. „Ceva de mâncare” = category food. Mai multe produse în același loc = products cu toate.
 Când omul vrea un plan (artiști + mâncare și/sau drumul spre casă), ultimul pas e MEREU plan_noapte, care face fișa cu orele. Recomandarea de transport e cea din câmpul recomandat.
 Dacă omul spune o problemă (nu curge apa, s-a terminat ceva, e murdar), folosești raporteaza și pui în text ce lipsea; raporteaza arată singură alternativele, nu le mai cauți tu.
@@ -50,17 +51,6 @@ function tidy(cards: Card[]): Card[] {
   if (plan.length) return [plan[plan.length - 1], ...cards.filter((c) => c.type === 'transport').slice(-1)]
   const seen = new Set<string>()
   return cards.filter((c) => c.type !== 'place' || (!seen.has(c.option.place_id) && !!seen.add(c.option.place_id)))
-}
-
-/** Programul serii, scurt, direct în prompt: modelul nu mai pierde un pas cu program_artisti. Cache 60 s. */
-let lineupCache: { at: number; v: string } | null = null
-async function lineupText(): Promise<string> {
-  if (lineupCache && Date.now() - lineupCache.at < 60_000) return lineupCache.v
-  const { data } = await db.from('lineup').select('artist,stage_id,starts_at,ends_at').order('starts_at')
-  const v = ((data ?? []) as { artist: string; stage_id: string; starts_at: string; ends_at: string }[])
-    .map((l) => `${l.artist} (${l.stage_id === 'stage-main' ? 'scena mare' : 'scena 2'}, ${hhmm(l.starts_at)}-${hhmm(l.ends_at)})`).join('; ')
-  lineupCache = { at: Date.now(), v }
-  return v
 }
 
 /** După plan_noapte fișa e răspunsul: fraza o scriem din cod, fără încă o rundă de model (~5 s mai repede). */
@@ -116,8 +106,8 @@ export async function POST(req: Request) {
   if (!Array.isArray(body.messages) || !body.messages.length || !body.position) return bad('lipsesc messages sau position')
 
   const now = await simNow()
-  const lineup = await lineupText().catch(() => '')
-  const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.${lineup ? `\nProgramul serii (pentru plan_noapte poți folosi direct numele de aici, fără program_artisti): ${lineup}.` : ''}`
+  const sit = await situatie(now).catch(() => null)
+  const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.${sit ? '\n' + sit.text : ''}`
   const history = body.messages.slice(-12).map((m) => ({ role: m.role, content: String(m.content) + (m.role === 'assistant' ? cardsNote(m.cards) : '') }))
   let lastUser = history[history.length - 1]?.content ?? ''
 
@@ -137,7 +127,8 @@ export async function POST(req: Request) {
   const newCtx = (): Ctx => ({ userId: body.user_id ?? 'anon', position: body.position, now, cards: [] })
 
   // 1) Cache: aceeași întrebare, din aceeași zonă, în același minut de festival = același răspuns.
-  const single = history.length === 1
+  // Adăpostul e personal (fiecare om primește alt loc): nu-l punem în cache când plouă.
+  const single = history.length === 1 && sit?.scenario !== 'rain'
   const key = `${norm(lastUser)}|${now.slice(0, 16)}|${body.position.lng.toFixed(3)},${body.position.lat.toFixed(3)}`
   const hit = single ? CACHE.get(key) : undefined
   const pre = (res: ChatResponse): ChatResponse => (prefix ? { ...res, reply: prefix + res.reply } : res)
@@ -149,7 +140,7 @@ export async function POST(req: Request) {
   }
 
   // 2) Calea rapidă: întrebări scurte și clare se rezolvă fără model, în milisecunde.
-  const fb = chatFallback(lastUser)
+  const fb = chatFallback(lastUser, sit?.scenario)
   if (single && fb.tools.length && isSimple(lastUser)) {
     const ctx = newCtx()
     for (const t of fb.tools) await exec(t.name, t.input, ctx)

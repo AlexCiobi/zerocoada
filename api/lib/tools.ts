@@ -3,6 +3,7 @@ import { db, loadStare } from './db'
 import { fastest, walkMin } from './engine'
 import { addReport } from './report'
 import { productsIn } from './fallback'
+import { adapost } from './adapost'
 import type { Tool } from './claude'
 import type { Card, Cerere, LngLat, Stare, Product, Category, PlaceType, ReportKind, Transport, Lineup } from '../../shared/types'
 import { PRODUCTS } from '../../shared/types'
@@ -64,6 +65,11 @@ export const TOOLS: Tool[] = [
         text: { type: 'string' },
       },
     },
+  },
+  {
+    name: 'adapost',
+    description: 'Când plouă sau omul vrea să se adăpostească: îi dă LUI un loc acoperit anume, împărțind oamenii proporțional între adăposturi ca să nu meargă toți în același loc.',
+    input_schema: { type: 'object', additionalProperties: false, properties: {} },
   },
   {
     name: 'plan_noapte',
@@ -150,6 +156,12 @@ export async function runTool(name: string, input: In, ctx: Ctx): Promise<string
       const alt = fastest(c, s).filter((o) => o.place_id !== place_id).slice(0, 3)
       for (const option of alt) ctx.cards.push({ type: 'place', option })
       return alt.length ? `${head} Alternative (deja arătate omului în fișe): ${alt.map((o) => `${o.name} ${Math.round(o.total_min)} min`).join(', ')}.` : head
+    }
+    case 'adapost': {
+      const a = await adapost(ctx.userId, ctx.position, ctx.now, await getStare(ctx))
+      if (!a) return 'Niciun loc acoperit liber la mai puțin de 8 minute. Spune-i să meargă spre cea mai apropiată poartă sau gară.'
+      ctx.cards.push({ type: 'place', option: a.option })
+      return JSON.stringify({ adapostul_lui: a.option.name, place_id: a.option.place_id, minute_pe_jos: Math.round(a.option.walk_min), locuri_libere: a.free, alte_adaposturi_pentru_ceilalti: a.others })
     }
     case 'plan_noapte': {
       const names = (Array.isArray(input.artisti) ? input.artisti : []).map((a) => String(a).toLowerCase())
