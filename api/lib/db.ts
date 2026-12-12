@@ -1,0 +1,38 @@
+import { createClient } from '@supabase/supabase-js'
+import type { Stare, Place, MenuItem, Queue, Reservation } from '../../shared/types'
+import { FESTIVAL_START } from '../../shared/types'
+
+// Cheia service_role: doar pe server (api/.env.local și setările Vercel). Nu ajunge niciodată în aplicație.
+export const db = createClient(process.env.SUPABASE_URL ?? '', process.env.SUPABASE_SERVICE_ROLE_KEY ?? '', {
+  auth: { persistSession: false },
+})
+
+/** Ora festivalului (sim_state.sim_time), nu ora reală. Contract, secțiunea 1. */
+export async function simNow(): Promise<string> {
+  const { data, error } = await db.from('sim_state').select('sim_time').eq('id', 1).maybeSingle()
+  if (error || !data) return FESTIVAL_START
+  return data.sim_time as string
+}
+
+/** Tot ce îi trebuie lui engine.fastest. Rezervările vechi (eta < now) nu mai contează. */
+export async function loadStare(now: string): Promise<Stare> {
+  const [places, menu, queues, res] = await Promise.all([
+    db.from('places').select('*'),
+    db.from('menu_items').select('*'),
+    db.from('queues').select('*'),
+    db.from('reservations').select('*').gte('eta', now),
+  ])
+  for (const r of [places, menu, queues, res]) if (r.error) throw new Error(r.error.message)
+  return {
+    places: (places.data ?? []) as Place[],
+    menu_items: (menu.data ?? []) as MenuItem[],
+    queues: (queues.data ?? []) as Queue[],
+    reservations: (res.data ?? []) as Reservation[],
+  }
+}
+
+/** Minute adăugate la o oră ISO. */
+export const addMin = (iso: string, min: number) => new Date(new Date(iso).getTime() + min * 60_000).toISOString()
+
+export const json = (data: unknown, status = 200) => Response.json(data, { status })
+export const bad = (msg: string, status = 400) => Response.json({ error: msg }, { status })

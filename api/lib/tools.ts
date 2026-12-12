@@ -1,0 +1,129 @@
+// Funcțiile pe care le poate chema Claude în /api/chat. Cifrele vin din Supabase și din engine, niciodată din model.
+import { db, loadStare } from './db'
+import { fastest, walkMin } from './engine'
+import { addReport } from './report'
+import type { Tool } from './claude'
+import type { Card, Cerere, LngLat, Stare, Product, Category, PlaceType, ReportKind, Transport, Lineup } from '../../shared/types'
+import { PRODUCTS } from '../../shared/types'
+
+export type Ctx = { userId: string; position: LngLat; now: string; cards: Card[]; stare?: Stare }
+
+export const hhmm = (iso: string) =>
+  new Date(iso).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })
+
+const getStare = async (ctx: Ctx) => (ctx.stare ??= await loadStare(ctx.now))
+
+export const TOOLS: Tool[] = [
+  {
+    name: 'cauta_cel_mai_rapid',
+    description: 'Găsește cele mai rapide 3 locuri (drum + coadă la sosire + preparare) de la poziția omului. Trimite EXACT UNUL dintre products, category, place_type, place_id. Pentru mai multe produse în același loc pune-le pe toate în products.',
+    input_schema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        products: { type: 'array', items: { type: 'string', enum: [...PRODUCTS] }, description: 'produse exacte, ex. ["bere","hotdog"]' },
+        category: { type: 'string', enum: ['drink', 'food'], description: 'când omul vrea „ceva de băut/mâncat” fără produs anume' },
+        place_type: { type: 'string', enum: ['wc', 'water', 'topup', 'medical', 'gate', 'station'], description: 'toaletă, apă gratuită, încărcare brățară, medical, poartă, gară' },
+        place_id: { type: 'string', description: 'un loc anume, ex. bar-2' },
+        max_price: { type: 'number', description: 'preț maxim în lei' },
+        vegan: { type: 'boolean' },
+      },
+    },
+  },
+  {
+    name: 'meniu',
+    description: 'Meniul unui loc: produse, prețuri, ce s-a terminat, plus coada de acum.',
+    input_schema: { type: 'object', additionalProperties: false, properties: { place_id: { type: 'string' } }, required: ['place_id'] },
+  },
+  {
+    name: 'program_artisti',
+    description: 'Programul scenelor: cine cântă acum și cine urmează.',
+    input_schema: { type: 'object', additionalProperties: false, properties: {} },
+  },
+  {
+    name: 'transport',
+    description: 'Următoarele plecări spre o destinație, cu cât de pline vor fi și recomandarea.',
+    input_schema: {
+      type: 'object', additionalProperties: false, required: ['destination'],
+      properties: { destination: { type: 'string', enum: ['gara', 'constanta', 'mangalia', 'bucuresti'] } },
+    },
+  },
+  {
+    name: 'raporteaza',
+    description: 'Raportează o problemă la un loc (coadă mare, produs terminat, murdar, nu curge apa).',
+    input_schema: {
+      type: 'object', additionalProperties: false, required: ['place_id', 'kind'],
+      properties: {
+        place_id: { type: 'string' },
+        kind: { type: 'string', enum: ['long_queue', 'out_of_stock', 'dirty', 'no_water', 'other'] },
+        text: { type: 'string' },
+      },
+    },
+  },
+]
+
+type In = Record<string, unknown>
+
+export async function runTool(name: string, input: In, ctx: Ctx): Promise<string> {
+  switch (name) {
+    case 'cauta_cel_mai_rapid': {
+      const c: Cerere = { position: ctx.position, now: ctx.now }
+      // Exact un câmp de căutare (contract, secțiunea 4); ordinea dă prioritatea dacă modelul trimite mai multe.
+      if (typeof input.place_id === 'string') c.place_id = input.place_id
+      else if (Array.isArray(input.products) && input.products.length) c.products = input.products as Product[]
+      else if (input.category === 'drink' || input.category === 'food') c.category = input.category as Category
+      else if (typeof input.place_type === 'string') c.place_type = input.place_type as PlaceType
+      else return 'Eroare: trimite unul dintre products, category, place_type, place_id.'
+      if (typeof input.max_price === 'number') c.max_price = input.max_price
+      if (input.vegan === true) c.vegan = true
+      const opts = fastest(c, await getStare(ctx))
+      for (const option of opts) ctx.cards.push({ type: 'place', option })
+      if (!opts.length) return 'Niciun loc deschis nu are asta acum.'
+      return JSON.stringify(opts.map(({ route, menu_item_ids, ...o }) => o))
+    }
+    case 'meniu': {
+      const id = String(input.place_id)
+      const s = await getStare(ctx)
+      const place = s.places.find((p) => p.id === id)
+      if (!place) return `Nu există locul ${id}.`
+      const items = s.menu_items.filter((m) => m.place_id === id)
+        .map((m) => ({ name: m.name, price_lei: m.price_lei, vegan: m.vegan, in_stock: m.in_stock, prep_min: Math.round(m.prep_sec / 6) / 10 }))
+      const q = s.queues.find((x) => x.place_id === id)
+      return JSON.stringify({ name: place.name, open: place.open, wait_min: q?.wait_min ?? 0, items })
+    }
+    case 'program_artisti': {
+      const { data, error } = await db.from('lineup').select('*').order('starts_at')
+      if (error) return 'Eroare la citirea programului.'
+      const rows = (data ?? []) as Lineup[]
+      const now = new Date(ctx.now).getTime()
+      const upcoming = rows.filter((l) => new Date(l.ends_at).getTime() > now)
+      for (const l of upcoming.slice(0, 3)) ctx.cards.push({ type: 'lineup', artist: l.artist, starts_at: l.starts_at, stage_id: l.stage_id })
+      return JSON.stringify(upcoming.map((l) => ({
+        artist: l.artist, stage_id: l.stage_id, start: hhmm(l.starts_at), end: hhmm(l.ends_at),
+        acum: new Date(l.starts_at).getTime() <= now,
+      })))
+    }
+    case 'transport': {
+      const dest = String(input.destination)
+      const { data, error } = await db.from('transport').select('*').eq('destination', dest).gte('departs_at', ctx.now).order('departs_at').limit(6)
+      if (error) return 'Eroare la citirea transportului.'
+      const rows = (data ?? []) as Transport[]
+      if (!rows.length) return `Nu mai sunt plecări spre ${dest} în noaptea asta.`
+      const s = await getStare(ctx)
+      const best = rows.find((t) => t.expected_load < t.capacity) ?? rows[0]
+      const from = s.places.find((p) => p.id === best.from_place_id)
+      const walk = from ? walkMin(ctx.position, from) : null
+      ctx.cards.push({ type: 'transport', transport_id: best.id, text: `${best.mode} ${hhmm(best.departs_at)} spre ${dest}` + (walk != null ? `, ${Math.round(walk)} min pe jos până la plecare` : '') })
+      return JSON.stringify({
+        recomandat: best.id, mers_pana_la_plecare_min: walk,
+        plecari: rows.map((t) => ({ id: t.id, mode: t.mode, ora: hhmm(t.departs_at), plin_procent: Math.round((t.expected_load / t.capacity) * 100) })),
+      })
+    }
+    case 'raporteaza': {
+      const r = await addReport({ user_id: ctx.userId, place_id: String(input.place_id), kind: input.kind as ReportKind, text: input.text ? String(input.text) : undefined })
+      return r.alert_id ? 'Raportat. Echipa festivalului a primit deja alerta.' : 'Raportat. Mulțumim!'
+    }
+    default:
+      return `Funcție necunoscută: ${name}`
+  }
+}
