@@ -152,10 +152,10 @@ function MenuView({ placeId }: { placeId: string }) {
   return (
     <>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: headerBottom + 16, paddingBottom: tabSpace + CART_BAR + 32 }]} showsVerticalScrollIndicator={false}>
-        <Pressable onPress={() => router.setParams({ place: undefined })} accessibilityRole="button" accessibilityLabel="Înapoi la barurile anunțate" hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+        <Pressable onPress={() => router.navigate('/harta')} accessibilityRole="button" accessibilityLabel="Înapoi la hartă" hitSlop={8} style={{ alignSelf: 'flex-start' }}>
           <Glass style={styles.back}>
             <Ionicons name="chevron-back" size={20} color={v4.text} />
-            <Text style={styles.backText}>Barurile mele</Text>
+            <Text style={styles.backText}>Hartă</Text>
           </Glass>
         </Pressable>
         <Text style={styles.h1} accessibilityRole="header" numberOfLines={2}>

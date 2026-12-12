@@ -76,7 +76,8 @@ const map = new maplibregl.Map({
   container: 'map',
   style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
   center: [28.6199, 43.9576], zoom: 15, pitch: 0, bearing: 0,
-  maxPitch: 72, attributionControl: false,
+  // în aplicație festivalul se vede mereu din unghi, niciodată de sus
+  maxPitch: 72, minPitch: mode === 'user' ? 45 : 0, attributionControl: false,
   pixelRatio: Math.min(devicePixelRatio, 1.5), // shortcut: 1.5 în loc de 2 = cu ~45% mai puțini pixeli de desenat (etichetele sunt HTML, rămân clare); urcă la 2 dacă telefoanele țin 60 fps
 })
 if (import.meta.env.DEV) Object.assign(window, { __map: map }) // pentru capturi de test
@@ -368,7 +369,7 @@ map.on('load', async () => {
       let best = { center: map.getCenter(), zoom: -1, bearing: 0 }
       // alegem rotirea la care festivalul iese cel mai mare (pe telefon: latura lungă pe înălțime)
       // pe telefon înclinăm mai puțin: la 55° adâncimea se turtește și festivalul umple doar o fâșie din înălțime
-      const pitch = c.clientWidth < c.clientHeight ? 40 : 55
+      const pitch = c.clientWidth < c.clientHeight ? 50 : 55
       for (let bearing = -90; bearing <= 90; bearing += 15) {
       map.jumpTo({ center: ll[0], zoom: 15, pitch, bearing })
       for (let i = 0; i < 8; i++) {
@@ -466,8 +467,8 @@ function frameRoute(coords: Coord[]) {
   const box = { l: side, t: INSET.top + (navEl.hidden ? 24 : 76) + 56, r: c.clientWidth - side, b: c.clientHeight - INSET.bottom - 56 }
   if (box.r - box.l < 50 || box.b - box.t < 50) return
   const start = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }
-  // puțin înclinat: se văd clădirile 3D, dar drumul rămâne citeț de la un capăt la altul
-  map.jumpTo({ center: coords[coords.length - 1], zoom: 17, pitch: 35, bearing: start.bearing })
+  // înclinat (minPitch e 45 în aplicație): se văd clădirile 3D, dar drumul rămâne citeț de la un capăt la altul
+  map.jumpTo({ center: coords[coords.length - 1], zoom: 17, pitch: 45, bearing: start.bearing })
   for (let i = 0; i < 6; i++) {
     const xy = coords.map(q => map.project(q)), xs = xy.map(p => p.x), ys = xy.map(p => p.y)
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
@@ -476,7 +477,7 @@ function frameRoute(coords: Coord[]) {
     const k = Math.min((box.r - box.l) / Math.max(1, x1 - x0), (box.b - box.t) / Math.max(1, y1 - y0))
     map.jumpTo({ center, zoom: Math.min(18.5, map.getZoom() + Math.log2(k)) })
   }
-  const end = { center: map.getCenter(), zoom: map.getZoom(), pitch: 35, bearing: start.bearing }
+  const end = { center: map.getCenter(), zoom: map.getZoom(), pitch: 45, bearing: start.bearing }
   if (calm) return
   map.jumpTo(start); map.easeTo({ ...end, duration: 1000, easing: ease })
 }

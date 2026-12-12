@@ -15,7 +15,6 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 export const TAB_ICONS: Record<string, IconName> = {
   index: 'pulse',
   harta: 'map',
-  comenzi: 'bag-handle',
   transport: 'bus',
 };
 
