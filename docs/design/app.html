@@ -9,18 +9,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
 <script type="module" src="https://unpkg.com/ionicons@7.4.0/dist/ionicons/ionicons.esm.js"></script>
 <style>
-/* v5 (12 dec, 17:00): negru + alb + verde #3DF5A0, poze alb-negru, fără cerc cu siglă, ora ca text, bara de jos sticlă doar cu iconițe.
+/* v6 (12 dec, 17:30): verde de semafor #00E05A, bara de jos pe toată lățimea cu chatul peste capătul ei, Comenzi ca o aplicație de livrare.
+   v5 (12 dec, 17:00): negru + alb + verde, poze alb-negru, fără cerc cu siglă, ora ca text, bara de jos sticlă doar cu iconițe.
    ZeroCoadă v4 + Acum (12 dec seara): prima pagină Acum, căutare care răspunde, chat în buton rotund dreapta jos.
    ZeroCoadă v3 (12 dec): energie de festival, identitate proprie. Poză de mulțime virată în indigo cu granulație în spate,
    titluri Anton condensate, sticlă indigo pe meniuri și panouri, butoane-pastilă lime.
    Reguli + port în Expo: docs/design/INTERFATA.md */
 :root{
   --ink:#050605; --ink2:#0C0E0C;
-  --acc:#3DF5A0; --on-acc:#03140B;
+  --acc:#00E05A; --on-acc:#001A0A;
   --t:#F6F7F4; --t2:rgba(246,247,244,.64); --t3:rgba(246,247,244,.40);
   --glass:rgba(18,20,18,.50); --glass-hi:rgba(22,24,22,.78); --edge:rgba(255,255,255,.12); --rim:rgba(255,255,255,.14);
   --red:#FFFFFF; --red-bg:rgba(255,255,255,.08); --red-edge:rgba(255,255,255,.22);
-  --ok:#3DF5A0; --mid:#F2D16B; --bad:#FF7A6E; --me:#3DA9FF;
+  --ok:#00E05A; --mid:#F2D16B; --bad:#FF7A6E; --me:#3DA9FF;
   --d:"Bricolage Grotesque",system-ui,sans-serif;
   --f:"DM Sans",system-ui,sans-serif;
   --spring:cubic-bezier(.32,.72,0,1);
@@ -63,7 +64,7 @@ ion-icon{display:block}
 .nav>:last-child:not(.time){margin-left:auto}
 /* ora: doar text, ca ceasul de pe ecranul blocat, fără bulă */
 .time{display:flex;align-items:center;gap:8px;margin-right:auto;padding-left:6px;font-family:var(--d);font-size:30px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-shadow:0 2px 14px rgba(0,0,0,.5)}
-.time i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(61,245,160,.18);animation:blink 1.4s infinite}
+.time i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(0,224,90,.18);animation:blink 1.4s infinite}
 .round{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:var(--glass);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--rim)}
 .pill{height:48px;border-radius:999px;padding:0 18px;background:var(--acc);color:var(--on-acc);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:8px;
   box-shadow:0 6px 18px rgba(0,0,0,.28);transition:transform .2s var(--spring)}
@@ -102,7 +103,7 @@ ion-icon{display:block}
 .state ion-icon{font-size:34px;margin:0 auto;color:var(--t3)}
 
 /* ---------- bara de taburi ---------- */
-#tabs{position:absolute;left:16px;bottom:18px;width:232px;height:60px;border-radius:999px;display:flex;align-items:center;justify-content:space-around;padding:0 8px;z-index:20;
+#tabs{position:absolute;left:12px;right:12px;bottom:16px;height:64px;border-radius:999px;display:flex;align-items:center;justify-content:space-around;padding:0 74px 0 10px;z-index:20;
   background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02));backdrop-filter:blur(14px) saturate(180%) brightness(1.1);-webkit-backdrop-filter:blur(14px) saturate(180%) brightness(1.1);
   border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.06),0 12px 30px rgba(0,0,0,.35)}
 #tabs button{position:relative;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.55);transition:color .25s,transform .2s var(--spring)}
@@ -120,7 +121,7 @@ ion-icon{display:block}
 #intrare .h1{font-size:60px}
 .field{height:56px;width:100%;border-radius:999px;padding:0 22px;font-size:17px;outline:none;margin:22px 0 10px;color:var(--t)}
 .field::placeholder{color:var(--t3)}
-.field:focus{border-color:rgba(61,245,160,.6)}
+.field:focus{border-color:rgba(0,224,90,.6)}
 
 /* ---------- hartă ---------- */
 #harta iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--ink)}
@@ -161,7 +162,7 @@ ion-icon{display:block}
 /* cardul de rezultat */
 .card{border-radius:20px;padding:12px 14px;margin-bottom:8px;animation:rise .55s var(--spring) both}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
-.card.first{border-color:rgba(61,245,160,.55);background:linear-gradient(180deg,rgba(61,245,160,.10),rgba(12,14,12,.6) 45%)}
+.card.first{border-color:rgba(0,224,90,.55);background:linear-gradient(180deg,rgba(0,224,90,.10),rgba(12,14,12,.6) 45%)}
 .tag{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
 .cHead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .cHead b{font-family:var(--d);font-size:18px;font-weight:800;letter-spacing:-.035em;line-height:1.05}
@@ -193,7 +194,7 @@ ion-icon{display:block}
 .rowOrd{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);border:1px solid var(--edge);color:var(--t);flex:none}
 .rowOrd ion-icon{font-size:16px}
 .skel{height:150px;border-radius:20px;margin-bottom:10px;position:relative;overflow:hidden}
-.skel:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(61,245,160,.06),transparent);animation:sh 1.2s infinite}
+.skel:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(0,224,90,.06),transparent);animation:sh 1.2s infinite}
 @keyframes sh{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 
 /* ---------- chat ---------- */
@@ -260,6 +261,23 @@ ion-icon{display:block}
 .payBar{position:absolute;left:12px;right:12px;bottom:82px;border-radius:999px;padding:6px 6px 6px 24px;display:flex;align-items:center;justify-content:space-between;z-index:6}
 .payBar b{font-family:var(--d);font-size:28px;font-weight:800;letter-spacing:-.04em}
 
+/* comenzi: titlu mic ca la Apple, categorii, rânduri cu minute colorate ca semaforul */
+.oHead{padding:124px 4px 16px}
+.oHead .sub{display:block;margin-top:8px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
+.cats{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 16px;padding:0 16px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:none;height:42px;border-radius:999px;padding:0 16px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;background:rgba(255,255,255,.07);border:1px solid var(--edge);transition:background .2s,color .2s,transform .2s var(--spring)}
+.cat ion-icon{font-size:17px}
+.cat.on{background:var(--t);color:#000;border-color:var(--t)}
+.oList{display:flex;flex-direction:column;gap:8px}
+.oRow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border-radius:22px;padding:14px 16px;animation:rise .5s var(--spring) both}
+.oMin{font-family:var(--d);font-size:34px;font-weight:800;letter-spacing:-.05em;line-height:1;min-width:64px;font-variant-numeric:tabular-nums}
+.oMin small{font-family:var(--f);font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--t2);margin-left:3px}
+.oTxt{flex:1;min-width:0}
+.oTxt b{display:block;font-size:17px;font-weight:700}
+.oTxt span{display:block;font-size:13px;color:var(--t2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oRow>ion-icon{font-size:18px;color:var(--t3)}
+
 /* ---------- transport ---------- */
 #transport .bg{background-image:url(img/crowd-stage.jpg);background-position:50% 30%}
 .seg{display:flex;border-radius:999px;padding:4px;margin-top:20px}
@@ -274,7 +292,7 @@ ion-icon{display:block}
 .load{height:5px;background:rgba(255,255,255,.08);border-radius:3px;margin-top:8px;overflow:hidden}
 .load i{display:block;height:100%;border-radius:3px}
 .dep .info span{font-size:12px;color:var(--t2);display:block;margin-top:5px}
-.dep.rec{background:rgba(61,245,160,.08)}
+.dep.rec{background:rgba(0,224,90,.08)}
 .rtag{font-size:10px;color:var(--on-acc);background:var(--acc);padding:2px 7px;border-radius:999px}
 .book{height:38px;padding:0 15px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--edge);font-size:14px;font-weight:700}
 .dep.rec .book{background:var(--acc);color:var(--on-acc);border:0}
@@ -313,7 +331,7 @@ ion-icon{display:block}
 .eq{display:flex;align-items:flex-end;gap:3px;height:46px;margin-top:12px}
 .eq i{flex:1;border-radius:2px;background:var(--acc);opacity:.85;transform-origin:bottom;animation:eq 1.2s ease-in-out infinite alternate}
 @keyframes eq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
-.tip{border-radius:28px;padding:18px;margin-top:10px;border-color:rgba(61,245,160,.5);background:linear-gradient(180deg,rgba(61,245,160,.12),var(--glass) 60%)}
+.tip{border-radius:28px;padding:18px;margin-top:10px;border-color:rgba(0,224,90,.5);background:linear-gradient(180deg,rgba(0,224,90,.12),var(--glass) 60%)}
 .tip .tag{margin-bottom:6px}
 .tip b{display:block;font-family:var(--d);font-size:26px;font-weight:800;letter-spacing:-.035em;line-height:1.05}
 .tip p{font-size:15px;line-height:1.4;color:var(--t2);margin:8px 0 14px}
@@ -322,7 +340,7 @@ ion-icon{display:block}
 .need .q em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--t3);text-transform:uppercase}
 
 /* ---------- butonul de chat (colț dreapta jos) + foaia de chat ---------- */
-#fab{position:absolute;right:16px;bottom:20px;z-index:25;width:56px;height:56px;border-radius:50%;background:var(--acc);color:var(--on-acc);display:none;place-items:center;font-size:23px;
+#fab{position:absolute;right:16px;bottom:18px;z-index:25;width:60px;height:60px;border-radius:50%;background:var(--acc);color:var(--on-acc);display:none;place-items:center;font-size:23px;
   box-shadow:0 10px 28px rgba(0,0,0,.45);transition:transform .25s var(--spring),bottom .4s var(--spring)}
 #fab.on{display:grid}
 #fab:active{transform:scale(.92)}
@@ -525,9 +543,9 @@ function go(id){
 // ---------- butonul de chat + foaia ----------
 const fab=$('#fab');
 function placeFab(){
-  // Pe hartă stă deasupra panoului de jos; altfel pe același rând cu bara de taburi, în dreapta ei.
+  // Pe hartă stă deasupra panoului de jos; altfel peste capătul din dreapta al barei de taburi.
   const onMap=$('#harta').classList.contains('on'),sh=$('#sheet');
-  fab.style.bottom=(onMap&&!sh.classList.contains('min')?sh.offsetHeight+92:20)+'px';
+  fab.style.bottom=(onMap&&!sh.classList.contains('min')?sh.offsetHeight+92:18)+'px';
 }
 function openChat(seed){
   $('#chat').classList.add('on');$('#chat').setAttribute('aria-hidden','false');$('#shade').classList.add('on');fab.classList.remove('new');
@@ -748,9 +766,25 @@ function renderOrders(){
     const pk=$('#picked');if(pk)pk.onclick=()=>{order=null;localStorage.removeItem('zcOrder');renderOrders()};
     return;
   }
-  body.innerHTML=`<div class="hero"><div class="meta">Comenzi ${TRI} fără coadă</div><div class="h1">Comanzi aici.<br><span class="g">Ridici direct.</span></div>
-    <p class="lead">Alegi un bar sau o tarabă, plătești din aplicație și primești un cod. Te anunțăm când e gata.</p></div>
-    <button class="btn p w" data-go="cauta"><ion-icon name="search"></ion-icon>Caută ce vrei</button>`;
+  // Fără slogan: titlu scurt, categorii și localurile ordonate după cât de repede ai comanda în mână (ca în aplicațiile de livrare).
+  const CATS=[['top','Cel mai rapid','flash',null],...ITEMS.gDrink.map(([k,n,ic,r])=>[k,n,ic,r]),...ITEMS.gFood.filter(x=>x[0]!=='food').map(([k,n,ic,r])=>[k,n,ic,r])];
+  const cat=renderOrders.cat||'top';
+  body.innerHTML=`<div class="oHead"><div class="h1">Comenzi</div><span class="sub">Plătești aici ${TRI} ridici cu codul</span></div>
+    <div class="cats">${CATS.map(([k,n,ic])=>`<button class="cat press${k===cat?' on':''}" data-cat="${k}"><ion-icon name="${ic}"></ion-icon>${n}</button>`).join('')}</div>
+    <div class="oList" id="oList">${'<div class="skel glass" style="height:76px"></div>'.repeat(4)}</div>`;
+  body.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{renderOrders.cat=b.dataset.cat;renderOrders()});
+  const c=CATS.find(x=>x[0]===cat);
+  const reqs=c[3]?[c[3]]:[{products:['bere']},{category:'drink'},{category:'food'}];
+  Promise.all(reqs.map(r=>fastest(r).catch(()=>[]))).then(rs=>{
+    if(renderOrders.cat!==undefined&&renderOrders.cat!==cat&&cat!=='top')return;
+    const seen=new Set(),opts=rs.flat().filter(o=>!seen.has(o.place_id)&&seen.add(o.place_id)).sort((a,b)=>a.total_min-b.total_min);
+    const L=$('#oList');if(!L)return;
+    L.innerHTML=opts.map((o,i)=>`<button class="oRow glass press" data-pl="${esc(o.place_id)}" data-ids="${esc((o.menu_item_ids||[]).join(','))}" style="animation-delay:${i*50}ms">
+        <div class="oMin" style="color:${qc(o.queue_min)}">${R(o.total_min)}<small>min</small></div>
+        <div class="oTxt"><b>${esc(o.name)}</b><span>${c[3]?esc(o.label)+(o.price_lei?' · '+o.price_lei+' lei':''):'coadă '+R(o.queue_min)+' min · la '+R(o.walk_min)+' min de mers'}</span></div>
+        <ion-icon name="chevron-forward"></ion-icon></button>`).join('')||'<div class="state">Nimic deschis acum.</div>';
+    L.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>openMenu(b.dataset.pl,c[3]&&b.dataset.ids?b.dataset.ids.split(','):[]));
+  });
 }
 $('#pay').onclick=()=>{
   const sel=menu.items.filter(it=>cart[it.id]),lines=sel.map(it=>({name:it.name,qty:cart[it.id],price:it.price_lei}));
