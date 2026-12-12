@@ -182,7 +182,49 @@ function closeSheet() {
 const sheet = document.getElementById('sheet') as HTMLElement
 // aplicația își ascunde bara de taburi cât fișa e deschisă: orice închidere (loc, prieten, întâlnire, tras în jos) îi spune asta,
 // altfel bara rămânea ascunsă după fișa unui prieten și aplicația nu mai avea navigare
-new MutationObserver(() => { if (sheet.hidden) send({ type: 'placeClosed', payload: undefined }) }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] })
+// Morph ca în iOS: fișa se naște din lucrul atins (bulina locului, avatarul prietenului): o formă pleacă din cercul lui
+// și se întinde cu arc până la fișă, fișa apare peste ea; la închidere fișa se strânge înapoi în cerc.
+let lastDown: { el: HTMLElement | null; t: number } = { el: null, t: 0 }
+let morphSrc: HTMLElement | null = null
+addEventListener('pointerdown', e => { lastDown = { el: (e.target as Element).closest?.('.tag, .fr, .meet') as HTMLElement | null, t: performance.now() } }, true)
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const cssVar = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
+function ghost(from: DOMRect, to: DOMRect, fromR: string, toR: string, fromBg: string, toBg: string, opening: boolean) {
+  const g = document.createElement('div')
+  g.className = 'ghost'
+  document.body.appendChild(g)
+  const box = (r: DOMRect, rad: string, bg: string) => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: rad, background: bg })
+  const frames = opening
+    // culoarea bulinei trece repede în sticla fișei (și invers abia la capăt), ca forma să nu rămână colorată pe drum
+    ? [{ ...box(from, fromR, fromBg), opacity: 1 }, { background: toBg, offset: 0.3 }, { opacity: 1, offset: 0.8 }, { ...box(to, toR, toBg), opacity: 0 }]
+    : [{ ...box(from, fromR, fromBg), opacity: 1 }, { background: fromBg, offset: 0.65 }, { opacity: 1, offset: 0.85 }, { ...box(to, toR, toBg), opacity: 0 }]
+  g.animate(frames, opening ? { duration: 640, easing: cssVar('--spring-open') || 'ease-out' } : { duration: 380, easing: 'cubic-bezier(.3,0,.2,1)' }).finished.then(() => g.remove(), () => g.remove())
+}
+const visualOf = (el: HTMLElement) => (el.querySelector('.dot, .av, .flag') as HTMLElement | null) ?? el
+new MutationObserver(() => {
+  if (sheet.hidden) send({ type: 'placeClosed', payload: undefined })
+  if (reduceMotion.matches) return
+  if (!sheet.hidden) {
+    const el = lastDown.el && performance.now() - lastDown.t < 1500 ? lastDown.el : null
+    lastDown = { el: null, t: 0 }
+    morphSrc = el
+    if (!el) return
+    const v = visualOf(el), vs = getComputedStyle(v), ss = getComputedStyle(sheet)
+    sheet.style.transition = 'none'
+    const to = sheet.getBoundingClientRect()
+    ghost(v.getBoundingClientRect(), to, vs.borderRadius, ss.borderRadius, vs.backgroundColor, cssVar('--glassSolid') || ss.backgroundColor, true)
+    sheet.animate([{ opacity: 0, transform: ss.transform + ' scale(.94)' }, { opacity: 0, offset: 0.45 }, { opacity: 1, transform: ss.transform }], { duration: 640, easing: cssVar('--spring-open') || 'ease-out' })
+      .finished.finally(() => { sheet.style.transition = '' })
+  } else if (morphSrc?.isConnected) {
+    // măsurăm fișa cât încă stă pe loc (tranziția ei nu a pornit), apoi o ascundem pe loc și forma se strânge în cerc
+    const from = sheet.getBoundingClientRect(), ss = getComputedStyle(sheet)
+    sheet.style.transition = 'none'
+    requestAnimationFrame(() => { sheet.style.transition = '' })
+    const v = visualOf(morphSrc), vs = getComputedStyle(v)
+    ghost(from, v.getBoundingClientRect(), ss.borderRadius, vs.borderRadius, cssVar('--glassSolid') || ss.backgroundColor, vs.backgroundColor, false)
+    morphSrc = null
+  }
+}).observe(sheet, { attributes: true, attributeFilter: ['hidden'] })
 // ciupitul pe touchpad / Ctrl+rotiță în afara hărții ar mări toată pagina (fișa iese din ecran); harta își face zoom-ul ei
 addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault() }, { passive: false })
 addEventListener('gesturestart', e => e.preventDefault())
