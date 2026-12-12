@@ -21,6 +21,7 @@ import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
 import { queueLevel } from '@/lib/minutes';
 import { LIT, LitFill } from '@/components/v4/Lit';
+import { Appear, Morph } from '@/lib/motion';
 import { v4, v4fonts, v4queue } from '@/theme';
 
 const PHOTO = require('../../../assets/images/crowd-stage.jpg');
@@ -187,6 +188,9 @@ export default function AcumTab() {
 
         {answer ? (
           <View style={styles.answer} accessibilityLiveRegion="polite">
+            {/* se încarcă → răspuns: cutia crește cu arc, răspunsul apare */}
+            <Morph>
+            <Appear key={answer.s}>
             {answer.s === 'loading' ? (
               <Glass style={[styles.stateBox, { minHeight: 140, justifyContent: 'center' }]}>
                 <ActivityIndicator color={v4.text2} />
@@ -215,6 +219,8 @@ export default function AcumTab() {
                 </Pressable>
               </>
             )}
+            </Appear>
+            </Morph>
           </View>
         ) : null}
 
@@ -391,7 +397,7 @@ const styles = StyleSheet.create({
   setmetaText: { fontFamily: v4fonts.medium, fontSize: 12, color: v4.text2, flexShrink: 1, fontVariant: ['tabular-nums'] },
   ask: { marginTop: 22, height: 58, borderRadius: 999, paddingLeft: 20, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },
   askInput: { flex: 1, minWidth: 0, height: '100%', fontFamily: v4fonts.body, fontSize: 16, color: v4.text, outlineStyle: 'none' } as never,
-  askGo: { width: 46, height: 46, borderRadius: 23, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center', ...LIT },
+  askGo: { width: 46, height: 46, borderRadius: 23, ...LIT, alignItems: 'center', justifyContent: 'center' },
   // rândul curge până la marginea ecranului, nu se taie în marginea conținutului
   hintsBleed: { marginHorizontal: -16 },
   hints: { gap: 6, paddingTop: 10, paddingHorizontal: 16 },

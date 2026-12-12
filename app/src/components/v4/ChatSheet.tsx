@@ -24,7 +24,7 @@ const Chat = ChatScreen as unknown as ChatScreenWithSeed;
 export function ChatTabButton() {
   const { open } = useChatSheet();
   return (
-    <Pressable onPress={() => open()} onPressIn={rememberPress} accessibilityRole="button" accessibilityLabel="Întreabă asistentul" style={({ pressed }) => [styles.fab, pressed && { transform: [{ scale: 0.92 }] }]}>
+    <Pressable onPress={() => open()} onPressIn={rememberPress} accessibilityRole="button" accessibilityLabel="Întreabă asistentul" style={({ pressed }) => [styles.fab, pressed && { transform: [{ scale: 0.96 }] }]}>
       <LitFill />
       <Ionicons name="chatbubble-ellipses" size={24} color={v4.onAccent} />
     </Pressable>
@@ -91,10 +91,9 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: v4.accent,
+    ...LIT,
     alignItems: 'center',
     justifyContent: 'center',
-    ...LIT,
   },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 40, backgroundColor: 'rgba(2,3,2,0.55)' },
   sheetBox: { position: 'absolute', left: 0, right: 0, maxWidth: 640, marginHorizontal: 'auto', bottom: 0, zIndex: 41 },

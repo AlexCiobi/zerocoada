@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
   soldOutText: { fontFamily: v4fonts.bold, fontSize: 11, letterSpacing: 0.4, color: v4.bad },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   stepBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: v4.glassEdge },
-  stepAdd: { backgroundColor: v4.accent, borderWidth: 0, ...LIT },
+  stepAdd: { ...LIT },
   qty: { fontFamily: v4fonts.display, fontSize: 22, letterSpacing: -0.3, color: v4.text, minWidth: 16, textAlign: 'center' },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 22, padding: 14, marginTop: 16 },
   noticeText: { flex: 1, fontFamily: v4fonts.medium, fontSize: 14, lineHeight: 20, color: v4.text },

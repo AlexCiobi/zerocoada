@@ -1,7 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { usePathname } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,7 +8,7 @@ import { Glass } from '@/components/v4/Glass';
 import { useTabBarSpace } from '@/lib/layout';
 import { useMessages } from '@/lib/messages';
 import { useRoute } from '@/lib/route';
-import { animate } from '@/lib/motion';
+import { useExit } from '@/lib/motion';
 import { v4, v4fonts } from '@/theme';
 
 const ICON: Record<string, ComponentProps<typeof Ionicons>['name']> = { info: 'megaphone', offer: 'pricetag', warning: 'warning' };
@@ -17,24 +16,14 @@ const LABEL: Record<string, string> = { info: 'DE LA ORGANIZATORI', offer: 'OFER
 
 /** Banda cu mesajul organizatorului (contract: messages). Intră de sus, se închide cu X. */
 export function MessageBanner() {
-  const { current, dismiss } = useMessages();
+  const { current: now, dismiss } = useMessages();
   const { active } = useRoute();
   const { top } = useSafeAreaInsets();
   const path = usePathname();
   const onMap = path === '/harta';
   const tabSpace = useTabBarSpace();
-  const y = useRef(new Animated.Value(-40)).current;
-  const fade = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (!current) return;
-    y.setValue(-40);
-    fade.setValue(0);
-    Animated.parallel([
-      animate(y, 0, 'pop'),
-      Animated.timing(fade, { toValue: 1, duration: 200, useNativeDriver: true }),
-    ]).start();
-  }, [current?.id, y, fade]);
+  // intră cu arc, iar la X se strânge și se stinge (ține ultimul mesaj cât iese)
+  const { shown: current, p } = useExit(now);
 
   if (!current) return null;
 
@@ -44,7 +33,11 @@ export function MessageBanner() {
   const warning = current.kind === 'warning';
 
   return (
-    <Animated.View style={[styles.wrap, pos, { opacity: fade, transform: [{ translateY: y }] }]} accessibilityLiveRegion="polite">
+    <Animated.View
+      key={current.id}
+      pointerEvents={now ? 'auto' : 'none'}
+      style={[styles.wrap, pos, { opacity: p.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }), transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [onMap ? -24 : 24, 0] }) }, { scale: p.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}
+      accessibilityLiveRegion="polite">
       <Glass style={styles.band} edge={warning ? 'rgba(255,59,48,0.55)' : v4.softEdge}>
         <View style={[styles.tint, warning && { backgroundColor: 'rgba(255,59,48,0.10)' }]} pointerEvents="none" />
         <Ionicons name={ICON[current.kind] ?? 'megaphone'} size={20} color={warning ? v4.bad : v4.text} style={{ marginTop: 2 }} />

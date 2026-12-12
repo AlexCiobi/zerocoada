@@ -25,7 +25,8 @@ export default function TabLayout() {
           <ChatSheet />
         </>
       )}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: v4.ink } }}>
+      // ecranele trec unul în altul (cross-fade), nu sar
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: v4.ink }, animation: 'fade' }}>
       {TABS.map((t) => (
         <Tabs.Screen
           key={t.name}

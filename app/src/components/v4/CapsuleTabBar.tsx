@@ -31,6 +31,10 @@ export function CapsuleTabBar({ state, descriptors, emitter, navigateToTab }: Bo
   const [spots, setSpots] = useState<Record<string, number>>({});
   const x = useRef(new Animated.Value(0)).current;
   const placed = useRef(false);
+  // pe Hartă fișa locului coboară peste capsulă, ca în Apple Maps: capsula coboară și ea (nu dispare dintr-odată)
+  const hidden = !desktop && path === '/harta' && sheetOpen;
+  const hide = useRef(new Animated.Value(hidden ? 1 : 0)).current;
+  useEffect(() => { animate(hide, hidden ? 1 : 0, hidden ? 'close' : 'open').start(); }, [hidden, hide]);
   const activeKey = state.routes[state.index]?.key;
   const target = activeKey ? spots[activeKey] : undefined;
   useEffect(() => {
@@ -38,10 +42,11 @@ export function CapsuleTabBar({ state, descriptors, emitter, navigateToTab }: Bo
     if (!placed.current) { x.setValue(target); placed.current = true; }
     else animate(x, target, 'slide').start();
   }, [target, x]);
-  // pe Hartă fișa locului coboară peste capsulă, ca în Apple Maps
-  if (!desktop && path === '/harta' && sheetOpen) return null;
   return (
-    <View style={[styles.wrap, { bottom: TAB_BAR_BOTTOM + Math.max(bottom - 8, 0) }]} pointerEvents="box-none">
+    <Animated.View
+      style={[styles.wrap, { bottom: TAB_BAR_BOTTOM + Math.max(bottom - 8, 0), opacity: hide.interpolate({ inputRange: [0, 1], outputRange: [1, 0], extrapolate: 'clamp' }), transform: [{ translateY: hide.interpolate({ inputRange: [0, 1], outputRange: [0, 120] }) }] }]}
+      pointerEvents={hidden ? 'none' : 'box-none'}
+      aria-hidden={hidden}>
       <Glass style={styles.capsule}>
         <View style={styles.row} accessibilityRole="tablist">
           {target !== undefined ? <Animated.View pointerEvents="none" style={[styles.pill, styles.pillOn, { transform: [{ translateX: x }] }]} /> : null}
@@ -68,7 +73,7 @@ export function CapsuleTabBar({ state, descriptors, emitter, navigateToTab }: Bo
           <ChatTabButton />
         </View>
       </Glass>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -81,7 +86,7 @@ function Tab({ title, icon, focused, onPress, onX }: { title: string; icon: Icon
       accessibilityState={{ selected: focused }}
       aria-selected={focused}
       onLayout={(e) => onX(Math.round(e.nativeEvent.layout.x + (e.nativeEvent.layout.width - PILL_W) / 2))}
-      style={({ pressed }) => [styles.tab, pressed && { transform: [{ scale: 0.92 }] }]}>
+      style={({ pressed }) => [styles.tab, pressed && { transform: [{ scale: 0.96 }] }]}>
       {/* tabul activ: pastila (desenată o dată în bară, alunecă) în spate, iconița și eticheta verzi */}
       <View style={styles.cell}>
         <Ionicons name={icon} size={21} color={focused ? v4.accent : v4.text} />

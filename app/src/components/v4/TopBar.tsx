@@ -19,7 +19,7 @@ export function TopBar({ onBack }: { right?: 'clock'; onBack?: () => void }) {
     <LinearGradient pointerEvents="none" colors={[v4.ink, 'rgba(5,6,5,0.82)', 'rgba(5,6,5,0)']} locations={[0, 0.55, 1]} style={[styles.fade, { height: barTop + 48 + 22 }]} />
     <View style={[styles.wrap, { top: barTop }]} pointerEvents="box-none">
       {onBack ? (
-        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Înapoi" hitSlop={8} style={({ pressed }) => [{ marginRight: 10 }, pressed && { transform: [{ scale: 0.92 }] }]}>
+        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Înapoi" hitSlop={8} style={({ pressed }) => [{ marginRight: 10 }, pressed && { transform: [{ scale: 0.96 }] }]}>
           <Glass style={styles.back}><Ionicons name="chevron-back" size={22} color={v4.text} /></Glass>
         </Pressable>
       ) : null}

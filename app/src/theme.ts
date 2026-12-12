@@ -9,7 +9,8 @@ export const colors = {
   text: '#F6F7F4',
   muted: 'rgba(246,247,244,0.66)',
   accent: '#00E05A',
-  accentText: '#001A0A',
+  /** text pe o suprafață „aprinsă” (LIT): verde, nu negru pe verde */
+  accentText: '#00E05A',
   hot: '#FF3B30',
   ok: '#00E05A',
   mid: '#F2D16B',
@@ -30,7 +31,8 @@ export const radius = { card: 28, pill: 999, field: 16 } as const;
 export const v4 = {
   ink: '#050605',
   accent: '#00E05A',
-  onAccent: '#001A0A',
+  /** text pe o suprafață „aprinsă” (LIT): verde, nu negru pe verde */
+  onAccent: '#00E05A',
   text: '#F6F7F4',
   text2: 'rgba(246,247,244,0.66)',
   text3: 'rgba(246,247,244,0.55)',

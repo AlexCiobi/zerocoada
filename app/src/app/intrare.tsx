@@ -76,7 +76,7 @@ export default function Intrare() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg, alignItems: 'center' },
   wrap: { flex: 1, width: '100%', maxWidth: 480, padding: 12, justifyContent: 'space-between' },
-  logo: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  logo: { width: 48, height: 48, borderRadius: 24, ...LIT, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   hero: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 8, paddingBottom: 28 },
   meta: { fontFamily: fonts.body, fontSize: 15, color: colors.muted, marginBottom: 10 },
   brand: { fontFamily: fonts.title, fontSize: 42, letterSpacing: -1.1, lineHeight: 46, color: colors.text },
@@ -97,10 +97,9 @@ const styles = StyleSheet.create({
   button: {
     height: 54,
     borderRadius: radius.pill,
-    backgroundColor: colors.accent,
+    ...LIT,
     alignItems: 'center',
     justifyContent: 'center',
-    ...LIT,
   },
   // fără nume: sticlă stinsă, nu verde pe jumătate; se aprinde când poți intra
   buttonOff: { backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: colors.line, boxShadow: 'none' },

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import type { Card, ChatMessage, ChatResponse, ChatScreenProps, Optiune } from '../../../shared/types'
 import { LIT, LitFill } from '@/components/v4/Lit'
+import { Appear } from '@/lib/motion'
 import { colors as C, fonts } from '@/theme'
 
 // Culorile și literele vin din theme.ts: când tema aplicației se schimbă, chatul o urmează.
@@ -79,7 +80,7 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
           </View>
         }
         renderItem={({ item }) => (
-          <View style={{ gap: 8 }}>
+          <Appear style={{ gap: 8 }}>
             {!!item.content && (
               <View style={[s.bubble, item.role === 'user' ? s.me : s.bot]}>
                 <Text style={[s.body, item.role === 'user' && { color: C.text }]} onPress={item.retry ? () => send(item.retry!) : undefined}>{item.content}</Text>
@@ -87,13 +88,15 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
               </View>
             )}
             {item.cards?.map((c, i) => <CardView key={i} card={c} first={i === 0} onShowOnMap={onShowOnMap} />)}
-          </View>
+          </Appear>
         )}
         ListFooterComponent={busy ? (
+          <Appear>
           <View style={[s.bubble, s.bot, { flexDirection: 'row', gap: 8, alignItems: 'center' }]}>
             <ActivityIndicator color={C.muted} />
             {tick > 0 && <Text style={s.muted}>{THINKING[Math.min(tick - 1, THINKING.length - 1)]}</Text>}
           </View>
+          </Appear>
         ) : undefined}
       />
       {items.length > 0 && (
@@ -212,10 +215,10 @@ const s = StyleSheet.create({
   total: { fontFamily: F.display, fontSize: 32, color: C.accent, letterSpacing: -0.8 },
   parts: { flexDirection: 'row', gap: 12 },
   chip: { height: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.surface, justifyContent: 'center' },
-  btn: { marginTop: 8, height: 40, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', ...LIT },
+  btn: { marginTop: 8, height: 40, borderRadius: 999, ...LIT, alignItems: 'center', justifyContent: 'center' },
   btnText: { fontFamily: F.bold, fontSize: 14, color: C.accentText },
   inputRow: { flexDirection: 'row', gap: 8, padding: 16, borderTopWidth: 1, borderColor: C.line, backgroundColor: 'transparent' },
   input: { flex: 1, height: 52, borderRadius: 14, outlineStyle: 'none' as never, backgroundColor: C.surface2, paddingHorizontal: 16, color: C.text, fontFamily: F.body, fontSize: 15 },
-  send: { height: 52, paddingHorizontal: 20, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+  send: { height: 52, paddingHorizontal: 20, borderRadius: 999, ...LIT, alignItems: 'center', justifyContent: 'center' },
   sendText: { fontFamily: F.bold, fontSize: 15, color: C.accentText },
 })

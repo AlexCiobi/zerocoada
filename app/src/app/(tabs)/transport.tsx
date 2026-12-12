@@ -12,7 +12,7 @@ import { TopBar } from '@/components/v4/TopBar';
 import { fastest, taxi } from '@/lib/api';
 import { formatTime, useClock } from '@/lib/clock';
 import { useTabBarSpace } from '@/lib/layout';
-import { ZoomModal } from '@/lib/motion';
+import { Appear, Morph, ZoomModal } from '@/lib/motion';
 import { sendToMap } from '@/lib/map';
 import { usePosition } from '@/lib/position';
 import { supabase } from '@/lib/supabase';
@@ -298,11 +298,15 @@ export default function TransportTab() {
       <ZoomModal visible={!!sheet} onClose={() => setSheet(null)} kind="sheet" style={styles.sheetBox}>
         <View style={[styles.sheet, { paddingBottom: Math.max(bottom, 16) + 12 }]}>
           <View style={styles.grabber} />
+          <Morph>
+          <Appear key={shownSheet?.kind}>
           {shownSheet?.kind === 'confirm' ? (
             <Confirm t={shownSheet.t} wallet={wallet} busy={busy} msg={sheetMsg} onConfirm={() => confirmBook(shownSheet.t)} onClose={() => setSheet(null)} />
           ) : shownSheet?.kind === 'ticket' && booking ? (
             <Ticket b={booking} t={reserved} now={now} busy={busy} msg={sheetMsg} changesLeft={changesLeft} onCancel={cancel} onBoard={board} onClose={() => setSheet(null)} />
           ) : null}
+          </Appear>
+          </Morph>
         </View>
       </ZoomModal>
     </View>
@@ -357,7 +361,7 @@ const DepartureCard = memo(function DepartureCard({ t, stop, also, walk, first, 
         <Pressable onPress={() => (mine ? onTicket() : onBook(t))} disabled={!enabled} accessibilityRole="button" accessibilityState={{ disabled: !enabled }}
           style={({ pressed }) => [styles.btn, enabled && !mine && styles.lit, mine && styles.btnMine, !enabled && styles.btnOff, pressed && { transform: [{ scale: 0.96 }] }]}>
           {enabled && !mine ? <LitFill /> : null}
-          <Text style={[styles.btnText, !enabled && { color: v4.text2 }]} numberOfLines={1}>{label}</Text>
+          <Text style={[styles.btnText, mine && { color: v4.ink }, !enabled && { color: v4.text2 }]} numberOfLines={1}>{label}</Text>
         </Pressable>
         <Pressable onPress={() => onMap(t)} accessibilityRole="button" accessibilityLabel={`Arată pe hartă ${t.from_stop ?? ''}`}>
           <Glass style={styles.btn2}><Ionicons name="map" size={18} color={v4.text} /><Text style={styles.btn2Text}>Hartă</Text></Glass>
@@ -526,7 +530,7 @@ const styles = StyleSheet.create({
   barFill: { height: '100%', borderRadius: 3 },
   seats: { fontFamily: v4fonts.medium, fontSize: 13, color: v4.text2, marginTop: 6 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 14 },
-  btn: { flex: 1, height: 50, borderRadius: 999, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center' },
+  btn: { flex: 1, height: 50, borderRadius: 999, ...LIT, alignItems: 'center', justifyContent: 'center' },
   btnText: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.onAccent },
   btn2: { height: 50, borderRadius: 999, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8 },
   btn2Text: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text },
@@ -551,7 +555,7 @@ const styles = StyleSheet.create({
   changesText: { fontFamily: v4fonts.bold, fontSize: 13, color: v4.soft },
   lost: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 18, backgroundColor: 'rgba(255,122,110,0.12)', borderWidth: 1, borderColor: 'rgba(255,122,110,0.45)' },
   lostText: { flex: 1, fontFamily: v4fonts.bold, fontSize: 14, color: v4.text },
-  sheetBtn: { height: 54, borderRadius: 999, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center', marginTop: 18, ...LIT },
+  sheetBtn: { height: 54, borderRadius: 999, ...LIT, alignItems: 'center', justifyContent: 'center', marginTop: 18 },
   sheetLink: { alignSelf: 'center', paddingVertical: 14 },
   sheetLinkText: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.text2 },
   deposit: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16, padding: 14, borderRadius: 18, backgroundColor: v4.softBg, borderWidth: 1, borderColor: v4.softEdge },
@@ -565,7 +569,7 @@ const styles = StyleSheet.create({
   emptyText: { fontFamily: v4fonts.body, fontSize: 15, color: v4.text2, textAlign: 'center' },
   err: { fontFamily: v4fonts.body, fontSize: 13, color: v4.bad, marginTop: 16 },
   note: { fontFamily: v4fonts.body, fontSize: 12, lineHeight: 17, color: v4.text3, marginTop: 14, textAlign: 'center' },
-  ticket: { borderRadius: 30, padding: 20, backgroundColor: v4.accent, overflow: 'hidden' },
+  ticket: { borderRadius: 30, padding: 20, ...LIT, overflow: 'hidden' },
   tKicker: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.6, color: v4.onAccent },
   tCode: { fontFamily: v4fonts.display, fontSize: 96, lineHeight: 100, letterSpacing: -2.4, color: v4.onAccent, marginTop: 4 },
   tCut: { height: 24, justifyContent: 'center', marginVertical: 6 },

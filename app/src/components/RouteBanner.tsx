@@ -1,26 +1,24 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Glass } from '@/components/v4/Glass';
 import { useRoute } from '@/lib/route';
-import { animate } from '@/lib/motion';
+import { useExit } from '@/lib/motion';
 import { v4, v4fonts } from '@/theme';
 
 /** Banda de traseu v4 (app.html #routeBar): „Mergi spre” + locul, minutele de mers în lila, X = clearRoute. */
 export function RouteBanner() {
-  const { active, endRoute } = useRoute();
-  const y = useRef(new Animated.Value(-90)).current;
-
-  useEffect(() => {
-    if (active) animate(y, 0, 'pop').start();
-    else y.setValue(-90);
-  }, [active, y]);
+  const { active: now, endRoute } = useRoute();
+  // intră de sus cu arc și, la X, se ridică înapoi (nu dispare dintr-odată)
+  const { shown: active, p } = useExit(now);
 
   if (!active) return null;
   const minutes = Math.max(1, Math.round(active.walk_min));
   return (
-    <Animated.View style={[styles.wrap, { transform: [{ translateY: y }] }]} accessibilityLiveRegion="polite">
+    <Animated.View
+      pointerEvents={now ? 'auto' : 'none'}
+      style={[styles.wrap, { opacity: p.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }), transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [-90, 0] }) }, { scale: p.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}
+      accessibilityLiveRegion="polite">
       <Glass style={styles.band}>
         <View style={styles.textBox}>
           <Text style={styles.small}>MERGI SPRE</Text>

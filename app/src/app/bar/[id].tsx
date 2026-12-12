@@ -8,6 +8,7 @@ import { Glass } from '@/components/v4/Glass';
 import { countPeople, countProduct, fetchBarDemand, fetchMenu, fetchPlaceName, subscribeSignals } from '@/lib/demand';
 import { queueColor, useQueues } from '@/lib/queues';
 import { supabase } from '@/lib/supabase';
+import { LIT } from '@/components/v4/Lit';
 import { v4, v4fonts, v4queue } from '@/theme';
 
 /** Ecranul barmanilor (web, laptop la bar): cererea din ultimele 5 minute pe produs și stocul. */
@@ -257,7 +258,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: v4.ink },
   page: { padding: 20, gap: 16, width: '100%', maxWidth: 1400, alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' },
-  logo: { width: 52, height: 52, borderRadius: 26, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center' },
+  logo: { width: 52, height: 52, borderRadius: 26, ...LIT, alignItems: 'center', justifyContent: 'center' },
   modTitle: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.text },
   kicker: { fontFamily: v4fonts.medium, fontSize: 15, color: v4.text2 },
   title: { fontFamily: v4fonts.display, fontSize: 38, lineHeight: 42, letterSpacing: -1, color: v4.text },
@@ -279,7 +280,7 @@ const styles = StyleSheet.create({
   cardWide: { width: '48.8%', minWidth: 300, flexGrow: 1 },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   chip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
-  chipNew: { backgroundColor: v4.accent },
+  chipNew: { ...LIT },
   chipText: { fontFamily: v4fonts.bold, fontSize: 12, letterSpacing: 0.5, color: v4.ok },
   eta: { fontFamily: v4fonts.medium, fontSize: 15, color: v4.text2 },
   line: { fontFamily: v4fonts.display, fontSize: 30, lineHeight: 36, letterSpacing: -0.8, color: v4.text },
@@ -292,7 +293,7 @@ const styles = StyleSheet.create({
   stockName: { fontFamily: v4fonts.bold, fontSize: 17, color: v4.text },
   stockState: { fontFamily: v4fonts.bold, fontSize: 12, letterSpacing: 0.4, marginTop: 2 },
   stockBtn: { height: 44, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(255,122,110,0.16)' },
-  stockBtnBack: { backgroundColor: v4.accent, borderColor: v4.accent },
+  stockBtnBack: { ...LIT },
   live: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   liveCard: { flexGrow: 1, flexBasis: 220, borderRadius: 26, padding: 18, gap: 6 },
   liveN: { fontFamily: v4fonts.display, fontSize: 52, letterSpacing: -1.3, lineHeight: 56 },
@@ -300,7 +301,7 @@ const styles = StyleSheet.create({
   liveMeta: { fontFamily: v4fonts.medium, fontSize: 14, color: v4.text2 },
   helpRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 6 },
   help: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: v4.fill },
-  helpSent: { backgroundColor: v4.accent, borderColor: v4.accent },
+  helpSent: { ...LIT },
   helpText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.text },
   stockBtnText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.bad },
 });

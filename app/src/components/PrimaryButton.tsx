@@ -56,7 +56,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   primary: {
-    backgroundColor: v4.accent,
     ...LIT,
     overflow: 'visible',
   },

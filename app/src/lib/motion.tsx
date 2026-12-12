@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useReducer, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Modal, Platform, Pressable, StyleSheet, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 
 // Arcurile din SwiftUI (response = cât durează, dampingFraction = cât sare), traduse pentru Animated.spring.
@@ -114,3 +114,54 @@ export function ZoomModal({ visible, onClose, kind = 'zoom', style, children, cl
 }
 
 const styles = StyleSheet.create({ shade: { backgroundColor: 'rgba(2,3,2,0.6)' } });
+
+/**
+ * Morph: cutia își schimbă înălțimea cu arc când se schimbă conținutul (pas nou în SOS, rezervare → bilet, se încarcă → răspuns),
+ * în loc să sară. Conținutul se măsoară la mărimea lui naturală, cutia îl decupează cât crește sau scade.
+ */
+export function Morph({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const h = useRef(new Animated.Value(0)).current;
+  const known = useRef<number | null>(null);
+  const [, force] = useReducer((n: number) => n + 1, 0);
+  return (
+    <Animated.View style={[style, known.current === null ? null : { height: h, overflow: 'hidden' }]}>
+      <View
+        onLayout={(e) => {
+          const v = e.nativeEvent.layout.height;
+          if (known.current === null) { known.current = v; h.setValue(v); force(); return; }
+          if (Math.abs(v - known.current) < 1) return;
+          known.current = v;
+          if (reduce) h.setValue(v);
+          else Animated.spring(h, { toValue: v, useNativeDriver: false, ...springs.open }).start();
+        }}>
+        {children}
+      </View>
+    </Animated.View>
+  );
+}
+
+/** Apare: conținut nou se ridică ușor și se aprinde (arcul pop). Pune-i un key ca să se repete la fiecare stare nouă. */
+export function Appear({ children, style, delay = 0 }: { children: ReactNode; style?: StyleProp<ViewStyle>; delay?: number }) {
+  const p = useRef(new Animated.Value(0)).current;
+  useEffect(() => { animate(p, 1, 'pop', delay).start(); }, [p, delay]);
+  return (
+    <Animated.View
+      style={[style, { opacity: p.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }), transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 0 : 10, 0] }) }, { scale: p.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 1 : 0.98, 1] }) }] }]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/**
+ * Ieșire lină pentru ceva care dispare din stare (banda de traseu, mesajul organizatorului):
+ * ține ultima valoare montată cât se joacă ieșirea, apoi o scoate. `p` merge 1 → 0.
+ */
+export function useExit<T>(value: T | null | undefined) {
+  const [shown, setShown] = useState(value ?? null);
+  const p = useRef(new Animated.Value(value ? 1 : 0)).current;
+  useEffect(() => {
+    if (value) { setShown(value); animate(p, 1, 'pop').start(); }
+    else animate(p, 0, 'close').start(({ finished }) => finished && setShown(null));
+  }, [value, p]);
+  return { shown: value ?? shown, p };
+}

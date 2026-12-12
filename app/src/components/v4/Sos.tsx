@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Glass } from '@/components/v4/Glass';
 import { fastest } from '@/lib/api';
-import { rememberPress, ZoomModal } from '@/lib/motion';
+import { Appear, Morph, rememberPress, ZoomModal } from '@/lib/motion';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { sendSos, type SosKind } from '@/lib/sos';
@@ -93,6 +93,7 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
     // se deschide din butonul SOS și se strânge înapoi în el
     <ZoomModal visible={visible} onClose={close} style={[styles.sheetWrap, { paddingBottom: bottom + 16 }]}>
         <Glass style={styles.sheet}>
+        <Morph>
           <View style={styles.head}>
             <Text style={styles.kicker}>SOS</Text>
             {step.s !== 'sending' ? (
@@ -102,6 +103,8 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
             ) : null}
           </View>
 
+          {/* fiecare pas nou apare, iar cutia își schimbă înălțimea cu arc */}
+          <Appear key={step.s}>
           {step.s === 'choose' ? (
             <>
               <Text style={styles.h}>
@@ -180,12 +183,15 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
             </View>
           ) : null}
 
+          </Appear>
+
           {step.s !== 'sending' && step.s !== 'sent' ? (
             <Pressable onPress={() => Linking.openURL('tel:112')} accessibilityRole="link" accessibilityLabel="Sună la 112" style={styles.call}>
               <Ionicons name="call" size={16} color={v4.text2} />
               <Text style={styles.callText}>Pericol imediat? Sună la 112</Text>
             </Pressable>
           ) : null}
+        </Morph>
         </Glass>
     </ZoomModal>
   );
