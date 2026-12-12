@@ -1,79 +1,72 @@
-# Interfața aplicației (12 dec) — pentru Radu
+# Interfața aplicației v2 (12 dec) — pentru Radu
 
-Prototipul complet: `docs/design/app.html`. Îl deschizi în Safari (`cd docs/design && python3 -m http.server 4310`, apoi http://localhost:4310/app.html). Merge cu datele reale: `/api/fastest`, `/api/chat`, `/api/go`, Supabase (`sim_state`, `lineup`, `transport`, `menu_items`) și harta lui Andrei în iframe.
+Prototipul complet: `docs/design/app.html`. Îl deschizi așa: `cd docs/design && python3 -m http.server 4310`, apoi http://localhost:4310/app.html. Merge cu datele reale: `/api/fastest`, `/api/chat`, `/api/go`, Supabase (`sim_state`, `lineup`, `transport`, `menu_items`) și harta lui Andrei în iframe.
 
-Copiezi ce vezi acolo. Valorile de mai jos sunt fixe.
+Stilul e luat de pe site-ul de festival (beach-please.ro): poză de mulțime virată în verde, cu granulație, titluri condensate mari cu majuscule, meniuri de sticlă, butoane-pastilă verzi și o pastilă roșie cu numărătoare inversă. Nu folosim logo-ul sau numele lor.
 
-## Ideea în 3 reguli
+## Ce trebuie să faci identic
 
-1. **Sticla doar pe ce plutește.** Bara de taburi, căutarea și foaia de jos peste hartă, banda de traseu, câmpul de chat, toast-ul. Cardurile și listele sunt pline (`s1`), fără sticlă, fără umbre, fără gradiente.
-2. **Un singur accent:** lime `#D4FF3A`. Verde/galben/roșu doar pentru coadă. Nimic violet, nimic strălucitor.
-3. **Cifra e vedeta.** Minutele în font rotunjit, mare. Restul textului mic și calm.
+1. **Fundalul** fiecărui ecran (în afară de Hartă) e o poză din `docs/design/img/`, deja virată în verde și cu granulație. Peste ea, un gradient de la transparent sus la `#060D08` pe la 60–75% din înălțime, ca textul să se citească.
+   - Intrare + Comenzi: `crowd-confetti.jpg`; Caută: `crowd-hands.jpg`; Întreabă + Acasă: `crowd-stage.jpg`.
+   - Le copiezi în `app/assets/images/`. Sunt poze Unsplash, gratuite.
+2. **Bara de sus** pe fiecare ecran: capsulă de sticlă (sus 50, lateral 12, înălțime 56): triunghi verde + „ZEROCOADĂ” în Anton. În dreapta, un buton rotund de sticlă și/sau pastila verde (ceasul festivalului cu un punct care clipește, sau „COMENZI”).
+3. **Eroul** fiecărui ecran: rândul de date (Space Grotesk 700, 13, majuscule, cu triunghi verde între părți), apoi titlul Anton 58 cu majuscule pe două rânduri, al doilea rând verde. Exemplu: „CE VREI / **MAI REPEDE?**”.
+4. **Bara de taburi**: capsulă de sticlă jos (12 lateral, 22 de jos, înălțime 66). Tabul activ e o pastilă verde mai lată, cu iconiță și eticheta scrisă cu majuscule. Celelalte taburi au doar iconița.
 
 ## Culori (`app/src/theme.ts`)
 
 ```ts
 export const colors = {
-  bg: '#0A0A0B', s1: '#141416', s2: '#1C1C1F', s3: '#26262A', line: '#27272A',
-  text: '#FAFAFA', text2: '#A1A1AA', text3: '#71717A',
-  accent: '#D4FF3A', onAccent: '#0A0A0B',
-  ok: '#3DFFA2', mid: '#FFC83D', bad: '#FF4D4D', me: '#3DA9FF', hot: '#FF3D8B',
-  glass: 'rgba(28,28,31,0.62)', glassEdge: 'rgba(255,255,255,0.10)',
+  ink: '#060D08',                       // fundalul
+  accent: '#4DF542', onAccent: '#04120A', // verdele și textul de pe el
+  text: '#F2F6EF', text2: 'rgba(226,240,224,0.64)', text3: 'rgba(226,240,224,0.40)',
+  glass: 'rgba(9,22,12,0.58)', glassEdge: 'rgba(190,255,180,0.12)',
+  red: '#FF5B4D', redBg: 'rgba(255,80,64,0.12)', redEdge: 'rgba(255,110,96,0.38)',
+  ok: '#4DF542', mid: '#FFC83D', bad: '#FF5B4D', me: '#3DA9FF',
 } as const;
-export const radius = { card: 24, tile: 20, sheet: 30, field: 14, pill: 999 } as const;
 ```
 
-## Litere
+## Litere (le ai deja instalate)
 
-- Fontul sistemului (SF Pro pe iPhone, Roboto pe Android): **nu mai încărcăm Anton / Space Grotesk**. În RN: nu pui `fontFamily`, doar `fontWeight`.
-- Cifrele de minute, codul comenzii, orele de plecare: `fontFamily: Platform.select({ ios: 'ui-rounded', default: undefined })`, `fontWeight: '700'`, `fontVariant: ['tabular-nums']`.
+- **Anton**: titluri, nume de locuri, toate cifrele mari (minute, cod comandă, ore). Mereu cu majuscule. `lineHeight` = 1.1 × mărimea, altfel diacriticele (Ă, Î) se lovesc de rândul de sus.
+- **Space Grotesk**: restul. Butoanele și etichetele în 700, majuscule, `letterSpacing` 0.5.
 
-| Ce | Mărime | Greutate | Altele |
-|---|---|---|---|
-| titlul mare al ecranului („Caută”) | 34 | 700 | letterSpacing -0.7 |
-| minutele pe cardul de rezultat | 56 (36 în chat) | 700 rotunjit | letterSpacing -2, primul card = accent |
-| codul comenzii / ora transportului | 72 | 800 rotunjit | pe fundal accent |
-| numele locului | 19 | 600 | |
-| text normal | 16 | 400 | |
-| etichete („De băut”, „drum”) | 13 | 600 | `text2`, fără majuscule |
+| Ce | Font | Mărime |
+|---|---|---|
+| titlul ecranului | Anton | 58 (66 pe Intrare) |
+| minutele pe cardul de rezultat | Anton | 84 (56 în chat), primul card verde |
+| codul comenzii / ora transportului | Anton | 96 |
+| numele locului pe card | Anton | 30 |
+| drum / coadă / prep (cifre) | Anton | 24, coada colorată ok/mid/bad |
+| butoane | Space Grotesk 700 majuscule | 15, înălțime 54 |
+| text normal | Space Grotesk 400/500 | 15–16 |
 
-## Sticla în Expo
+## Bucăți
 
-`npx expo install expo-blur` (tu, că e `package.json`-ul tău).
-
-```tsx
-<BlurView intensity={60} tint="dark" style={{ borderRadius: 999, overflow: 'hidden',
-  borderWidth: 1, borderColor: colors.glassEdge, backgroundColor: colors.glass }}>
-```
-Pe Android blur-ul e slab: `backgroundColor: colors.glass` rămâne ca rezervă, deci arată tot bine.
+- **Sticla**: `expo-blur` (`npx expo install expo-blur`) → `<BlurView intensity={50} tint="dark">` cu `backgroundColor: colors.glass`, `borderWidth: 1`, `borderColor: colors.glassEdge`. Pe Android e destul de bun și fără blur, pentru că fundalul semi-transparent rămâne.
+- **Buton principal**: pastilă `accent`, text `onAccent`, umbră verde (`shadowColor: '#4DF542', shadowOpacity: 0.3, shadowRadius: 13`). **Secundar**: sticlă cu margine.
+- **Pastila roșie cu numărătoare**: `redBg` + margine `redEdge`, text `red`. Stânga: iconiță + text cu majuscule („LUMEN DRIVE URCĂ ÎN”, „ULTIMA PLECARE ÎN”). Dreapta: cifre Anton 24 cu H/M/S mici. Se actualizează în fiecare secundă, din ora festivalului (`sim_state.sim_time`).
+- **Card de rezultat**: sticlă, colțuri 28. Primul card are marginea verde, „▼ CEL MAI RAPID” și butonul verde. Sus: numele (Anton) și prețul. Pe mijloc: minutele uriașe în stânga, în dreapta 3 coloane DRUM / COADĂ / PREP. Sub ele, bara de timp (lățimile = minutele: drum alb, coadă în culoarea cozii, prep gri). Jos: „DU-MĂ ACOLO” + buton cu pungă (doar la baruri și mâncare). Când camera vede coada: pastilă roșie mică cu un punct care clipește, „CAMERĂ LIVE · 95–130 OAMENI LA COADĂ”.
+- **Biletul** (comandă / transport): verde plin, colțuri 30, două semicercuri decupate pe margini și o linie punctată, cod uriaș în Anton.
 
 ## Ecranele
 
-| Tab | Ce are | Date |
-|---|---|---|
-| **Hartă** | harta pe tot ecranul (WebView `?mode=user`), sus pastilă de sticlă „Ce vrei? Bere, toaletă…” (duce la Caută), jos foaie de sticlă „Cel mai rapid acum” cu 3 pătrate (Bere / Toaletă / Apă gratuită: minute + nume loc) și „cine cântă” cu egalizator. La traseu: foaia dispare, sus apare banda „Mergi spre Bar 6 · 4 min” cu X (`clearRoute`). | 3 × `/api/fastest`, `lineup`, `sim_state` |
-| **Caută** | titlu mare, câmp, 3 grupuri: De băut (4 coloane), De mâncare (3 col., ultimul „Orice rapid” = `category: 'food'`), Locuri (3). Iconițe Ionicons în accent, fără emoji. | |
-| **Rezultate** | „‹ Caută”, titlul produsului, 3 carduri. Card: nume + preț, eticheta, insigna cameră (punct roșu care clipește), **minutele mari**, **bara de timp** (lățimea = minute: drum alb, coadă în culoarea cozii, preparare gri), legenda sub ea, „Du-mă acolo” + buton pungă (doar bar/mâncare). Primul card: margine lime, „Cel mai rapid”, buton lime. La încărcare 3 schelete, plus stările gol și eroare. | `/api/fastest`, `/api/go` |
-| **Întreabă** (chat) | titlu + ceas LIVE, linie sub antet. Fără mesaje: „Spune-mi ce vrei, îți spun unde.” + 4 sugestii ca rânduri despărțite de linii. Bulele: ale omului lime, ale AI-ului `s2`. Cardurile de loc în varianta mică. Jos: pastile de sticlă (Bere, Pizza, Toaletă, Gara, Cine cântă) și câmpul de sticlă cu butonul rotund lime. | `/api/chat` |
-| **Comenzi** | gol: mesaj + „Caută ceva”. Meniul unui loc: listă cu − 1 + , jos bara de sticlă „17 lei · Comandă”. După plată: **biletul lime** cu codul (B-85), locul, „gata la 07:04”, 3 pași (Trimisă / Se prepară / Gata), apoi „Arată pe hartă” (`focusPlace`) și „Am ridicat-o”. | `menu_items` (comanda e încă locală în prototip, `orders` după contract) |
-| **Acasă** (transport) | „Spre casă”, segmente Gara / Constanța / Mangalia / București, biletul lime cu ora („Fii la Poarta A la 02:50”), lista plecărilor: oră mare, mod, bară de ocupare, locuri libere, „Rezervă”. Cel mai gol = „Recomandat”, fundal lime 6%. | `transport` |
-| **Intrare** | „Iei ce vrei. **Fără coadă.**”, două cifre din simulare (9,3 vs 29,6 min), câmp nume, „Intră”. | |
-
-## Bara de taburi
-
-Capsulă de sticlă care plutește: 12 de la margini, 22 de jos, înălțime 64. Tabul activ = pastilă `rgba(255,255,255,0.10)` + iconiță și text lime. Etichete 10/600. Taburi: Hartă, Caută, Întreabă, Comenzi, Acasă. În expo-router: `tabBarStyle: { position: 'absolute', ... }` + `tabBarBackground: () => <BlurView .../>`. Conținutul fiecărui ecran lasă 120 jos ca să nu intre sub bară.
+| Tab | Conținut |
+|---|---|
+| **Intrare** | poză cu confetti, „10–11 IULIE ▼ COSTINEȘTI”, „IEI CE VREI. / **FĂRĂ COADĂ.**”, câmp de sticlă, „INTRĂ ÎN FESTIVAL”. |
+| **Hartă** | WebView cu harta pe tot ecranul, bara de sus (căutare + ceas). Jos, o foaie de sticlă „CEL MAI RAPID / **LÂNGĂ TINE**” cu 3 pătrate (Bere, Toaletă, Apă gratuită: minute în Anton + numele locului) și pastila roșie cu concertul. La „Du-mă acolo” foaia coboară și sus apare banda de sticlă cu locul și minutele în verde, plus X (`clearRoute`). |
+| **Caută** | „CE VREI / **MAI REPEDE?**”, câmp de sticlă, apoi DE BĂUT (4 pe rând), DE MÂNCARE (6), LOCURI (3): pătrate de sticlă cu iconițe verzi. Rezultate: „‹ ALTCEVA”, numele produsului mare și 3 carduri. |
+| **Întreabă** | „ZI CE VREI. / **ÎȚI ZIC UNDE.**”, 3 sugestii ca pastile de sticlă. Bulele omului sunt verzi, ale AI-ului de sticlă. Jos: chips de sticlă și câmpul de sticlă cu buton rotund verde. |
+| **Comenzi** | Gol: „COMANZI AICI. / **RIDICI DIRECT.**”. Meniul unui loc: listă de sticlă cu − 1 +, iar jos bara de sticlă cu totalul în Anton + „PLĂTEȘTE”. După plată: „SE FACE. / **TU NU STAI.**” și biletul cu codul și pașii TRIMISĂ / SE PREPARĂ / GATA. |
+| **Acasă** | „PLECI ACASĂ / **LA TIMP.**”, segmentele de destinație (activ = verde), pastila roșie „ULTIMA PLECARE ÎN”, biletul rezervat, apoi lista de plecări: ora în Anton, bara de ocupare, „REZERVĂ”. Cea mai goală plecare primește „RECOMANDAT”. |
 
 ## Mișcare
 
-- Apăsare: `scale 0.97`, spring (Reanimated `withSpring`, damping 18).
-- Cardurile intră de jos 14 px, unul după altul la 70 ms.
-- Banda de traseu și toast-ul coboară de sus cu spring.
-- Nimic nu se mișcă la scroll.
-
-## Ce NU facem (asta ar arăta a „slop”)
-
-Gradiente, strălucire în jurul butoanelor, text cu gradient, violet, emoji ca iconițe, umbre mari pe carduri, majuscule peste tot, sticlă pe carduri.
+- Eroul intră o dată, de jos (16 px, 0,7 s). Cardurile apar unul după altul, la 80 ms distanță.
+- La apăsare, butonul se micșorează la 0,96 cu un spring.
+- Tabul activ se lățește cu spring.
+- Granulația fundalului „fierbe” (4 pași pe secundă). În RN poți lăsa doar granulația din poză, fără animație.
 
 ## Pentru Andrei (harta)
 
-Pe Vercel harta zice „Lipsește map/.env: VITE_SUPABASE_URL și VITE_SUPABASE_ANON_KEY”: cozile de pe hartă sunt inventate. Pune cele două variabile în proiectul Vercel `zerocoada-map` și redeploy. Butoanele +/− din dreapta sus intră sub bara aplicației: în `mode=user` ar trebui ascunse (aplicația are deja pinch-zoom).
+Pe Vercel harta zice „Lipsește map/.env: VITE_SUPABASE_URL și VITE_SUPABASE_ANON_KEY”, deci cozile de pe hartă sunt inventate. Pune variabilele în proiectul Vercel `zerocoada-map` și refă deploy-ul. Accentul aplicației e acum `#4DF542`. Dacă vrei să se potrivească, schimbă și lime-ul de pe etichetele scenelor.
