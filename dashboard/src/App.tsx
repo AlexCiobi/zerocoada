@@ -152,7 +152,7 @@ export default function App() {
             <button aria-pressed={st?.speed !== 300} onClick={() => control({ speed: 60 })}>x60</button>
             <button aria-pressed={st?.speed === 300} onClick={() => control({ speed: 300 })}>x300</button>
           </div>
-          <button className="btn" onClick={() => confirm('Pornește noaptea din nou de la 20:00?') && control({ reset_requested: true })}>De la capăt</button>
+          <button className="btn" onClick={() => control({ reset_requested: true })}>De la capăt</button>
         </div>
       </header>
 
