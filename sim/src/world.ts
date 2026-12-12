@@ -208,20 +208,38 @@ export class World {
   private leave(p: Person) {
     const ok = (d: Dep) => goesTo(d, p.dest)
     const from = (d: Dep) => this.place(d.from) ?? this.places[0]
-    const dep = this.deps.find(d => ok(d) && d.min >= this.t + walkMin(p, from(d)))
+    const onBoard = new Map<string, number>()
+    for (const q of this.people) if (q.state === 'leave') onBoard.set(q.trip, (onBoard.get(q.trip) ?? 0) + 1)
+    const dep = this.pickDep(d => ok(d) && d.min >= this.t + walkMin(p, from(d)), onBoard)
     if (!dep) { p.state = 'gone'; return }
     const f = from(dep)
     p.trip = dep.id; p.state = 'leave'; p.lng = f.lng + this.jitter(0.0002); p.lat = f.lat + this.jitter(0.0002)
   }
   private depMin(id: string) { return this.deps.find(d => d.id === id)?.min ?? 0 }
 
-  // plecarea pe care o va lua fiecare om (estimare), pentru expected_load
-  private plannedDep(p: Person): string {
-    if (p.state === 'gone') return ''
-    if (p.state === 'leave') return p.trip
-    const at = Math.max(this.t, p.leaveAt) + 5
-    const d = this.deps.find(d => goesTo(d, p.dest) && d.min >= at)
-    return d?.id ?? ''
+  // prima plecare potrivită care mai are locuri (rezervările ocupă locuri); dacă toate sunt pline, prima potrivită
+  private pickDep(fits: (d: Dep) => boolean, load: Map<string, number>): Dep | undefined {
+    let first: Dep | undefined
+    for (const d of this.deps) {
+      if (!fits(d)) continue
+      first ??= d
+      if ((load.get(d.id) ?? 0) + d.booked < d.capacity) return d
+    }
+    return first
+  }
+
+  // plecarea pe care o va lua fiecare om (estimare), pentru expected_load; cine pleacă mai devreme ocupă primul locurile
+  private plannedDeps(): Map<Person, string> {
+    const out = new Map<Person, string>(), load = new Map<string, number>()
+    const add = (p: Person, id: string) => { out.set(p, id); load.set(id, (load.get(id) ?? 0) + 1) }
+    for (const p of this.people) if (p.state === 'leave') add(p, p.trip)
+    const rest = this.people.filter(p => p.state !== 'gone' && p.state !== 'leave').sort((a, b) => a.leaveAt - b.leaveAt)
+    for (const p of rest) {
+      const at = Math.max(this.t, p.leaveAt) + 5
+      const d = this.pickDep(d => goesTo(d, p.dest) && d.min >= at, load)
+      if (d) add(p, d.id)
+    }
+    return out
   }
 
   // ---------- ce iese din lume ----------
@@ -256,7 +274,7 @@ export class World {
 
   transportLoad(): { transport_id: string; expected_load: number; capacity: number }[] {
     const load = new Map<string, number>()
-    for (const p of this.people) { const d = this.plannedDep(p); if (d) load.set(d, (load.get(d) ?? 0) + 1) }
+    for (const d of this.plannedDeps().values()) load.set(d, (load.get(d) ?? 0) + 1)
     // rezervările mută oameni pe tranșa rezervată: îi scad din cea mai plină plecare spre aceeași destinație
     for (const d of this.deps) {
       if (!d.booked) continue
