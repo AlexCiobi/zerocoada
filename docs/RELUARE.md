@@ -5,9 +5,12 @@
 - Cameră: /camera.html (MediaPipe persoane + fețe, zoom pe zonă, interval estimat). Versiunea stabilă: /camera-v1.html și tag git `camera-v1`.
 - Intervalul camerei ajunge în queues.people_lo/hi, în engine (Optiune.camera), în chat (Qwen zice „măsurată live de cameră”) și pe fișele din ChatScreen.
 
-## Pentru Radu (aplicația)
-- Chatul: app/src/chat/ChatScreen.tsx (folosește `/api/chat`, fișe loc/transport/lineup/plan, insignă cameră LIVE).
-- Design nou propus (sticlă, stil Apple): docs/design/chat-glass.html. Încă NU e portat în ChatScreen.
+## Pentru Radu (aplicația): interfața e gata, de aici o preiei tu
+- **Ce copiezi:** prototipul `docs/design/app.html` (toate ecranele, cu date live). Pornești din `docs/design` cu `python3 -m http.server 4310`, apoi deschizi http://localhost:4310/app.html.
+- **Valorile exacte** (culori pentru `theme.ts`, fonturi, mărimi, sticlă cu `expo-blur`, fiecare ecran pe rând): `docs/design/INTERFATA.md`.
+- **Instalezi:** `npx expo install expo-blur @expo-google-fonts/bricolage-grotesque @expo-google-fonts/dm-sans`. Pozele de fundal sunt în `docs/design/img/`, le copiezi în `app/assets/images/`.
+- **Chatul:** `app/src/chat/ChatScreen.tsx` merge cu `/api/chat`. Filtrul pentru mesaje vulgare, droguri și hărțuire e deja în API, deci în aplicație nu ai nimic de făcut. Mai trebuie doar refăcut ChatScreen în stilul din `app.html`.
+- **Comenzile** sunt deocamdată locale în prototip. În aplicație le scrii în tabelul `orders`, după contract.
 
 ## Următorul pas: design
 1. Portează docs/design/chat-glass.html în ChatScreen.tsx (Radu: `npx expo install expo-blur expo-linear-gradient`).
