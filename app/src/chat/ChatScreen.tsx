@@ -114,6 +114,7 @@ function CardView({ card, first, onShowOnMap }: { card: Card; first: boolean; on
           {o.price_lei != null && <Text style={s.name}>{o.price_lei} lei</Text>}
         </View>
         <Text style={s.muted}>{o.label}</Text>
+        {o.camera && <Text style={[s.label, { color: C.ok }]}>📷 LIVE · CAMERA VEDE {o.camera.lo}–{o.camera.hi} OAMENI</Text>}
         <View style={[s.row, { alignItems: 'flex-end', marginTop: 8 }]}>
           <Text style={s.total}>{r(o.total_min)} MIN</Text>
           <View style={s.parts}>

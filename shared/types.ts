@@ -38,8 +38,10 @@ export type Queue = {
   trend: 'up' | 'down' | 'flat'; updated_at: string
   /** sim = simulatorul; camera = numărat de camera de la coadă (simulatorul nu suprascrie 30 s). */
   source?: 'sim' | 'camera'
+  /** Intervalul estimat de cameră (doar când source = camera). */
+  people_lo?: number | null; people_hi?: number | null
 }
-export type SensorRequest = { place_id: string; people: number; source?: 'camera' }
+export type SensorRequest = { place_id: string; people: number; lo?: number; hi?: number; source?: 'camera' }
 export type SensorResponse = { ok: boolean; wait_min: number }
 export type CrowdCell = { cell_id: string; lng: number; lat: number; people: number; updated_at: string }
 export type User = { id: string; name: string; squad_code: string | null; lng: number | null; lat: number | null; updated_at: string }
@@ -87,6 +89,8 @@ export type Optiune = {
   place_id: string; name: string; label: string; menu_item_ids: string[]
   walk_min: number; queue_min: number; prep_min: number; total_min: number
   price_lei: number | null; route: Coord[]
+  /** Coada e măsurată live de cameră: interval de oameni. */
+  camera?: { lo: number; hi: number }
 }
 export type Engine = {
   fastest(cerere: Cerere, stare: Stare): Optiune[]

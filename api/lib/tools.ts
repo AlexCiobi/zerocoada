@@ -95,7 +95,7 @@ export async function runTool(name: string, input: In, ctx: Ctx): Promise<string
       const opts = fastest(c, await getStare(ctx))
       for (const option of opts) ctx.cards.push({ type: 'place', option })
       if (!opts.length) return 'Niciun loc deschis nu are asta acum.'
-      return JSON.stringify(opts.map(({ route, menu_item_ids, ...o }) => o))
+      return JSON.stringify(opts.map(({ route, menu_item_ids, camera, ...o }) => ({ ...o, ...(camera ? { coada_masurata_de_camera: `${camera.lo}-${camera.hi} oameni` } : {}) })))
     }
     case 'meniu': {
       const id = String(input.place_id)
@@ -105,7 +105,7 @@ export async function runTool(name: string, input: In, ctx: Ctx): Promise<string
       const items = s.menu_items.filter((m) => m.place_id === id)
         .map((m) => ({ name: m.name, price_lei: m.price_lei, vegan: m.vegan, in_stock: m.in_stock, prep_min: Math.round(m.prep_sec / 6) / 10 }))
       const q = s.queues.find((x) => x.place_id === id)
-      return JSON.stringify({ name: place.name, open: place.open, wait_min: q?.wait_min ?? 0, items })
+      return JSON.stringify({ name: place.name, open: place.open, wait_min: q?.wait_min ?? 0, ...(q?.source === 'camera' ? { coada_masurata_de_camera: `${q.people_lo ?? q.people}-${q.people_hi ?? q.people} oameni` } : {}), items })
     }
     case 'program_artisti': {
       const { data, error } = await db.from('lineup').select('*').order('starts_at')

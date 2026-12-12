@@ -223,3 +223,6 @@ begin
   return aid;
 end $$;
 grant execute on function add_report(text, text, text, text, timestamptz) to anon, authenticated, service_role;
+
+alter table queues add column if not exists people_lo int;
+alter table queues add column if not exists people_hi int;
