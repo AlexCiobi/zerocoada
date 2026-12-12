@@ -5,6 +5,7 @@ import type {
   Optiune,
   ReportRequest,
   ReportResponse,
+  TaxiResponse,
 } from '../../../shared/types';
 
 const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
@@ -43,4 +44,13 @@ export function go(req: GoRequest): Promise<{ ok: boolean }> {
 
 export function report(req: ReportRequest): Promise<ReportResponse> {
   return post('/api/report', req);
+}
+
+/** Taxi Bolt și Uber spre o destinație (CONTRACT §12). dest = cheia din contract, ex. „constanta”. */
+export async function taxi(dest: string, at: { lng: number; lat: number } | null): Promise<TaxiResponse> {
+  if (!API_URL) throw new Error('Lipsește EXPO_PUBLIC_API_URL în app/.env');
+  const pos = at ? `&lng=${at.lng}&lat=${at.lat}` : '';
+  const res = await fetch(`${API_URL}/api/taxi?dest=${encodeURIComponent(dest)}${pos}`);
+  if (!res.ok) throw new Error(`/api/taxi: HTTP ${res.status}`);
+  return (await res.json()) as TaxiResponse;
 }

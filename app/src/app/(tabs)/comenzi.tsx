@@ -23,7 +23,7 @@ export default function OrdersTab() {
   return (
     <View style={styles.screen}>
       <Backdrop source={PHOTO} />
-      <TopBar right="clock" />
+      <TopBar onBack={() => router.navigate('/harta')} />
       {place ? <MenuView key={place} placeId={place} /> : <MySignals />}
     </View>
   );
@@ -152,12 +152,6 @@ function MenuView({ placeId }: { placeId: string }) {
   return (
     <>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: headerBottom + 16, paddingBottom: tabSpace + CART_BAR + 32 }]} showsVerticalScrollIndicator={false}>
-        <Pressable onPress={() => router.navigate('/harta')} accessibilityRole="button" accessibilityLabel="Înapoi la hartă" hitSlop={8} style={{ alignSelf: 'flex-start' }}>
-          <Glass style={styles.back}>
-            <Ionicons name="chevron-back" size={20} color={v4.text} />
-            <Text style={styles.backText}>Hartă</Text>
-          </Glass>
-        </Pressable>
         <Text style={styles.h1} accessibilityRole="header" numberOfLines={2}>
           {name ?? 'Meniu'}
         </Text>
@@ -375,8 +369,6 @@ function MySignals() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: v4.ink },
   scroll: { paddingHorizontal: 16, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  back: { height: 40, borderRadius: 999, paddingLeft: 10, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  backText: { fontFamily: v4fonts.medium, fontSize: 15, color: v4.text },
   h1: { fontFamily: v4fonts.display, fontSize: 50, lineHeight: 55, letterSpacing: -2.25, color: v4.text, marginTop: 14 },
   meta: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.5, color: v4.text2, marginTop: 8 },
   slash: { color: v4.accent },

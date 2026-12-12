@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -121,7 +122,7 @@ export default function SearchTab() {
   return (
     <View style={styles.screen}>
       <Backdrop source={PHOTO} />
-      <TopBar />
+      <TopBar onBack={item ? back : () => router.navigate('/')} />
 
       {!item ? (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: heroTop, paddingBottom: tabSpace + 16 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">

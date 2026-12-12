@@ -1,14 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { BookResult, Transport, TransportBooking, TransportStop } from '../../../../shared/types';
+import type { BookResult, TaxiResponse, Transport, TransportBooking, TransportStop } from '../../../../shared/types';
 import { Backdrop } from '@/components/v4/Backdrop';
 import { Glass } from '@/components/v4/Glass';
 import { TopBar } from '@/components/v4/TopBar';
-import { fastest } from '@/lib/api';
+import { fastest, taxi } from '@/lib/api';
 import { formatTime, useClock } from '@/lib/clock';
 import { useTabBarSpace } from '@/lib/layout';
 import { sendToMap } from '@/lib/map';
@@ -29,9 +29,13 @@ const DEPOSIT = 5, CUTOFF_MIN = 60, APP_SHARE = 0.3;
 // shortcut: câmpurile din d3ab6ad (changes_left, deposit_lost, reason no_changes) lipsesc încă din BookResult (shared/types.ts, Alex); scoate tipul local când apar acolo.
 type BookReply = (Extract<BookResult, { ok: true }> | { ok: false; reason: string; message: string }) & { changes_left?: number; deposit_lost?: boolean };
 
-const MODES: { key: Mode | 'all'; label: string }[] = [
-  { key: 'all', label: 'Toate' }, { key: 'train', label: 'Tren' }, { key: 'bus', label: 'Autobuz' }, { key: 'shuttle', label: 'Navetă' },
+const MODES: { key: Mode | 'all' | 'taxi'; label: string }[] = [
+  { key: 'all', label: 'Toate' }, { key: 'train', label: 'Tren' }, { key: 'bus', label: 'Autobuz' }, { key: 'shuttle', label: 'Navetă' }, { key: 'taxi', label: 'Taxi' },
 ];
+// destinațiile de taxi din CONTRACT §12 (cheie, nume afișat)
+const TAXI_DEST: [string, string][] = [['constanta', 'Constanța'], ['mangalia', 'Mangalia'], ['eforie', 'Eforie'], ['bucuresti', 'București'], ['gara', 'Gara Costinești'],
+  ['vama', 'Vama Veche'], ['mamaia', 'Mamaia'], ['neptun', 'Neptun'], ['aeroport', 'Aeroport'], ['costinesti', 'Costinești']];
+const TAXI_APP: Record<string, string> = { Bolt: 'https://bolt.eu/ro-ro/', Uber: 'https://m.uber.com/' };
 const POPULAR: [string, string][] = [['Constanța', 'Constanța'], ['Mangalia', 'Mangalia'], ['Eforie', 'Eforie'], ['București', 'București'], ['Gară', 'Gara Costinești']];
 const ICON: Record<Mode, IconName> = { train: 'train', bus: 'bus', shuttle: 'car' };
 // Spre București nu pleacă tren noaptea; navetele de aeroport (Otopeni, Băneasa) sunt cele mai apropiate.
@@ -64,7 +68,7 @@ export default function TransportTab() {
   const [rows, setRows] = useState<Transport[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [mode, setMode] = useState<Mode | 'all'>('all');
+  const [mode, setMode] = useState<Mode | 'all' | 'taxi'>('all');
   const [walk, setWalk] = useState<Record<string, number>>({});
   const [booking, setBooking] = useState<Booking | null>(null);
   const [wallet, setWallet] = useState<Wallet>({ balance: 100, held: 0 });
@@ -259,6 +263,7 @@ export default function TransportTab() {
           })}
         </View>
 
+        {mode === 'taxi' ? <TaxiPanel q={q} /> : <>
         {error ? <Text style={styles.err}>{error}</Text> : null}
         {!rows && !error ? <ActivityIndicator color={v4.accent} size="large" style={{ marginTop: 40 }} /> : null}
         {rows && !list.length ? (
@@ -280,7 +285,8 @@ export default function TransportTab() {
           <DepartureCard key={t.id} t={t} stop={stop} also={also} walk={walk[t.from_place_id]} {...cardProps} />
         ))}
         {list.length > MAX_ROWS ? <Text style={styles.note}>Încă {list.length - MAX_ROWS} plecări. Caută o stație ca să le vezi.</Text> : null}
-        <Text style={styles.note}>Trenuri: mersul oficial 2026–2027 (data.gov.ro). Autobuze: autogari.ro. Navetele festivalului sunt demo. Locurile libere sunt estimate. Soldul e demo, nu bani reali.</Text>
+        </>}
+        {mode !== 'taxi' ? <Text style={styles.note}>Trenuri: mersul oficial 2026–2027 (data.gov.ro). Autobuze: autogari.ro. Navetele festivalului sunt demo. Locurile libere sunt estimate. Soldul e demo, nu bani reali.</Text> : null}
       </ScrollView>
 
       <Modal visible={!!sheet} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
@@ -354,6 +360,56 @@ const DepartureCard = memo(function DepartureCard({ t, stop, also, walk, first, 
     </Glass>
   );
 });
+
+/** Taxi Bolt și Uber (CONTRACT §12): prețul și așteptarea vin din /api/taxi, din câți pleacă acum. */
+function TaxiPanel({ q }: { q: string }) {
+  const position = usePosition();
+  const [dest, label] = TAXI_DEST.find(([k, l]) => q && (fold(l).includes(q) || q.includes(k))) ?? TAXI_DEST[0];
+  const [res, setRes] = useState<TaxiResponse | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const posRef = useRef(position); posRef.current = position;
+  useEffect(() => {
+    let alive = true;
+    const load = () => taxi(dest, posRef.current).then((r) => { if (alive) { setRes(r); setErr(null); } }, (e: Error) => alive && setErr(e.message));
+    setRes(null); load();
+    const t = setInterval(load, 30_000); // prețul crește singur la final de concert
+    return () => { alive = false; clearInterval(t); };
+  }, [dest]);
+  const pickup = res?.quotes[0]?.pickup;
+  return (
+    <>
+      <Text style={styles.sect}>Taxi spre {label}</Text>
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {!res && !err ? <ActivityIndicator color={v4.accent} size="large" style={{ marginTop: 24 }} /> : null}
+      {res?.quotes.map((x, i) => (
+        <Glass key={x.partner} style={[styles.card, i === 0 && { borderColor: v4.accent }]}>
+          <View style={styles.row}>
+            <Text style={styles.time}>{x.price_lo}–{x.price_hi}<Text style={styles.taxiLei}> lei</Text></Text>
+            <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
+              <View style={styles.lineRow}><Ionicons name="car" size={16} color={v4.accent} /><Text style={styles.line}>{x.partner}</Text></View>
+              <Text style={styles.op}>{x.surge > 1 ? `cerere mare · ×${x.surge.toFixed(1)}` : 'preț normal'}</Text>
+            </View>
+          </View>
+          <View style={styles.facts}>
+            <View style={styles.fact}><Ionicons name="hourglass" size={14} color={v4.text2} /><Text style={styles.factText}>vine în {x.wait_min} min</Text></View>
+            <View style={styles.fact}><Ionicons name="time" size={14} color={v4.text2} /><Text style={styles.factText}>{trip(x.ride_min)}</Text></View>
+          </View>
+          <View style={styles.actions}>
+            <Pressable onPress={() => Linking.openURL(TAXI_APP[x.partner])} accessibilityRole="link" accessibilityLabel={`Comandă ${x.partner} spre ${label}`}
+              style={({ pressed }) => [styles.btn, pressed && { transform: [{ scale: 0.96 }] }]}>
+              <Text style={styles.btnText}>Comandă în {x.partner}</Text>
+            </Pressable>
+          </View>
+        </Glass>
+      ))}
+      {pickup ? (
+        <View style={styles.fact}><Ionicons name="location" size={14} color={v4.accent} /><Text style={styles.factText}>Urci din {pickup.name}{pickup.walk_min != null ? ` · ${pickup.walk_min} min pe jos` : ''}</Text></View>
+      ) : null}
+      {res?.tip ? <Text style={styles.note}>{res.tip}</Text> : null}
+      <Text style={styles.note}>Prețuri estimate de parteneri, plătești în aplicația lor.</Text>
+    </>
+  );
+}
 
 /** Înainte de rezervare: garanția se spune clar. */
 function Confirm({ t, wallet, busy, msg, onConfirm, onClose }: { t: Transport; wallet: Wallet; busy: boolean; msg: string | null; onConfirm: () => void; onClose: () => void }) {
@@ -445,6 +501,7 @@ const styles = StyleSheet.create({
   segBtn: { flex: 1, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: v4.accent },
   segText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.text2 },
+  taxiLei: { fontFamily: v4fonts.bold, fontSize: 16, letterSpacing: 0, color: v4.text2 },
   sect: { fontFamily: v4fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.7, color: v4.text, marginTop: 26, marginBottom: 12, marginHorizontal: 4 },
   card: { borderRadius: 28, padding: 18, marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },

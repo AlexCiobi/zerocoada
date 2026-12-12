@@ -1,13 +1,15 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatTime, useClock } from '@/lib/clock';
+import { Glass } from '@/components/v4/Glass';
 import { COLUMN_MAX, HEADER_TOP_GAP } from '@/lib/layout';
 import { v4, v4fonts } from '@/theme';
 
-/** Ora festivalului, sus (INTERFATA.md §2). Comenzile se fac doar din fișa locului de pe hartă. */
-export function TopBar(_: { right?: 'clock' }) {
+/** Ora festivalului, sus (INTERFATA.md §2). Cu onBack apare în stânga o săgeată mică de înapoi, ca în aplicațiile iOS. */
+export function TopBar({ onBack }: { right?: 'clock'; onBack?: () => void }) {
   const { top } = useSafeAreaInsets();
   const clock = useClock();
   const barTop = Math.max(top, 14) + HEADER_TOP_GAP;
@@ -16,7 +18,12 @@ export function TopBar(_: { right?: 'clock' }) {
     {/* Când derulezi, titlul trece pe sub butoane și se stinge în fundal (nu se suprapune peste ele). */}
     <LinearGradient pointerEvents="none" colors={[v4.ink, 'rgba(5,6,5,0.82)', 'rgba(5,6,5,0)']} locations={[0, 0.55, 1]} style={[styles.fade, { height: barTop + 48 + 22 }]} />
     <View style={[styles.wrap, { top: barTop }]} pointerEvents="box-none">
-      <View style={styles.clockRow} accessible accessibilityLabel={`Ora festivalului ${formatTime(clock.simTime)}`}>
+      {onBack ? (
+        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Înapoi" hitSlop={8} style={({ pressed }) => [{ marginRight: 10 }, pressed && { transform: [{ scale: 0.92 }] }]}>
+          <Glass style={styles.back}><Ionicons name="chevron-back" size={22} color={v4.text} /></Glass>
+        </Pressable>
+      ) : null}
+      <View style={[styles.clockRow, onBack && { marginRight: 'auto' }]} accessible accessibilityLabel={`Ora festivalului ${formatTime(clock.simTime)}`}>
         <View style={[styles.dot, { opacity: clock.live ? 1 : 0.35 }]} />
         <Text style={styles.clock}>{formatTime(clock.simTime)}</Text>
       </View>
@@ -32,4 +39,5 @@ const styles = StyleSheet.create({
   clockRow: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 8 },
   clock: { fontFamily: v4fonts.display, fontSize: 30, letterSpacing: -1.2, color: v4.text, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 12 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: v4.accent },
+  back: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
 });
