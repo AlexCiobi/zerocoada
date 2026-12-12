@@ -141,7 +141,7 @@ export async function POST(req: Request) {
   }
 
   // 2a) „Câtă lume e la scena mare?”: cifra exactă din simulare, fără model.
-  const cr = live && single ? crowdReply(lastUser, live) : null
+  const cr = live && single && lastUser.trim().split(/\s+/).length <= 7 ? crowdReply(lastUser, live) : null
   if (cr) return json(pre({ reply: cr, cards: [], source: 'rapid' }))
 
   // 2) Calea rapidă: întrebări scurte și clare se rezolvă fără model, în milisecunde.
