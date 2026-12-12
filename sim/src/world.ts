@@ -92,7 +92,10 @@ export class World {
         need: null, leaveAt, dest, trip: '', arrive, gate: gate.id, spot: 'chill',
       })
     }
+    // prietenii de demo intră în primele 15 min după 16:00, ca să fie pe hartă imediat după reset
+    SIM_FRIENDS.forEach((_, k) => { this.people[this.friendIdx(k)].arrive = 2 * k })
   }
+  private friendIdx(k: number) { return (k * 373 + 11) % this.people.length }
 
   // ---------- utilitare ----------
   rand(): number { // mulberry32, ca două lumi cu aceeași sămânță să fie identice
@@ -358,7 +361,7 @@ export class World {
   friendRows(): Friend[] {
     const now = new Date().toISOString()
     return SIM_FRIENDS.map(([id, name], k) => {
-      const p = this.people[(k * 373 + 11) % this.people.length]
+      const p = this.people[this.friendIdx(k)]
       const base = { user_id: id, name, sharing: true, updated_at: now }
       if (p.state === 'out') return { ...base, lng: null, lat: null, place_id: null, activity: 'out' as const }
       if (p.state === 'gone' || p.state === 'leave') return { ...base, lng: null, lat: null, place_id: p.trip || null, activity: 'left' as const }
