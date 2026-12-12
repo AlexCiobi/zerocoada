@@ -8,15 +8,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- schelet ---------- */
-.app { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+.app { height: 100%; }
 .top { display: flex; align-items: center; gap: 24px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.main { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; padding: 16px; min-height: 0; }
-.left { display: grid; grid-template-rows: minmax(320px, 1fr) minmax(260px, 40%); gap: 16px; min-height: 0; }
+.main { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; padding: 16px; height: 100%; }
+.left { display: grid; min-height: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0 0; }
+.panel-head .title { font-size: 32px; }
 .right { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-height: 0; padding-right: 4px; }
 @media (max-width: 1100px) {
   .app, .main { height: auto; }
   .main { grid-template-columns: 1fr; }
-  .left { grid-template-rows: 420px auto; }
+  .left { height: 420px; }
   .right { overflow: visible; }
 }
 
@@ -28,7 +30,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
 .dot.on { background: var(--ok); }
 .dot.off { background: var(--bad); }
-.controls { display: flex; align-items: center; gap: 12px; margin-left: auto; flex-wrap: wrap; }
+.controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
 .adopt { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
 .adopt b { color: var(--text); min-width: 36px; }
 input[type=range] { accent-color: var(--accent); width: 120px; }
@@ -73,12 +75,12 @@ input[type=range] { accent-color: var(--accent); width: 120px; }
 .action span { color: var(--muted); }
 
 /* ---------- operare (sub hartă) ---------- */
-.ops { display: grid; grid-template-rows: auto 1fr; padding: 0; overflow: hidden; }
+.ops { display: grid; grid-template-rows: auto auto; padding: 0; overflow: hidden; flex: none; }
 .tabs { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); overflow-x: auto; }
 .tab { height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: transparent; color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .tab[aria-selected=true] { background: var(--surface2); color: var(--accent); }
 .count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--hot); color: var(--text); font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
-.pane { overflow-y: auto; padding: 8px 16px 16px; min-height: 0; }
+.pane { max-height: 480px; overflow-y: auto; padding: 8px 16px 16px; }
 .empty { color: var(--muted); padding: 24px 0; }
 
 .row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -111,3 +113,4 @@ select.field { width: auto; height: 52px; }
 .mock { color: var(--mid); font-size: 13px; font-weight: 600; }
 .map-wait { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 24px; background: var(--surface); }
 .map-wait .hint { max-width: 48ch; }
+.head .label { margin: 0; }
