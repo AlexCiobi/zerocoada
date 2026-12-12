@@ -135,3 +135,11 @@ Kpi = { avg_wait_min, max_wait_min, worst_place_id, people_leaving_30 }
 - Fiecare folder are fișierul lui `.env`, cu numele din `.env.example`. Vite cere prefixul `VITE_`, iar Expo cere `EXPO_PUBLIC_`.
 - Linkurile publice sunt fixe: `https://zerocoada-api.vercel.app`, `https://zerocoada-map.vercel.app`, `https://zerocoada-app.vercel.app`, `https://zerocoada-panou.vercel.app`. Dacă un nume e luat, îi spui lui Alexandru, care schimbă `.env.example` și anunță echipa.
 - Publicarea se face din terminal, de pe contul tău de Vercel, nu prin legarea repo-ului de Vercel. Pe planul gratuit, Vercel poate refuza commit-urile colegilor dintr-un repo privat. Pașii sunt în [PLAN.md](PLAN.md).
+
+## 10. Câtă lume e și unde (`config/live.json`, 12 dec seara)
+
+- **Cine scrie:** `sim/` (Luca), la ~5 s, în Supabase Storage, bucket `config`, fișierul `live.json`. Forma = `LiveCounts` din `shared/types.ts`.
+- **Ziua simulată:** porțile se deschid la **16:00** (`FESTIVAL_START` în `sim/src/time.ts`). Lumea vine treptat: ~12% între 16:00 și 18:00, vârf 19:00-21:00, ultimii pe la 23:30. Fiecare intră prin coada porții lui (Poarta A/B/C, după numărul de case). Înăuntru stă la scena preferată când cântă cineva acolo, altfel la cealaltă scenă, lângă mâncare, lângă baruri sau „chill” (lângă apă). Se mută când începe sau se termină un concert. 3.000 de oameni, 1 om = 1 punct pe hartă (`crowd`).
+- **Cine citește:** `api/lib/live.ts`. Cifrele intră în promptul chatului, iar întrebările scurte („câtă lume e la main stage”, „la scena 2”, „la porți”, „la baruri”) primesc cifra exactă fără model. Dacă `live.sim_time` e la mai mult de 15 min de `sim_state.sim_time`, API-ul îl ignoră (simulator vechi sau oprit).
+- **Hartă / aplicație / panou:** pot citi același fișier (`db.storage.from('config').download('live.json')`) pentru „1.681 la scena mare”. Nu inventați alte cifre.
+- **Program:** `shared/data/lineup.json` are acum și 3 seturi de deschidere (17:00 Sunset Tapes, 18:45 Golden Hour Club, 19:00 Low Tide Collective), puse și în baza de date.
