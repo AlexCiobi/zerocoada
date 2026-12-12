@@ -212,7 +212,7 @@ const s = StyleSheet.create({
   btn: { marginTop: 8, height: 40, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   btnText: { fontFamily: F.bold, fontSize: 14, color: C.accentText, letterSpacing: 0.5 },
   inputRow: { flexDirection: 'row', gap: 8, padding: 16, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bg },
-  input: { flex: 1, height: 52, borderRadius: 14, backgroundColor: C.surface2, paddingHorizontal: 16, color: C.text, fontFamily: F.body, fontSize: 15 },
+  input: { flex: 1, height: 52, borderRadius: 14, outlineStyle: 'none' as never, backgroundColor: C.surface2, paddingHorizontal: 16, color: C.text, fontFamily: F.body, fontSize: 15 },
   send: { height: 52, paddingHorizontal: 20, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   sendText: { fontFamily: F.bold, fontSize: 15, color: C.accentText, letterSpacing: 0.5 },
 })

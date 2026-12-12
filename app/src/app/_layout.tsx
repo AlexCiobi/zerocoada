@@ -1,3 +1,4 @@
+import { Platform, StyleSheet, View } from 'react-native';
 import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
 import { DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { useFonts } from 'expo-font';
@@ -52,6 +53,9 @@ export default function RootLayout() {
   if (!loaded) return null;
 
   return (
+    // Pe web, pe ecran lat, aplicația stă într-o coloană de telefon (430 px) centrată pe negru.
+    <View style={frame.outer}>
+    <View style={frame.phone}>
     <UserProvider>
       <PositionProvider>
         <RouteProvider>
@@ -65,8 +69,15 @@ export default function RootLayout() {
         </RouteProvider>
       </PositionProvider>
     </UserProvider>
+    </View>
+    </View>
   );
 }
+
+const frame = StyleSheet.create({
+  outer: { flex: 1, backgroundColor: '#000', alignItems: 'center' },
+  phone: { flex: 1, width: '100%', maxWidth: 430, overflow: 'hidden', backgroundColor: colors.bg, ...(Platform.OS === 'web' ? { borderLeftWidth: 1, borderRightWidth: 1, borderColor: 'rgba(255,255,255,0.08)' } : null) },
+});
 
 function RootNav() {
   const { user, ready } = useUser();

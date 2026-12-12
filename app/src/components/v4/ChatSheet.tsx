@@ -23,6 +23,7 @@ const Chat = ChatScreen as unknown as ChatScreenWithSeed;
 
 /** Butonul rotund de chat (62 px), dreapta jos. Pe Hartă stă deasupra panoului „Cel mai rapid”; când panoul e ascuns
  * (fișa locului deschisă sau traseu), coboară în locul lui, sub fișă, deasupra capsulei. */
+const PHONE_MAX = 430;
 export function ChatFab() {
   const { visible, open } = useChatSheet();
   const tabSpace = useTabBarSpace();
@@ -30,7 +31,7 @@ export function ChatFab() {
   const map = useMapLayout();
   const { width } = useWindowDimensions();
   if (visible) return null;
-  const right = Math.max(16, (width - COLUMN_MAX) / 2);
+  const right = Math.max(16, (Math.min(width, PHONE_MAX) - COLUMN_MAX) / 2); // în cadrul de telefon de pe desktop
   const pos = onMap && map.panelVisible && map.panelBottomSpace > 0 ? { bottom: map.panelBottomSpace + 8, right } : { bottom: tabSpace - 8 - 64 + 2 + (onMap ? 0 : map.screenBarSpace), right: right + 2 };
   return (
     <Pressable onPress={() => open()} accessibilityRole="button" accessibilityLabel="Întreabă asistentul" style={({ pressed }) => [styles.fab, pos, pressed && { transform: [{ scale: 0.92 }] }]}>
@@ -125,7 +126,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 34,
     borderTopRightRadius: 34,
     overflow: 'hidden',
-    backgroundColor: '#100E2A',
+    backgroundColor: '#0B0D0B',
     borderWidth: 1,
     borderBottomWidth: 0,
     borderColor: v4.glassEdge,
