@@ -1,0 +1,276 @@
+import * as maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+import './style.css'
+import { createClient } from '@supabase/supabase-js'
+import type { Place, Queue, MenuItem, PlaceType } from '../../shared/types'
+import type { Feature, FeatureCollection, LineString } from 'geojson'
+import { send, onMessage } from './bridge'
+import { sceneFeatures, crowdZones, fence, trees, beams, facing, siteRing, wheel, outskirts, lamps, people, WHEEL_AT, metersToLngLat } from './scene'
+// shortcut: aleile vin din fișierul static (ca la engine/), nu din Supabase; de confirmat cu Alexandru
+import paths from '../../shared/data/paths.json'
+
+maplibregl.setWorkerUrl(workerUrl)
+
+const mode = new URLSearchParams(location.search).get('mode') === 'admin' ? 'admin' : 'user'
+const url = import.meta.env.VITE_SUPABASE_URL
+// fără map/.env harta pornește goală, nu se blochează
+const db = url ? createClient(url, import.meta.env.VITE_SUPABASE_ANON_KEY) : null
+if (!db) console.warn('Lipsește map/.env: VITE_SUPABASE_URL și VITE_SUPABASE_ANON_KEY')
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// DESIGN.md: pragurile cozii (verde < 5, galben 5-12, roșu > 12)
+const C = { ok: '#3DFFA2', mid: '#FFC83D', bad: '#FF4D4D', accent: '#D4FF3A', muted: '#9A98A8' }
+const waitColor = (w?: number) => (w == null ? C.muted : w < 5 ? C.ok : w <= 12 ? C.mid : C.bad)
+const NEUTRAL: PlaceType[] = ['stage', 'station', 'medical']
+const KEY: PlaceType[] = ['stage', 'station', 'medical']
+const KIND: Record<PlaceType, string> = { bar: 'Bar', food: 'Mâncare', wc: 'Toaletă', water: 'Apă gratuită', topup: 'Încărcare brățară', gate: 'Poartă', medical: 'Punct medical', stage: 'Scenă', station: 'Gară' }
+
+const pathFC = paths as FeatureCollection<LineString>
+const pathPts = pathFC.features.filter(f => !f.properties?.spur).flatMap(f => f.geometry.coordinates)
+let places: Place[] = []
+const angles = new Map<string, number>()
+const queues = new Map<string, Queue>()
+let menu: MenuItem[] = []
+const tags = new Map<string, HTMLElement>()
+let openId: string | null = null
+let me: maplibregl.Marker | null = null
+
+const map = new maplibregl.Map({
+  container: 'map',
+  style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+  center: [28.6199, 43.9576], zoom: 15, pitch: 0, bearing: 0,
+  maxPitch: 72, attributionControl: { compact: true },
+  pixelRatio: Math.min(devicePixelRatio, 2), // telefoanele 3x nu au nevoie de mai mult, dar plătesc de 2x mai mulți pixeli
+})
+
+const fc = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features })
+const qColor = (p: Place) => waitColor(queues.get(p.id)?.wait_min ?? 0)
+const src = (id: string) => map.getSource(id) as maplibregl.GeoJSONSource | undefined
+
+function paint() {
+  src('blocks')?.setData(fc(sceneFeatures(places, qColor, angles)))
+  src('dots')?.setData(fc(places.filter(p => p.open && !NEUTRAL.includes(p.type)).map(p => ({ type: 'Feature', properties: { color: qColor(p) }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } }))))
+  for (const p of places) {
+    const el = tags.get(p.id); if (!el) continue
+    const w = queues.get(p.id)?.wait_min
+    el.classList.toggle('closed', !p.open)
+    const dot = el.querySelector<HTMLElement>('.dot'), min = el.querySelector<HTMLElement>('.min')
+    if (dot) dot.style.background = p.open ? waitColor(w ?? 0) : C.muted
+    if (min) min.textContent = !p.open ? 'închis' : String(Math.round(w ?? 0))
+  }
+  if (openId) renderSheet(openId)
+}
+
+function addTags() {
+  for (const p of places) {
+    const el = document.createElement('button')
+    el.type = 'button'
+    el.setAttribute('aria-label', p.name)
+    const neutral = NEUTRAL.includes(p.type)
+    el.className = 'tag' + (p.type === 'stage' ? ' big' : '')
+    if (!neutral) el.append(Object.assign(document.createElement('span'), { className: 'dot' }))
+    el.append(Object.assign(document.createElement('span'), { className: 'nm', textContent: p.name }))
+    if (!neutral) el.append(Object.assign(document.createElement('span'), { className: 'min' }), Object.assign(document.createElement('span'), { className: 'unit', textContent: 'min' }))
+    el.addEventListener('click', e => { e.stopPropagation(); select(p.id) })
+    tags.set(p.id, el)
+    // MapLibre mută elementul markerului prin transform: stilul și animațiile stau pe copil, altfel eticheta rămâne în urma hărții
+    const pin = Object.assign(document.createElement('div'), { className: 'pin' }); pin.append(el)
+    new maplibregl.Marker({ element: pin, anchor: 'bottom', subpixelPositioning: true }).setLngLat([p.lng, p.lat]).addTo(map)
+  }
+  // de departe: doar bulina și minutele; de aproape și numele; foarte de departe ascundem standurile
+  const zoomDim = () => {
+    const z = map.getZoom()
+    for (const p of places) {
+      const el = tags.get(p.id); if (!el || KEY.includes(p.type)) continue
+      el.classList.toggle('compact', z < 17.4)
+      el.classList.toggle('dim', z < 15.7)
+    }
+  }
+  map.on('zoom', zoomDim); zoomDim()
+}
+
+const ease = (t: number) => 1 - Math.pow(2, -10 * t)
+
+function select(id: string) {
+  const p = places.find(q => q.id === id); if (!p) return
+  send({ type: 'placeClicked', payload: { place_id: id } })
+  tags.get(openId ?? '')?.classList.remove('on'); tags.get(id)?.classList.add('on')
+  if (openId !== id) { menuOpen = false; sheet.scrollTop = 0 }
+  openId = id
+  renderSheet(id)
+  const desktop = innerWidth >= 900
+  map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), p.type === 'stage' ? 17 : 17.8), pitch: 62, duration: calm ? 0 : 1200, easing: ease,
+    padding: desktop ? { left: 460, top: 0, right: 0, bottom: 0 } : { bottom: sheet.offsetHeight, top: 0, left: 0, right: 0 } })
+}
+
+function closeSheet() {
+  if (!openId) return
+  tags.get(openId)?.classList.remove('on'); openId = null
+  sheet.hidden = true
+  map.easeTo({ padding: { left: 0, right: 0, top: 0, bottom: 0 }, duration: calm ? 0 : 700 })
+}
+
+const sheet = document.getElementById('sheet') as HTMLElement
+// ciupitul pe touchpad / Ctrl+rotiță în afara hărții ar mări toată pagina (fișa iese din ecran); harta își face zoom-ul ei
+addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault() }, { passive: false })
+addEventListener('gesturestart', e => e.preventDefault())
+const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+
+let menuOpen = false
+
+function renderSheet(id: string) {
+  const p = places.find(q => q.id === id); if (!p) return
+  const q = queues.get(id), hasQueue = !NEUTRAL.includes(p.type)
+  const sells = p.type === 'bar' || p.type === 'food'
+  const items = menu.filter(m => m.place_id === id).sort((a, b) => Number(b.in_stock) - Number(a.in_stock) || a.price_lei - b.price_lei)
+  const w = q?.wait_min ?? 0, w15 = q?.wait_min_15 ?? w
+  const trend = q?.trend === 'up' ? 'crește' : q?.trend === 'down' ? 'scade' : 'stabilă'
+  const meta = [KIND[p.type], p.open ? '' : 'închis', p.covered ? 'acoperit' : ''].filter(Boolean).join(' · ')
+  const scroll = sheet.scrollTop
+  sheet.innerHTML = `
+    <div class="grab" aria-hidden="true"></div>
+    <div class="head">
+      <div><h2 class="name" id="sheet-name">${esc(p.name)}</h2><p class="meta">${meta}</p></div>
+      <button class="x" type="button" aria-label="Închide fișa"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 1l12 12M13 1L1 13"/></svg></button>
+    </div>
+    ${hasQueue && p.open ? `<div class="now">
+      <p class="big" aria-label="Coada acum: ${Math.round(w)} minute"><span class="dot" style="background:${waitColor(w)}"></span>${Math.round(w)}<small>MIN</small></p>
+      <p class="later">Peste 15 min<br><b>${Math.round(w15)} min</b>, ${trend}</p>
+    </div>` : ''}
+    ${sells ? `<details class="menu"${menuOpen ? ' open' : ''}>
+      <summary>Meniu<span>${items.length ? items.length + ' produse' : ''}</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></summary>
+      ${items.length ? `<ul>${items.map(m => `<li class="${m.in_stock ? '' : 'out'}"><span class="pname">${esc(m.name)}</span><span class="price">${m.in_stock ? m.price_lei + ' lei' : 's-a terminat'}</span></li>`).join('')}</ul>` : '<p class="empty">Meniul se încarcă.</p>'}
+    </details>` : ''}
+    ${mode === 'user' && p.open ? `<div class="actions">
+      <button class="btn primary" data-a="go" type="button">Du-mă aici</button>
+      ${sells ? '<button class="btn" data-a="order" type="button">Comandă</button>' : ''}
+      <button class="btn icon" data-a="report" type="button" aria-label="Raportează coada" title="Raportează coada"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></button>
+    </div>` : ''}`
+  sheet.scrollTop = scroll
+  sheet.hidden = false
+  sheet.querySelector('details')?.addEventListener('toggle', e => { menuOpen = (e.target as HTMLDetailsElement).open })
+  sheet.querySelector('.x')?.addEventListener('click', closeSheet)
+  sheet.querySelectorAll<HTMLButtonElement>('[data-a]').forEach(b => b.addEventListener('click', () =>
+    send({ type: 'placeAction', payload: { place_id: id, action: b.dataset.a as 'go' | 'order' | 'report' } })))
+}
+
+async function load() {
+  if (db) {
+    const [pl, qu, mi] = await Promise.all([db.from('places').select('*'), db.from('queues').select('*'), db.from('menu_items').select('*')])
+    for (const r of [pl, qu, mi]) if (r.error) console.error(r.error.message)
+    places = (pl.data ?? []) as Place[]; menu = (mi.data ?? []) as MenuItem[]
+    for (const q of (qu.data ?? []) as Queue[]) queues.set(q.place_id, q)
+    db.channel('map')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'queues' }, e => { const q = e.new as Queue; if (q?.place_id) { queues.set(q.place_id, q); paint() } })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, e => { const m = e.new as MenuItem; if (m?.id) { menu = [...menu.filter(x => x.id !== m.id), m]; paint() } })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'places' }, e => { const p = e.new as Place; if (p?.id) { places = places.map(x => x.id === p.id ? p : x); paint() } })
+      .subscribe()
+  } else if (import.meta.env.DEV) {
+    // shortcut: fără map/.env, doar local, citim locurile din fișier și inventăm cozi ca să se vadă designul; dispare când pui cheile
+    const g = JSON.parse((await import('../../shared/data/places.geojson?raw')).default)
+    places = g.features.map((f: any) => ({ ...f.properties, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], open: true }))
+    menu = (await import('../../shared/data/menu.json')).default as MenuItem[]
+    const fake = () => { for (const p of places) if (!NEUTRAL.includes(p.type)) { const w = Math.max(0, (queues.get(p.id)?.wait_min ?? Math.random() * 18) + (Math.random() - 0.5) * 4); queues.set(p.id, { place_id: p.id, people: 0, wait_min: w, wait_min_15: w + 2, trend: 'up', updated_at: '' }) } paint() }
+    fake(); setInterval(fake, 3000)
+  }
+  for (const p of places) angles.set(p.id, facing(p, pathPts))
+}
+
+map.on('load', async () => {
+  // harta noastră, nu o hartă de oraș: fără numele de străzi și localități de sub festival
+  for (const l of map.getStyle().layers) {
+    if (l.type === 'symbol') map.setLayoutProperty(l.id, 'visibility', 'none')
+    // drumurile reale de sub festival seamănă cu aleile noastre: le stingem
+    else if (l.type === 'line') map.setPaintProperty(l.id, 'line-opacity', 0.25)
+  }
+  map.setSky({ 'sky-color': '#0A0A0F', 'horizon-color': '#15151E', 'fog-color': '#0A0A0F', 'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 })
+  map.setLight({ anchor: 'map', position: [1.3, 210, 35], intensity: 0.45, color: '#F5F3EE' })
+  // iarba câmpului: zgomot fin în două tonuri închise, ca terenul să nu fie o pată plată
+  const cv = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), cx = cv.getContext('2d')!
+  cx.fillStyle = '#111117'; cx.fillRect(0, 0, 64, 64)
+  for (let i = 0; i < 260; i++) { cx.fillStyle = Math.random() < 0.6 ? '#16161E' : '#0D0D12'; cx.fillRect(Math.random() * 64 | 0, Math.random() * 64 | 0, 1, 1) }
+  map.addImage('grass', cx.getImageData(0, 0, 64, 64))
+  await load()
+  const site = places.filter(p => p.type !== 'station')
+  const zones = crowdZones(places)
+  // lățime în metri la orice zoom: m1 pe promenade, m2 pe aleile mici
+  const metres = (m1: number, m2: number) => ['interpolate', ['exponential', 2], ['zoom'], 14, ['case', ['get', 'main'], m1 / 8, m2 / 8], 22, ['case', ['get', 'main'], m1 * 32, m2 * 32]] as any
+
+  if (site.length) {
+    const ring = siteRing(places, pathPts)
+    const gate = places.find(p => p.id === 'gate-a') ?? site[0], k = metersToLngLat(gate.lat)
+    const wheelLL = [gate.lng + WHEEL_AT[0] * k.kx, gate.lat + WHEEL_AT[1] * k.ky]
+    const w = wheel(places), l = lamps(places, pathFC.features.filter(f => f.properties?.main).map(f => f.geometry.coordinates))
+    map.addSource('ground', { type: 'geojson', data: fc([{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }]) })
+    map.addLayer({ id: 'ground', type: 'fill', source: 'ground', paint: { 'fill-pattern': 'grass' } })
+    map.addLayer({ id: 'ground-edge', type: 'line', source: 'ground', paint: { 'line-color': '#2A2A3A', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 18, 3], 'line-blur': 1 } })
+    map.addSource('decor', { type: 'geojson', data: fc([...trees(places, pathPts, ring, zones, [wheelLL]), ...fence(ring), ...outskirts(places, ring), ...w.blocks, ...l.blocks]) })
+    map.addSource('lamps', { type: 'geojson', data: fc([...l.lights, ...w.lights]) })
+    map.addSource('people', { type: 'geojson', data: fc(people(places, pathPts)) })
+  }
+  map.addSource('crowd-zones', { type: 'geojson', data: fc(zones) })
+  map.addLayer({ id: 'crowd-zones', type: 'fill', source: 'crowd-zones', paint: { 'fill-color': '#17171F' } })
+  map.addLayer({ id: 'crowd-edge', type: 'line', source: 'crowd-zones', paint: { 'line-color': C.accent, 'line-opacity': 0.25, 'line-width': 1, 'line-dasharray': [2, 3] } })
+
+  map.addSource('paths', { type: 'geojson', data: pathFC })
+  map.addLayer({ id: 'paths-edge', type: 'line', source: 'paths', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#2A2A38', 'line-width': metres(13, 6.5), 'line-blur': 2 } })
+  map.addLayer({ id: 'paths', type: 'line', source: 'paths', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#22222E', 'line-width': metres(11, 5) } })
+  if (map.getSource('people')) map.addLayer({ id: 'people', type: 'circle', source: 'people', paint: {
+    'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, 0.5, 18, 1.5, 20, 4],
+    'circle-color': ['case', ['get', 'lit'], '#F5F3EE', '#8E8CA3'], 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 15, ['case', ['get', 'lit'], 0.4, 0.18], 17.5, ['case', ['get', 'lit'], 0.9, 0.6]] } })
+  if (map.getSource('lamps')) map.addLayer({ id: 'lamps', type: 'circle', source: 'lamps', paint: {
+    'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, 2, 18, 9, 20, 30], 'circle-color': ['get', 'color'], 'circle-blur': 1, 'circle-opacity': 0.4 } })
+
+  // luminile de scenă peste public
+  map.addSource('beams', { type: 'geojson', data: fc(beams(places, 0)) })
+  map.addLayer({ id: 'beams', type: 'circle', source: 'beams', paint: { 'circle-color': ['get', 'color'], 'circle-blur': 1, 'circle-opacity': 0.22,
+    'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, ['case', ['get', 'big'], 14, 8], 18, ['case', ['get', 'big'], 110, 60]] } })
+
+  map.addSource('blocks', { type: 'geojson', data: fc([]) })
+  map.addSource('dots', { type: 'geojson', data: fc([]) })
+  map.addLayer({ id: 'glow', type: 'circle', source: 'dots', paint: { 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, 9, 17, 18, 19, 60], 'circle-blur': 1, 'circle-opacity': 0.35, 'circle-color': ['get', 'color'] } })
+  const extrude = { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.92, 'fill-extrusion-vertical-gradient': true } as any
+  if (map.getSource('decor')) map.addLayer({ id: 'decor', type: 'fill-extrusion', source: 'decor', paint: extrude })
+  map.addLayer({ id: 'blocks', type: 'fill-extrusion', source: 'blocks', paint: extrude })
+  addTags(); paint()
+
+  map.on('click', 'blocks', e => { const id = e.features?.[0]?.properties?.id; if (id) select(id) })
+  map.on('click', e => { if (!map.queryRenderedFeatures(e.point, { layers: ['blocks'] }).length) closeSheet() })
+  map.on('mouseenter', 'blocks', () => (map.getCanvas().style.cursor = 'pointer'))
+  map.on('mouseleave', 'blocks', () => (map.getCanvas().style.cursor = ''))
+  addEventListener('keydown', e => e.key === 'Escape' && closeSheet())
+
+  // momentul de intrare: harta se ridică în 3D și încadrează festivalul
+  if (site.length) {
+    const bounds = new maplibregl.LngLatBounds([site[0].lng, site[0].lat], [site[0].lng, site[0].lat]); site.forEach(p => bounds.extend([p.lng, p.lat]))
+    // pe telefon (vertical) rotim ca latura lungă a festivalului să stea pe înălțimea ecranului
+    const tall = innerWidth < innerHeight
+    const cam = map.cameraForBounds(bounds, { pitch: 55, bearing: tall ? -75 : -20, padding: tall ? { top: 90, bottom: 30, left: 10, right: 10 } : { top: 80, bottom: 40, left: 40, right: 40 } })
+    // pe telefon intrăm puțin mai aproape: oricum tragi cu degetul
+    if (cam) map.easeTo({ ...cam, zoom: (cam.zoom ?? 16) + (tall ? 0.7 : 0), pitch: 55, bearing: tall ? -75 : -20, duration: calm ? 0 : 2200, easing: ease })
+  }
+
+  // pe telefon ciupești și rotești cu degetele: butoanele de zoom doar cu mouse
+  if (matchMedia('(pointer: fine)').matches) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
+
+  send({ type: 'ready', payload: undefined })
+  const gate = places.find(p => p.id === 'gate-a')
+  if (mode === 'user' && gate) {
+    // omul: punct albastru pe care îl tragi cu mouse-ul sau cu degetul
+    const el = Object.assign(document.createElement('div'), { className: 'me', title: 'Trage ca să te muți' })
+    me = new maplibregl.Marker({ element: el, draggable: true }).setLngLat([gate.lng + 0.0002, gate.lat]).addTo(map)
+    const report = () => { const { lng, lat } = me!.getLngLat(); send({ type: 'positionChanged', payload: { lng, lat } }) }
+    let last = 0
+    me.on('drag', () => { const t = performance.now(); if (t - last > 150) { last = t; report() } })
+    me.on('dragstart', () => el.classList.add('held'))
+    me.on('dragend', () => { el.classList.remove('held'); report() })
+    report()
+  }
+})
+
+// shortcut: traseul și filtrele vin în pasul următor; acum doar setPosition
+onMessage(msg => {
+  if (msg.type === 'setPosition') me?.setLngLat([msg.payload.lng, msg.payload.lat])
+  else console.log('[-> map]', msg)
+})
