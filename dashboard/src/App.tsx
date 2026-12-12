@@ -258,7 +258,7 @@ export default function App() {
                     <YAxis stroke="rgba(246,247,244,0.64)" tick={{ fontSize: 11 }} width={28} tickLine={false} axisLine={false} unit="" />
                     <Tooltip contentStyle={{ background: '#0B0C0B', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 14 }} formatter={(v) => `${v} min`} />
                     <Line dataKey="fara" name="fără aplicație" stroke="rgba(246,247,244,0.64)" strokeDasharray="4 4" dot={false} isAnimationActive={false} />
-                    <Line dataKey="cu" name={`cu aplicația (${Math.round(cmp.adoption * 100)}%)`} stroke="#00E05A" strokeWidth={3} dot={false} isAnimationActive={false} />
+                    <Line dataKey="cu" name={`cu aplicația (${Math.round(cmp.adoption * 100)}%)`} stroke="#34C77B" strokeWidth={3} dot={false} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

@@ -32,7 +32,8 @@ function NightBandImpl({ now, transport }: { now?: string; transport: Transport[
             <div className="track">
               {sets.map(s => (
                 <div key={s.id} className={`set ${s === playing ? 'live' : ''}`} style={{ left: `${pct(s.starts_at)}%`, width: `${pct(s.ends_at) - pct(s.starts_at)}%` }} title={`${s.artist}, ${clock(s.starts_at)}–${clock(s.ends_at)}`}>
-                  <span>{s.artist}</span>
+                  {/* un set tăiat de marginea benzii (început înainte de 20:00) nu are loc de nume: altfel rămâne o literă orfană */}
+                  {pct(s.ends_at) - pct(s.starts_at) >= 4 ? <span>{s.artist}</span> : null}
                 </div>
               ))}
             </div>
