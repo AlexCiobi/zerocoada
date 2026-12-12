@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 
 import { startClock } from '@/lib/clock';
 import { ChatSheetProvider } from '@/lib/chatSheet';
+import { FriendsProvider } from '@/lib/friends';
 import { MessagesProvider } from '@/lib/messages';
 import { PositionProvider } from '@/lib/position';
 import { RouteProvider } from '@/lib/route';
@@ -54,11 +55,13 @@ export default function RootLayout() {
     <UserProvider>
       <PositionProvider>
         <RouteProvider>
+          <FriendsProvider>
           <MessagesProvider>
             <ChatSheetProvider>
               <RootNav />
             </ChatSheetProvider>
           </MessagesProvider>
+          </FriendsProvider>
         </RouteProvider>
       </PositionProvider>
     </UserProvider>

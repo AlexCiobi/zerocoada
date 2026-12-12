@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MapNotice } from '@/components/MapNotice';
 import { MapView } from '@/components/MapView';
 import { RouteBanner } from '@/components/RouteBanner';
+import { FriendsSheet } from '@/components/v4/FriendsSheet';
 import { MapQuickPanel } from '@/components/v4/MapQuickPanel';
 import { MapTopBar } from '@/components/v4/MapTopBar';
 import { SosButton } from '@/components/v4/Sos';
@@ -23,6 +24,7 @@ export default function MapTab() {
   const tabSpace = useTabBarSpace();
   const { active } = useRoute();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [friendsOpen, setFriendsOpen] = useState(false);
   const [panelH, setPanelH] = useState<number | null>(null); // prima măsurare: pentru inset_bottom (fix)
   const [panelNow, setPanelNow] = useState(0); // înălțimea curentă: pentru butonul de chat
   const [insetBottom, setInsetBottom] = useState<number | null>(null);
@@ -31,7 +33,8 @@ export default function MapTab() {
   useEffect(
     () =>
       onMapMessage((msg) => {
-        if (msg.type === 'placeOpened') setSheetOpen(true);
+        // fișa prietenului folosește aceeași foaie ca fișa locului (CONTRACT §11)
+        if (msg.type === 'placeOpened' || msg.type === 'friendClicked') setSheetOpen(true);
         else if (msg.type === 'placeClosed') setSheetOpen(false);
       }),
     [],
@@ -57,7 +60,7 @@ export default function MapTab() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.map}>
         {insetBottom !== null ? <MapView insetTop={INSET_TOP} insetBottom={insetBottom} /> : null}
-        {active ? <RouteBanner /> : <MapTopBar />}
+        {active ? <RouteBanner /> : <MapTopBar onFriends={() => setFriendsOpen(true)} />}
         <SosButton />
         <MapNotice />
         <MapQuickPanel visible={panelVisible} bottom={tabSpace} onHeight={(h) => {
@@ -66,6 +69,7 @@ export default function MapTab() {
             setPanelH((p) => p ?? h);
           }} />
       </View>
+      <FriendsSheet visible={friendsOpen} onClose={() => setFriendsOpen(false)} />
     </SafeAreaView>
   );
 }

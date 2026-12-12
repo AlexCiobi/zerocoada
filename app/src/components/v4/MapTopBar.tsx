@@ -9,8 +9,8 @@ import { useChatSheet } from '@/lib/chatSheet';
 import { formatTime, useClock } from '@/lib/clock';
 import { v4, v4fonts } from '@/theme';
 
-/** Antetul hărții (app.html #mapNav): simbol, buton rotund de căutare, pastila lila cu ceasul festivalului. */
-export function MapTopBar() {
+/** Antetul hărții (app.html #mapNav): simbol, butoane rotunde Prieteni și Caută, pastila lila cu ceasul festivalului. */
+export function MapTopBar({ onFriends }: { onFriends?: () => void }) {
   const clock = useClock();
   const chat = useChatSheet();
   const blink = useRef(new Animated.Value(1)).current;
@@ -31,6 +31,13 @@ export function MapTopBar() {
         <Mark size={24} color={v4.onAccent} />
       </View>
       <View style={styles.right}>
+        {onFriends ? (
+          <Pressable onPress={onFriends} accessibilityRole="button" accessibilityLabel="Prieteni">
+            <Glass style={styles.round}>
+              <Ionicons name="people" size={20} color={v4.text} />
+            </Glass>
+          </Pressable>
+        ) : null}
         <Pressable onPress={() => router.navigate('/cauta')} accessibilityRole="button" accessibilityLabel="Caută">
           <Glass style={styles.round}>
             <Ionicons name="search" size={20} color={v4.text} />
