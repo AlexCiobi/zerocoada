@@ -72,3 +72,6 @@ export const colors = {
 ## Pentru Andrei (harta)
 
 Pe Vercel harta zice „Lipsește map/.env: VITE_SUPABASE_URL și VITE_SUPABASE_ANON_KEY”, deci cozile de pe hartă sunt inventate. Pune variabilele în proiectul Vercel `zerocoada-map` și refă deploy-ul. Aplicația are acum accentul verde `#C9BBFF`, iar culorile pentru cozi sunt `#7EE8B5` / `#F5D27A` / `#F59AB0`. Ca harta să se potrivească, schimbă lime-ul de pe etichetele scenelor și culorile cozilor cu acestea.
+
+## Chat v6 (12 dec, 18:00)
+Foaie fără poză, fond `#0B0C0B`. Sus: mâner, la mijloc „Asistent” (16, 700) și sub el un punct verde + „răspunde din cozile de acum” (12, text2), în dreapta un X gri rotund de 32. Gol: NU titlu mare, NU sugestii scrise. Un mesaj al asistentului („Salut, {nume}. Uite ce e cel mai aproape acum. Sau scrie-mi orice.”) și sub el o listă de sticlă cu 3 rânduri calculate live din `/api/fastest` (Bere, Toaletă, Mâncare): minutele mari colorate după coadă, numele locului, „coadă X min”. Apăsat = trimite întrebarea în chat. Fără pastilele de sub listă. Câmpul ca în Messages: înălțime 50, fond `#161816`, butonul verde de trimis apare doar când ai scris ceva.

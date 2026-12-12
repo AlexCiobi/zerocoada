@@ -211,8 +211,17 @@ ion-icon{display:block}
 .dots i{width:7px;height:7px;border-radius:50%;background:var(--acc);animation:bl 1s infinite}
 .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
 @keyframes bl{50%{opacity:.25;transform:translateY(-3px)}}
-.sugs{margin-top:auto}
-.sugs .hero{padding:0 4px 18px}
+.sugs{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.hello{font-size:16px}
+.live3{display:flex;flex-direction:column;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid var(--edge);overflow:hidden;align-self:stretch}
+.lv{display:flex;align-items:center;gap:14px;padding:13px 16px;text-align:left;width:100%}
+.lv+.lv{border-top:1px solid var(--edge)}
+.lv .n{font-family:var(--d);font-size:26px;font-weight:800;letter-spacing:-.05em;min-width:58px;font-variant-numeric:tabular-nums;line-height:1}
+.lv .n small{font-family:var(--f);font-size:10px;font-weight:700;color:var(--t2);margin-left:2px;text-transform:uppercase}
+.lv div{flex:1;min-width:0}
+.lv b{display:block;font-size:15px;font-weight:700}
+.lv div span{display:block;font-size:12px;color:var(--t2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv>ion-icon{font-size:16px;color:var(--t3)}
 .sug{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;padding:15px 18px;border-radius:22px;margin-top:8px;font-size:15px;font-weight:500;transition:transform .2s var(--spring)}
 .sug ion-icon{color:var(--acc);font-size:20px;flex:none}
 .mini{border-radius:22px;padding:14px 16px;align-self:stretch;animation:rise .4s var(--spring) both}
@@ -225,14 +234,15 @@ ion-icon{display:block}
 .compact .total{font-size:36px}
 .compact .cHead b{font-size:17px}
 #composer{position:absolute;left:12px;right:12px;bottom:22px;z-index:6}
+#cform:not(.has) #send{opacity:0;transform:scale(.5);pointer-events:none}
 #chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;scrollbar-width:none}
 #chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:38px;border-radius:999px;padding:0 15px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;transition:transform .2s var(--spring)}
 .chip ion-icon{font-size:16px;color:var(--acc)}
-#cform{height:58px;border-radius:999px;display:flex;align-items:center;padding:6px 6px 6px 20px}
+#cform{height:50px;border-radius:999px;display:flex;align-items:center;padding:4px 4px 4px 18px;background:#161816;border:1px solid rgba(255,255,255,.1)}
 #cform input{flex:1;outline:none;font-size:16px}
 #cform input::placeholder{color:var(--t3)}
-#send{width:46px;height:46px;border-radius:50%;background:var(--acc);color:var(--on-acc);display:grid;place-items:center;font-size:21px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+#send{transition:transform .2s var(--spring),opacity .2s;width:40px;height:40px;border-radius:50%;background:var(--acc);color:var(--on-acc);display:grid;place-items:center;font-size:21px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
 
 /* ---------- comenzi ---------- */
 #comenzi .bg{background-image:url(img/crowd-confetti.jpg)}
@@ -349,13 +359,16 @@ ion-icon{display:block}
 #shade{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .35s}
 #shade.on{opacity:1;pointer-events:auto}
 #chat{position:absolute;left:0;right:0;bottom:0;top:58px;z-index:41;border-radius:34px 34px 0 0;overflow:hidden;display:flex;flex-direction:column;
-  transform:translateY(105%);transition:transform .5s var(--spring);background:var(--ink2);border:1px solid var(--edge);border-bottom:0}
+  transform:translateY(105%);transition:transform .5s var(--spring);background:#0B0C0B;border:1px solid var(--edge);border-bottom:0;box-shadow:0 -20px 60px rgba(0,0,0,.6)}
 #chat.on{transform:none}
 #chat .bg:after{background:linear-gradient(180deg,rgba(12,14,12,.55),var(--ink2) 45%)}
-.sheetHead{position:relative;z-index:3;display:flex;align-items:center;gap:12px;padding:10px 14px 8px 20px}
-.sheetHead .grab{position:absolute;top:7px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:rgba(255,255,255,.22)}
-.sheetHead b{font-family:var(--d);font-size:22px;font-weight:800;letter-spacing:-.03em;margin-top:10px;flex:1}
-.sheetHead .round{width:42px;height:42px;font-size:18px;margin-top:10px}
+.sheetHead{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;padding:22px 16px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.sheetHead .grab{position:absolute;top:7px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(255,255,255,.22)}
+.who{text-align:center}
+.who b{display:block;font-size:16px;font-weight:700}
+.who span{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--t2);margin-top:2px}
+.who i{width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.sheetHead .x{position:absolute;right:14px;top:18px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);color:var(--t2);font-size:17px}
 
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
@@ -445,19 +458,15 @@ ion-icon{display:block}
 <!-- ============ CHAT ============ -->
 <div id="shade"></div>
 <section id="chat" aria-label="Asistentul" aria-hidden="true">
-  <div class="bg"></div><div class="grain"></div>
-  <div class="sheetHead"><span class="grab"></span><b>Întreabă</b><button class="round press" id="chatClose" aria-label="Închide"><ion-icon name="chevron-down"></ion-icon></button></div>
+  <div class="sheetHead"><span class="grab"></span><div class="who"><b>Asistent</b><span><i></i>răspunde din cozile de acum</span></div><button class="x press" id="chatClose" aria-label="Închide"><ion-icon name="close"></ion-icon></button></div>
   <div id="msgs">
     <div class="sugs" id="sugs">
-      <div class="hero">
-        <div class="meta">Asistentul festivalului <span class="sl">/</span> AI</div>
-        <div class="h1">Zi ce vrei.<br><span class="g">Îți zic unde.</span></div>
-      </div>
+      <div class="m a hello"></div>
+      <div class="live3" id="live3"></div>
     </div>
   </div>
   <div id="composer">
-    <div id="chips"></div>
-    <form id="cform" class="glass"><input id="cq" placeholder="Întreabă orice despre festival" autocomplete="off"><button id="send" aria-label="Trimite"><ion-icon name="arrow-up"></ion-icon></button></form>
+    <form id="cform"><input id="cq" placeholder="Întreabă orice despre festival" autocomplete="off"><button id="send" aria-label="Trimite"><ion-icon name="arrow-up"></ion-icon></button></form>
   </div>
 </section>
 
@@ -503,6 +512,7 @@ const SB='https://jgfjfkklcmrcdrxlcpfq.supabase.co/rest/v1/';
 const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnZmpma2tsY21yY2RyeGxjcGZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNDIxNTgsImV4cCI6MjExMjYxODE1OH0.j1UFSizLHoAGMKc83RRjqtZjq8waFTseP6torxSEElk';
 let POS={lng:28.618784,lat:43.957719};
 const sb=p=>fetch(SB+p,{headers:{apikey:ANON,Authorization:'Bearer '+ANON}}).then(r=>r.json());
+const rpc=(f,b)=>fetch(SB+'rpc/'+f,{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+ANON,'content-type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hh=iso=>new Date(iso).toLocaleTimeString('ro-RO',{timeZone:'Europe/Bucharest',hour:'2-digit',minute:'2-digit'});
@@ -548,7 +558,7 @@ function placeFab(){
   fab.style.bottom=(onMap&&!sh.classList.contains('min')?sh.offsetHeight+92:18)+'px';
 }
 function openChat(seed){
-  $('#chat').classList.add('on');$('#chat').setAttribute('aria-hidden','false');$('#shade').classList.add('on');fab.classList.remove('new');
+  fillLive();$('#chat').classList.add('on');$('#chat').setAttribute('aria-hidden','false');$('#shade').classList.add('on');fab.classList.remove('new');
   if(seed) ask(seed); else setTimeout(()=>$('#cq').focus(),350);
 }
 function closeChat(){$('#chat').classList.remove('on');$('#chat').setAttribute('aria-hidden','true');$('#shade').classList.remove('on')}
@@ -641,10 +651,19 @@ function bindCards(root,opts){
 const SUG=['Vreau ceva rece sub 15 lei','O bere și un hot dog în același loc','Cum ajung la gară după ultimul concert?'];
 const CHIPS=[['beer','Bere','vreau o bere'],['pizza','Pizza','vreau pizza'],['male-female','Toaletă','unde e toaleta'],['train','Gara','cum ajung la gara'],['musical-notes','Cine cântă','ce canta acum']];
 const SRC={rapid:'instant',cache:'instant',qwen:'AI',claude:'AI',salvat:'offline',filtru:'instant'};
-$('#sugs').insertAdjacentHTML('beforeend',SUG.map(s=>`<button class="sug glass press">${s}<ion-icon name="arrow-up-circle"></ion-icon></button>`).join(''));
-document.querySelectorAll('.sug').forEach(b=>b.onclick=()=>ask(b.textContent));
-$('#chips').innerHTML=CHIPS.map(([ic,n])=>`<button class="chip glass press"><ion-icon name="${ic}"></ion-icon>${n}</button>`).join('');
-document.querySelectorAll('.chip').forEach((b,i)=>b.onclick=()=>ask(CHIPS[i][2]));
+// Gol: nu sugestii generice, ci trei răspunsuri deja calculate din cozile de acum. Apăsat = intră în conversație.
+const LIVE=[['Bere','vreau o bere',{products:['bere']}],['Toaletă','unde e toaleta cea mai liberă',{place_type:'wc'}],['Mâncare','ce mănânc cel mai repede',{category:'food'}]];
+function fillLive(){
+  const h=$('#sugs .hello');if(h)h.textContent=`Salut${user?.name&&user.name!=='Demo'?', '+user.name:''}. Uite ce e cel mai aproape acum. Sau scrie-mi orice.`;
+  const box=$('#live3');if(!box)return;
+  box.innerHTML=LIVE.map(([n,q])=>`<button class="lv press" data-q="${esc(q)}"><span class="n">–</span><div><b>${n}</b><span>se calculează…</span></div><ion-icon name="chevron-forward"></ion-icon></button>`).join('');
+  const rows=[...box.querySelectorAll('.lv')];
+  rows.forEach(b=>b.onclick=()=>ask(b.dataset.q));
+  LIVE.forEach(([n,q,req],i)=>fastest(req).then(o=>{o=o[0];if(!o)return;const r=rows[i];
+    r.querySelector('.n').innerHTML=`${R(o.total_min)}<small>min</small>`;r.querySelector('.n').style.color=qc(o.queue_min);
+    r.querySelector(':scope>div>span').textContent=`${o.name} · coadă ${R(o.queue_min)} min`}).catch(()=>{}));
+}
+$('#cq').addEventListener('input',()=>$('#cform').classList.toggle('has',!!$('#cq').value.trim()));
 const history=[];
 function addMsg(html){const box=$('#msgs');box.insertAdjacentHTML('beforeend',html);const el=box.lastElementChild;box.scrollTo({top:1e9,behavior:'smooth'});return el}
 async function ask(q){
@@ -672,7 +691,7 @@ function showAnswer(d,t0){
     else addMsg(miniCard(c));
   });
 }
-$('#cform').onsubmit=e=>{e.preventDefault();ask($('#cq').value);$('#cq').value=''};
+$('#cform').onsubmit=e=>{e.preventDefault();ask($('#cq').value);$('#cq').value='';$('#cform').classList.remove('has')};
 
 // ---------- ACUM: prima pagină, din GET /api/acasa ----------
 const NEED_IC={drink:'beer',food:'pizza',wc:'male-female',water:'water'};
@@ -810,14 +829,25 @@ function renderDeps(){
   $('#deps').innerHTML=list.map(d=>{const f=fill(d),c=f<.6?'var(--ok)':f<.9?'var(--mid)':'var(--bad)',left=Math.max(0,d.capacity-d.booked-d.expected_load);
     return `<div class="dep ${d===rec?'rec':''}"><div class="h">${hh(d.departs_at)}</div><div class="info"><b>${MODE[d.mode]}${d===rec?'<span class="rtag">Recomandat</span>':''}</b><div class="load"><i style="width:${Math.max(4,f*100)}%;background:${c}"></i></div><span>${left} locuri libere din ${d.capacity}</span></div>
       ${trip?.id===d.id?'<span class="booked"><ion-icon name="checkmark"></ion-icon>Al tău</span>':`<button class="book press" data-t="${d.id}">Rezervă</button>`}</div>`}).join('')||'<div class="state">Nicio plecare spre această destinație.</div>';
-  $('#deps').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const d=deps.find(x=>x.id===b.dataset.t);
-    trip={id:d.id,code:'T-'+(100+Math.floor(Math.random()*899)),h:hh(d.departs_at),at:d.departs_at,mode:MODE[d.mode],dest:DEST.find(x=>x[0]===d.destination)[1],gate:hh(new Date(new Date(d.departs_at).getTime()-10*60000))};
-    localStorage.zcTrip=JSON.stringify(trip);renderTrip();renderDeps();toast('Loc rezervat',`${trip.mode} spre ${trip.dest} la ${trip.h}`)});
+  // Rezervarea trece prin regulile din bază (book_transport): un singur loc activ, anulezi întâi, nu sub 60 min, max 30% din locuri, 5 lei garanție.
+  $('#deps').querySelectorAll('[data-t]').forEach(b=>b.onclick=async()=>{const d=deps.find(x=>x.id===b.dataset.t);
+    if(trip){toast('Ai deja un loc','Anulează-l întâi din bilet, apoi alegi alt drum.');return}
+    b.disabled=true;
+    const r=await rpc('book_transport',{p_user:user.id,p_transport:d.id}).catch(()=>({ok:false,message:'Nu am conexiune.'}));
+    b.disabled=false;
+    if(!r.ok){toast('Nu s-a rezervat',r.message||'Încearcă din nou.');return}
+    trip={id:d.id,booking:r.booking_id,code:r.code,h:hh(d.departs_at),at:d.departs_at,mode:MODE[d.mode],dest:DEST.find(x=>x[0]===d.destination)[1],gate:hh(new Date(new Date(d.departs_at).getTime()-10*60000))};
+    localStorage.zcTrip=JSON.stringify(trip);renderTrip();renderDeps();toast('Loc rezervat',`${trip.mode} spre ${trip.dest} la ${trip.h} · 5 lei garanție`)});
   tickCount();
 }
 function renderTrip(){
   $('#myTrip').innerHTML=trip?`<div class="ticket" style="margin-bottom:4px"><div class="lab">${esc(trip.mode)} spre ${esc(trip.dest)}</div><div class="code">${trip.h}</div>
-    <div class="row"><span>La Poarta A la ${trip.gate}</span><span>${trip.code}</span></div></div>`:'';
+    <div class="row"><span>La Poarta A la ${trip.gate}</span><span>${trip.code}</span></div></div>
+    <button class="btn s w" id="cancelTrip" style="margin:8px 0 4px">Anulează (îți primești garanția)</button>`:'';
+  const c=$('#cancelTrip');if(c)c.onclick=async()=>{
+    const r=trip.booking?await rpc('cancel_booking',{p_user:user.id,p_booking:trip.booking}).catch(()=>({ok:false,message:'Nu am conexiune.'})):{ok:true};
+    if(!r.ok){toast('Nu se mai poate anula',r.message||'');return}
+    trip=null;localStorage.removeItem('zcTrip');renderTrip();renderDeps();toast('Rezervare anulată','Garanția de 5 lei e înapoi în sold.')};
 }
 
 // ---------- ceas, cine cântă, numărători ----------
@@ -841,7 +871,7 @@ function tickCount(){
 tick().then(()=>{tickCount();loadDeps()});setInterval(tick,15000);setInterval(tickCount,1000);setInterval(tickAcum,1000);setInterval(()=>{if($('#acum').classList.contains('on'))loadAcum()},20000);renderTrip();
 // #acum, #harta... în adresă = deschide direct ecranul (pentru capturi și demo)
 const H=location.hash.slice(1);if(H&&!user&&H!=='intrare')user={id:'u-demo',name:'Demo'};
-if(H==='intrare') go('intrare'); else if(user){start();if(H)go(H)} else go('intrare');
+if(H==='intrare') go('intrare'); else if(user){start();if(H)setTimeout(()=>go(H),H==='chat'?600:0)} else go('intrare');
 </script>
 </body>
 </html>
