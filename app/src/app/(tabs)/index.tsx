@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { MapNotice } from '@/components/MapNotice';
 import { MapView } from '@/components/MapView';
 import { RouteBanner } from '@/components/RouteBanner';
 import { colors } from '@/theme';
@@ -11,6 +12,7 @@ export default function MapTab() {
       <View style={styles.map}>
         <MapView />
         <RouteBanner />
+        <MapNotice />
       </View>
     </SafeAreaView>
   );
