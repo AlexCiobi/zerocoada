@@ -180,6 +180,9 @@ function closeSheet() {
 }
 
 const sheet = document.getElementById('sheet') as HTMLElement
+// aplicația își ascunde bara de taburi cât fișa e deschisă: orice închidere (loc, prieten, întâlnire, tras în jos) îi spune asta,
+// altfel bara rămânea ascunsă după fișa unui prieten și aplicația nu mai avea navigare
+new MutationObserver(() => { if (sheet.hidden) send({ type: 'placeClosed', payload: undefined }) }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] })
 // ciupitul pe touchpad / Ctrl+rotiță în afara hărții ar mări toată pagina (fișa iese din ecran); harta își face zoom-ul ei
 addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault() }, { passive: false })
 addEventListener('gesturestart', e => e.preventDefault())
