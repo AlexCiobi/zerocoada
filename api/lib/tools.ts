@@ -8,6 +8,10 @@ import { PRODUCTS } from '../../shared/types'
 
 export type Ctx = { userId: string; position: LngLat; now: string; cards: Card[]; stare?: Stare }
 
+const MODE: Record<string, string> = { train: 'Tren', bus: 'Autobuz', shuttle: 'Navetă' }
+/** Recomandăm prima plecare sub 80% plină (contract: sub capacitate; lăsăm loc de rezerve). */
+const roomy = (t: Transport) => t.expected_load < t.capacity * 0.8
+
 export const hhmm = (iso: string) =>
   new Date(iso).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })
 
@@ -66,7 +70,7 @@ export const TOOLS: Tool[] = [
     input_schema: {
       type: 'object', additionalProperties: false, required: ['artisti'],
       properties: {
-        artisti: { type: 'array', items: { type: 'string' }, description: 'numele artiștilor, cum le-a scris omul' },
+        artisti: { type: 'array', items: { type: 'string' }, description: 'numele artiștilor; dacă omul nu le știe, cheamă întâi program_artisti' },
         mancare: { type: 'string', enum: [...PRODUCTS], description: 'ce vrea să mănânce; lipsă = orice mâncare' },
         destinatie: { type: 'string', enum: ['gara', 'constanta', 'mangalia', 'bucuresti'] },
       },
@@ -122,13 +126,13 @@ export async function runTool(name: string, input: In, ctx: Ctx): Promise<string
       const rows = (data ?? []) as Transport[]
       if (!rows.length) return `Nu mai sunt plecări spre ${dest} în noaptea asta.`
       const s = await getStare(ctx)
-      const best = rows.find((t) => t.expected_load < t.capacity) ?? rows[0]
+      const best = rows.find(roomy) ?? rows.find((t) => t.expected_load < t.capacity) ?? rows[0]
       const from = s.places.find((p) => p.id === best.from_place_id)
       const walk = from ? walkMin(ctx.position, from) : null
-      ctx.cards.push({ type: 'transport', transport_id: best.id, text: `${best.mode} ${hhmm(best.departs_at)} spre ${dest}` + (walk != null ? `, ${Math.round(walk)} min pe jos până la plecare` : '') })
+      ctx.cards.push({ type: 'transport', transport_id: best.id, text: `${MODE[best.mode] ?? best.mode} ${hhmm(best.departs_at)} spre ${dest}` + (walk != null ? `, ${Math.round(walk)} min pe jos până la plecare` : '') })
       return JSON.stringify({
         recomandat: best.id, mers_pana_la_plecare_min: walk,
-        plecari: rows.map((t) => ({ id: t.id, mode: t.mode, ora: hhmm(t.departs_at), plin_procent: Math.round((t.expected_load / t.capacity) * 100) })),
+        plecari: rows.map((t) => ({ id: t.id, mode: MODE[t.mode] ?? t.mode, ora: hhmm(t.departs_at), plin_procent: Math.round((t.expected_load / t.capacity) * 100) })),
       })
     }
     case 'raporteaza': {
@@ -151,7 +155,7 @@ export async function runTool(name: string, input: In, ctx: Ctx): Promise<string
       if (input.destinatie) {
         const after = sets[sets.length - 1].ends_at
         const { data: tr } = await db.from('transport').select('*').eq('destination', String(input.destinatie)).gte('departs_at', after).order('departs_at').limit(10)
-        const best = ((tr ?? []) as Transport[]).find((t) => t.expected_load < t.capacity) ?? (tr ?? [])[0] as Transport | undefined
+        const best = ((tr ?? []) as Transport[]).find(roomy) ?? (tr ?? [])[0] as Transport | undefined
         if (best) steps.push({ time: hhmm(best.departs_at), text: `${best.mode === 'train' ? 'Trenul' : best.mode === 'bus' ? 'Autobuzul' : 'Naveta'} spre ${input.destinatie}`, place_id: best.from_place_id })
       }
       ctx.cards.push({ type: 'plan', steps })

@@ -13,7 +13,7 @@ Răspunzi în română, text simplu fără markdown (fără ** sau liste), scurt
 Pentru orice timp, coadă, preț, meniu, artist sau plecare chemi o funcție. Nu inventa cifre și nu ghici.
 Id-uri de locuri: bar-1..bar-6, food-1..food-4, wc-1..wc-4, water-1..water-3, topup-1..topup-2, gate-a..gate-c, med-1, stage-main, stage-2, station.
 „Ceva rece / de băut” = category drink. „Ceva de mâncare” = category food. Mai multe produse în același loc = products cu toate.
-Dacă omul vrea să vadă artiști și să mănânce sau să plece acasă, folosești plan_noapte.
+Când omul vrea un plan (artiști + mâncare și/sau drumul spre casă), ultimul pas e MEREU plan_noapte, care face fișa cu orele. Recomandarea de transport e cea din câmpul recomandat.
 Dacă omul spune o problemă (nu curge apa, s-a terminat ceva, e murdar), folosești raporteaza.
 Dacă cineva e rănit sau pierdut, îi spui să apese butonul SOS din aplicație și îi dai cel mai apropiat punct medical.`
 
@@ -82,5 +82,9 @@ export async function POST(req: Request) {
       return json({ reply: clean(reply) || 'Uite ce am găsit.', cards: ctx.cards } satisfies ChatResponse)
     } catch (e) { console.error('chat claude', e) }
   }
-  return json(chatFallback(lastUser, ctx.cards))
+  // Fără model: răspunsul salvat + fișe calculate direct de funcția potrivită.
+  const fb = chatFallback(lastUser)
+  ctx = newCtx()
+  if (fb.tool) await exec(fb.tool.name, fb.tool.input, ctx)
+  return json({ reply: fb.reply, cards: ctx.cards } satisfies ChatResponse)
 }
