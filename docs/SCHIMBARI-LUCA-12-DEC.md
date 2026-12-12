@@ -30,9 +30,20 @@
 
 Totul e verificat în browser pe telefon (390×844), fără erori în consolă.
 
-## Publicare
+## Reparația de după publicare, 12.12 la ~19:05
 
-- **Panoul** https://zerocoada-panou.vercel.app: republicat de Luca pe 12.12 seara, cu harta nouă, după `2a7df4c`. Verificat live, fără erori.
-- **Aplicația** https://zerocoada.vercel.app: **o republică Alexandru**, fiindcă e pe contul lui (pașii sunt în CLAUDE.md).
-- **Harta** https://zerocoada-map.vercel.app: **o republică Andrei**.
-- Aplicația și harta trebuie republicate **amândouă odată**. Dacă iese doar una, fișa locului ajunge sub bara de taburi sau rămâne un gol unde era bara.
+| Fișier | Ce s-a modificat |
+|---|---|
+| `map/src/style.css` | Butonul „i” al hărții (atribuirea) apărea peste fișa coborâtă. Acum se ascunde cât e deschisă fișa. |
+
+## Publicare (12.12, ~19:00, pe contul lui Luca, cu acordul echipei)
+
+| Ce | Link | Detalii |
+|---|---|---|
+| Aplicația | https://zerocoada-luca.vercel.app | proiect nou `zerocoada-luca`. Folosește harta de mai jos și API-ul https://zerocoada-api.vercel.app. |
+| Harta | https://zerocoada-luca-harta.vercel.app | proiect nou `zerocoada-luca-harta`, cu cheile publice Supabase |
+| Panoul | https://zerocoada-panou.vercel.app | republicat cu harta nouă |
+
+Verificat live în browser (390×844): intrarea, Acum, Hartă, fișa lui Bar 3 peste bara de taburi și butonul de chat din bară. Consola nu dă erori. API-ul acceptă cereri de pe domeniul nou (CORS `*`).
+
+Linkurile vechi (zerocoada.vercel.app, zerocoada-map.vercel.app) rămân pe versiunea de dinainte până le republică Alexandru și Andrei.
