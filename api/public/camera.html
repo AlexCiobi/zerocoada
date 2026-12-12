@@ -24,7 +24,7 @@ button.on{background:var(--lime);color:#0B0D05;border:0}
 <div><h1>Zero<span>Coadă</span> · cameră</h1><div class="sub">Pune telefonul deasupra cozii. Trage cu degetul un dreptunghi peste zona cozii. Se trimite doar numărul de oameni, nu imaginea.</div></div>
 <div class="stage" id="stage"><video id="v" playsinline muted autoplay></video><canvas id="c"></canvas><div class="hint glass" id="hint">Se încarcă modelul…</div></div>
 <div class="stats"><div class="stat glass"><div class="lab">Oameni la coadă</div><div class="big" id="n">–</div></div><div class="stat glass"><div class="lab">Așteptare</div><div class="big" id="w">–</div></div><div class="stat glass"><div class="lab">Trimis</div><div class="big" id="s" style="font-size:22px;margin-top:12px">–</div></div></div>
-<div class="ctrl glass"><select id="place"><option value="">Alege locul…</option></select><button id="flip">↺ Cameră</button><button id="go"><span class="dot"></span>Pornește</button></div>
+<div class="ctrl glass"><select id="place"><option value="">Alege locul…</option></select><button id="flip">↺ Cameră</button><button id="crowd" class="on">Mod mulțime</button><button id="go"><span class="dot"></span>Pornește</button></div>
 <div class="log" id="log"></div>
 </div>
 <script>
@@ -39,20 +39,36 @@ c.addEventListener('pointerdown',e=>{drag=pt(e);c.setPointerCapture(e.pointerId)
 c.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);zone={x:Math.min(drag.x,p.x),y:Math.min(drag.y,p.y),w:Math.abs(p.x-drag.x),h:Math.abs(p.y-drag.y)}});
 c.addEventListener('pointerup',()=>{drag=null;if(zone.w<.05||zone.h<.05)zone={x:.05,y:.05,w:.9,h:.9}});
 const median=a=>{const s=[...a].sort((p,q)=>p-q);return s[Math.floor(s.length/2)]};
+// Mod mulțime: imaginea întreagă + 6 bucăți suprapuse (3x2), fiecare mărită, ca să prindă și oamenii mici din spate.
+const tile=document.createElement('canvas'),tx=tile.getContext('2d');let crowd=true;
+async function detectAll(W,H){
+  const out=(await model.detect(v,100,.35)).filter(p=>p.class==='person').map(p=>({b:p.bbox,s:p.score}));
+  if(crowd){const C=3,R=2,ov=.2,tw=W/C,th=H/R;
+    for(let r=0;r<R;r++)for(let k=0;k<C;k++){
+      const sx=Math.max(0,k*tw-tw*ov),sy=Math.max(0,r*th-th*ov),sw=Math.min(W-sx,tw*(1+2*ov)),sh=Math.min(H-sy,th*(1+2*ov));
+      tile.width=Math.round(sw*1.6);tile.height=Math.round(sh*1.6);tx.drawImage(v,sx,sy,sw,sh,0,0,tile.width,tile.height);
+      const f=sw/tile.width;
+      for(const p of await model.detect(tile,100,.3))if(p.class==='person'){const[a,b2,c2,d]=p.bbox;out.push({b:[sx+a*f,sy+b2*f,c2*f,d*f],s:p.score})}}}
+  // Eliminăm dublurile: aceeași persoană văzută în imaginea mare și într-o bucată.
+  out.sort((a,b)=>b.s-a.s);const keep=[];
+  for(const p of out){if(!keep.some(q=>{const[x1,y1,w1,h1]=p.b,[x2,y2,w2,h2]=q.b,iw=Math.max(0,Math.min(x1+w1,x2+w2)-Math.max(x1,x2)),ih=Math.max(0,Math.min(y1+h1,y2+h2)-Math.max(y1,y2)),i=iw*ih;return i/(w1*h1+w2*h2-i)>.4||i/Math.min(w1*h1,w2*h2)>.65}))keep.push(p)}
+  return keep}
 async function loop(){
   if(v.readyState>=2&&model){
-    const W=c.width=v.videoWidth,H=c.height=v.videoHeight;
-    const preds=(await model.detect(v,40,.45)).filter(p=>p.class==='person');
+    const W=v.videoWidth,H=v.videoHeight;
+    const preds=await detectAll(W,H);
+    c.width=W;c.height=H;
     let n=0;x.lineWidth=Math.max(2,W/320);
-    for(const p of preds){const[bx,by,bw,bh]=p.bbox,cx=(bx+bw/2)/W,cy=(by+bh/2)/H,inZ=cx>zone.x&&cx<zone.x+zone.w&&cy>zone.y&&cy<zone.y+zone.h;if(inZ)n++;
-      x.strokeStyle=inZ?'#C8FF3D':'rgba(255,255,255,.35)';x.beginPath();x.roundRect(bx,by,bw,bh,10);x.stroke()}
+    for(const p of preds){const[bx,by,bw,bh]=p.b,cx=(bx+bw/2)/W,cy=(by+bh/2)/H,inZ=cx>zone.x&&cx<zone.x+zone.w&&cy>zone.y&&cy<zone.y+zone.h;if(inZ)n++;
+      x.strokeStyle=inZ?'#C8FF3D':'rgba(255,255,255,.35)';x.beginPath();x.roundRect(bx,by,bw,bh,8);x.stroke()}
     x.setLineDash([12,8]);x.strokeStyle='#8E6BFF';x.lineWidth=Math.max(3,W/240);x.strokeRect(zone.x*W,zone.y*H,zone.w*W,zone.h*H);x.setLineDash([]);
-    hist.push(n);if(hist.length>7)hist.shift();const m=median(hist);$('n').textContent=m;
+    hist.push(n);if(hist.length>5)hist.shift();const m=Math.round(hist.reduce((a,b)=>a+b,0)/hist.length);$('n').textContent=m;
     if(live&&$('place').value&&Date.now()-last>3000){last=Date.now();
       fetch('/api/sensor',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({place_id:$('place').value,people:m,source:'camera'})}).then(r=>r.json()).then(d=>{const w=d.wait_min;$('w').textContent=w+' min';$('w').style.color=w<5?'var(--ok)':w<=12?'var(--mid)':'var(--bad)';$('s').textContent=new Date().toLocaleTimeString('ro-RO')}).catch(e=>$('log').textContent='Eroare trimitere: '+e.message)}
   }
   requestAnimationFrame(loop)}
 $('go').onclick=()=>{if(!$('place').value){$('log').textContent='Alege întâi locul.';return}live=!live;$('go').classList.toggle('on',live);$('go').parentElement.classList.toggle('live',live);$('go').lastChild.textContent=live?'LIVE · oprește':'Pornește'};
+$('crowd').onclick=()=>{crowd=!crowd;$('crowd').classList.toggle('on',crowd)};
 $('flip').onclick=()=>{facing=facing==='environment'?'user':'environment';cam()};
-(async()=>{try{await cam();model=await cocoSsd.load({base:'lite_mobilenet_v2'});$('hint').textContent='Trage un dreptunghi peste coadă';loop()}catch(e){$('hint').textContent='Nu am acces la cameră: '+e.message}})();
+(async()=>{try{await cam();await tf.setBackend('webgl').catch(()=>{});model=await cocoSsd.load({base:'mobilenet_v2'});$('hint').textContent='Trage un dreptunghi peste coadă';loop()}catch(e){$('hint').textContent='Nu am acces la cameră: '+e.message}})();
 </script></body></html>
