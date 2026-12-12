@@ -113,6 +113,14 @@ Forma: `{ source: 'zerocoada', type, payload }`. În aplicație trec prin WebVie
 | de la hartă | `placeAction` | `{place_id, action}` cu `action` = `go`, `order` sau `report` | omul apasă un buton din fișa locului |
 | de la hartă | `placeOpened` | `{place_id}` | se deschide fișa locului (aplicația își ascunde panoul) |
 | de la hartă | `placeClosed` | nimic | se închide fișa locului (aplicația își arată panoul) |
+| spre hartă | `setFriends` | `{friends: Friend[]}` | la pornire și la fiecare schimbare din `friend_positions` (realtime) |
+| spre hartă | `showFriends` | `{visible}` | omul ascunde / arată prietenii |
+| spre hartă | `focusFriend` | `{user_id}` | omul apasă un prieten în listă |
+| spre hartă | `setMeetup` | `{meetup: Meetup \| null}` | există / s-a anulat o întâlnire |
+| spre hartă | `pickMeetup` | `{active}` | omul vrea să aleagă locul pe hartă |
+| de la hartă | `friendClicked` | `{user_id}` | omul apasă un prieten pe hartă |
+| de la hartă | `friendAction` | `{user_id, action}` cu `action` = `go` sau `meet` | butoanele din fișa prietenului |
+| de la hartă | `meetupPicked` | `{lng, lat, place_id}` | omul a apăsat locul întâlnirii (în modul `pickMeetup`) |
 
 Fișa locului o desenează harta (Andrei). În modul `user` are 3 butoane: „Du-mă aici” (`go`), „Comandă” (`order`, doar la baruri și mâncare) și „Raportează” (`report`). La apăsare, harta doar trimite `placeAction`, iar aplicația (Radu) face restul. În modul `admin` fișa nu are butoane.
 
@@ -143,3 +151,12 @@ Kpi = { avg_wait_min, max_wait_min, worst_place_id, people_leaving_30 }
 - **Cine citește:** `api/lib/live.ts`. Cifrele intră în promptul chatului, iar întrebările scurte („câtă lume e la main stage”, „la scena 2”, „la porți”, „la baruri”) primesc cifra exactă fără model. Dacă `live.sim_time` e la mai mult de 15 min de `sim_state.sim_time`, API-ul îl ignoră (simulator vechi sau oprit).
 - **Hartă / aplicație / panou:** pot citi același fișier (`db.storage.from('config').download('live.json')`) pentru „1.681 la scena mare”. Nu inventați alte cifre.
 - **Program:** `shared/data/lineup.json` are acum și 3 seturi de deschidere (17:00 Sunset Tapes, 18:45 Golden Hour Club, 19:00 Low Tide Collective), puse și în baza de date.
+
+## 11. Prieteni și întâlniri (12 dec seara)
+
+- **Tabele** (`shared/migrations/prieteni.sql`, rulat în Supabase, realtime pornit): `friendships(user_id, friend_id)` în ambele sensuri, `friend_positions(user_id, name, lng, lat, place_id, activity, sharing, updated_at)`, `meetups(id, created_by, members[], place_id, lng, lat, at, note, status)`. Tipurile: `Friend`, `Meetup`, `FriendActivity` în `shared/types.ts`.
+- **Funcții SQL:** `add_friend(p_user, p_friend)` (ambele sensuri), `add_demo_friends(p_user)` = îți dă 4 prieteni din simulator: `sim-ana`, `sim-vlad`, `sim-ioana`, `sim-tudor`.
+- **Prieteni simulați:** `sim/` scrie la ~5 s în `friend_positions` 8 oameni cu nume (`sim-ana`, `sim-vlad`, `sim-ioana`, `sim-tudor`, `sim-mara`, `sim-radu`, `sim-ela`, `sim-matei`). Sunt oameni obișnuiți din simulare: vin la poartă, stau la scene, merg la bar, pleacă. Pentru demo nu trebuie niciun telefon în plus.
+- **Oameni reali:** aplicația face upsert în `friend_positions` cu poziția omului (cel mult o dată la 10 s, doar dacă `sharing`).
+- **Unde vă vedeți:** `POST /api/meetup` (`MeetupRequest` -> `MeetupSuggestion`): alege dintre locurile cu repere (apă, baruri, încărcare, porți) pe cel cu drumul maxim cel mai mic pentru tine și prieteni, ocolind zonele pline. Aplicația scrie rezultatul în `meetups`, iar harta îl arată cu `setMeetup`.
+- **Chat:** „unde sunt prietenii mei / unde e Ana” are răspuns exact (unde e fiecare, ce face, câte minute până la el), fără model.

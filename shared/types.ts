@@ -148,6 +148,25 @@ export type Card =
   | { type: 'lineup'; artist: string; starts_at: string; stage_id: string }
   | { type: 'plan'; steps: { time: string; text: string; place_id?: string }[] }
 
+// ---------- prieteni și întâlniri (contract, secțiunea 11; tabelele din shared/migrations/prieteni.sql) ----------
+/** Ce face omul acum. out = n-a ajuns, gate = la coadă la poartă, stage = la o scenă, queue = la coadă (bar, toaletă...), walk = pe drum. */
+export type FriendActivity = 'out' | 'gate' | 'stage' | 'queue' | 'walk' | 'food' | 'bars' | 'chill' | 'left'
+/** Un rând din friend_positions. lng/lat null = nu e în festival. Id-urile sim-* sunt prieteni simulați (scriși de sim/). */
+export type Friend = {
+  user_id: string; name: string; lng: number | null; lat: number | null
+  place_id: string | null; activity: FriendActivity; sharing: boolean; updated_at: string
+}
+export type Meetup = {
+  id: string; created_by: string; members: string[]; place_id: string | null
+  lng: number; lat: number; at: string; note: string | null; status: 'open' | 'done' | 'cancelled'; created_at: string
+}
+/** POST /api/meetup: cel mai bun loc de întâlnire pentru tine și prietenii aleși (cel mai mic drum maxim, ocolind aglomerația). */
+export type MeetupRequest = { user_id: string; position: LngLat; friend_ids?: string[]; place_type?: PlaceType }
+export type MeetupSuggestion = {
+  place_id: string; name: string; lng: number; lat: number
+  max_walk_min: number; walks: { user_id: string; name: string; walk_min: number }[]; crowd: number
+}
+
 // ---------- mesajele hărții (contract, secțiunea 6) ----------
 type Msg<T extends string, P = undefined> = { source: 'zerocoada'; type: T; payload: P }
 export type ToMapMessage =
@@ -156,6 +175,11 @@ export type ToMapMessage =
   | Msg<'clearRoute'>
   | Msg<'focusPlace', { place_id: string }>
   | Msg<'setFilter', { types: PlaceType[] }>
+  | Msg<'setFriends', { friends: Friend[] }>          // toată lista, la fiecare schimbare (realtime pe friend_positions)
+  | Msg<'showFriends', { visible: boolean }>
+  | Msg<'focusFriend', { user_id: string }>
+  | Msg<'setMeetup', { meetup: Meetup | null }>        // null = ascunde pinul de întâlnire
+  | Msg<'pickMeetup', { active: boolean }>             // harta intră în modul „apasă unde vă vedeți”
 export type FromMapMessage =
   | Msg<'ready'>
   | Msg<'positionChanged', LngLat>
@@ -163,6 +187,9 @@ export type FromMapMessage =
   | Msg<'placeAction', { place_id: string; action: 'go' | 'order' | 'report' }>
   | Msg<'placeOpened', { place_id: string }>
   | Msg<'placeClosed'>
+  | Msg<'friendClicked', { user_id: string }>
+  | Msg<'friendAction', { user_id: string; action: 'go' | 'meet' }>  // „Du-mă la el” / „Ne vedem”
+  | Msg<'meetupPicked', { lng: number; lat: number; place_id: string | null }>
 export type MapMessage = ToMapMessage | FromMapMessage
 
 // ---------- simulatorul (contract, secțiunea 7) ----------

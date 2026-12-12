@@ -1,6 +1,6 @@
 // Lumea simulată: stare curată, fără bază de date. Toate cifrele din demo vin de aici.
 import type {
-  CrowdCell as Crowd, Destination, ForwardResult, Kpi, Lineup, LiveCounts, MenuItem, Place, PlaceType, Queue, Reservation,
+  CrowdCell as Crowd, Destination, ForwardResult, Friend, Kpi, Lineup, LiveCounts, MenuItem, Place, PlaceType, Queue, Reservation,
   Scenario, Stare, Transport,
 } from '../../shared/types'
 import { EVENING, QUEUE_TYPES, isoToMinute, minuteToIso } from './time'
@@ -34,6 +34,8 @@ const WANT: Record<string, string[]> = { bucuresti: ['otopeni', 'baneasa'], cons
 const goesTo = (d: Dep, dest: Destination) => (dest === 'gara' ? d.dest === 'gara' : (WANT[dest] ?? [dest]).some(w => d.stops.some(s => s.includes(w))))
 
 export const PEOPLE = 3000
+// prietenii de demo: id fix -> nume (aceleași id-uri ca în add_demo_friends din shared/migrations/prieteni.sql)
+export const SIM_FRIENDS: [string, string][] = [['sim-ana', 'Ana'], ['sim-vlad', 'Vlad'], ['sim-ioana', 'Ioana'], ['sim-tudor', 'Tudor'], ['sim-mara', 'Mara'], ['sim-radu', 'Radu'], ['sim-ela', 'Ela'], ['sim-matei', 'Matei']]
 const END_MIN = 900 // 07:00 (de la 16:00)
 const CELL = 0.0004
 const CHOICE_TYPE: Record<'thirst' | 'hunger' | 'bladder', PlaceType[]> = { thirst: ['bar', 'bar', 'water'], hunger: ['food'], bladder: ['wc'] }
@@ -347,6 +349,22 @@ export class World {
   leaving30(load = this.transportLoad()) {
     const soon = new Set(this.deps.filter(d => d.min > this.t && d.min <= this.t + 30).map(d => d.id))
     return load.filter(l => soon.has(l.transport_id)).reduce((a, l) => a + l.expected_load, 0)
+  }
+
+  /** Prietenii simulați (CONTRACT §11): 8 oameni cu nume, aleși fix din mulțime, ca demo-ul să aibă prieteni care se mișcă. */
+  friendRows(): Friend[] {
+    const now = new Date().toISOString()
+    return SIM_FRIENDS.map(([id, name], k) => {
+      const p = this.people[(k * 373 + 11) % this.people.length]
+      const base = { user_id: id, name, sharing: true, updated_at: now }
+      if (p.state === 'out') return { ...base, lng: null, lat: null, place_id: null, activity: 'out' as const }
+      if (p.state === 'gone' || p.state === 'leave') return { ...base, lng: null, lat: null, place_id: p.trip || null, activity: 'left' as const }
+      const pos = { lng: r6(p.lng), lat: r6(p.lat) }
+      if (p.state === 'queue') return { ...base, ...pos, place_id: p.target, activity: (p.need === 'entry' ? 'gate' : 'queue') as Friend['activity'] }
+      if (p.state === 'walk') return { ...base, ...pos, place_id: p.target, activity: 'walk' as const }
+      const stage = p.spot === 'stage-main' || p.spot === 'stage-2'
+      return { ...base, ...pos, place_id: stage ? p.spot : null, activity: (stage ? 'stage' : p.spot) as Friend['activity'] }
+    })
   }
 
   /** Câtă lume e și unde, ACUM. Asta citește AI-ul (config/live.json) ca să răspundă la „câtă lume e la scena mare”. */

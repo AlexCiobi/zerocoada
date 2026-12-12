@@ -7,6 +7,7 @@ import { chatFallback } from '../../../lib/fallback'
 import { guard } from '../../../lib/guard'
 import { situatie } from '../../../lib/situatie'
 import { crowdReply, getLive, liveText } from '../../../lib/live'
+import { friendsReply } from '../../../lib/prieteni'
 import type { Card, ChatMessage, ChatRequest, ChatResponse } from '../../../../shared/types'
 
 export const maxDuration = 60
@@ -141,6 +142,10 @@ export async function POST(req: Request) {
     if (single && res.cards.length) { CACHE.set(key, { res, exp: Date.now() + 60_000 }); if (CACHE.size > 2000) CACHE.clear() }
     return json(pre(res))
   }
+
+  // 2b) „Unde sunt prietenii mei / unde e Ana?”: poziția exactă din friend_positions, fără model.
+  const fr = single ? await friendsReply(lastUser, body.user_id ?? 'anon', body.position).catch(() => null) : null
+  if (fr) return json(pre({ reply: fr, cards: [], source: 'rapid' }))
 
   // 2a) „Câtă lume e la scena mare?”: cifra exactă din simulare, fără model.
   const cr = live && single && lastUser.trim().split(/\s+/).length <= 7 ? crowdReply(lastUser, live) : null

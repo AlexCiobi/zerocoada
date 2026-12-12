@@ -42,6 +42,7 @@ async function writeOut(st: SimState) {
     // câtă lume e și unde (LiveCounts din shared/types.ts): un fișier mic în Storage, fără tabel nou
     const live = new Blob([JSON.stringify(world.live())], { type: 'application/json' })
     jobs.push(db.storage.from('config').upload('live.json', live, { upsert: true, contentType: 'application/json', cacheControl: '0' }))
+    jobs.push(db.from('friend_positions').upsert(world.friendRows())) // prietenii simulați (CONTRACT §11)
     for (const l of load) jobs.push(db.from('transport').update({ expected_load: l.expected_load }).eq('id', l.transport_id))
     jobs.push(alerts(queues))
   }
