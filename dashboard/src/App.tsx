@@ -137,8 +137,13 @@ export default function App() {
 
   return (
     <div className="app">
+      <div className="bg" aria-hidden /><div className="grain" aria-hidden />
       <header className="top">
-        <div className="brand"><b>ZeroCoadă</b><span>Panou</span></div>
+        <div className="brand">
+          {/* simbolul aplicației (#mark din docs/design/app.html) în cercul lila */}
+          <div className="logo" role="img" aria-label="ZeroCoadă"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="3.5" cy="12" r="1.6" fill="currentColor" opacity=".45" /><circle cx="8.5" cy="12" r="2.2" fill="currentColor" opacity=".7" /><path d="M13 6.5l6 5.5-6 5.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
+          <span>Panou</span>
+        </div>
         <div className={`status ${db && st?.running && !alive ? 'stale' : ''}`}>
           <span className={`dot ${!db ? '' : alive ? 'on' : st?.running ? 'off' : ''}`} />
           <span>{statusText}{db && st?.running && !alive && <small>Pornește-l: în folderul sim, npm run dev</small>}</span>
@@ -258,7 +263,7 @@ export default function App() {
                 </ResponsiveContainer>
               </div>
             ) : <p className="hint">Rulează aceeași noapte de două ori, o dată fără aplicație și o dată cu ea, și arată coada medie în minute.</p>}
-            {cmp && <p className="hint">Linia punctată: fără aplicație. Linia verde: cu aplicația.</p>}
+            {cmp && <p className="hint">Linia punctată: fără aplicație. Linia lila: cu aplicația.</p>}
             {cmpState.err && <p className="error">{cmpState.err}</p>}
           </section>
 
