@@ -39,6 +39,8 @@ export const PEOPLE = 3000
 export const SCALE = 20
 // prietenii de demo: id fix -> nume (aceleași id-uri ca în add_demo_friends din shared/migrations/prieteni.sql)
 export const SIM_FRIENDS: [string, string][] = [['sim-ana', 'Ana'], ['sim-vlad', 'Vlad'], ['sim-ioana', 'Ioana'], ['sim-tudor', 'Tudor'], ['sim-mara', 'Mara'], ['sim-radu', 'Radu'], ['sim-ela', 'Ela'], ['sim-matei', 'Matei']]
+// la un festival omul bea ceva (bere, apă) cam o dată la 80 min, mai des în pauze: cu 165 barurile stăteau goale
+const THIRST_MIN = 80
 const END_MIN = 900 // 07:00 (de la 16:00)
 const CELL = 0.0004
 const CHOICE_TYPE: Record<'thirst' | 'hunger' | 'bladder', PlaceType[]> = { thirst: ['bar', 'bar', 'water'], hunger: ['food'], bladder: ['wc'] }
@@ -205,7 +207,7 @@ export class World {
 
       const brk = delayBreak || !this.playing(p.fav, t)
       const boost = delayBreak ? 1.3 : 1
-      p.thirst += (1 / 165) * (brk ? 1.8 : 1) * heat * boost
+      p.thirst += (1 / THIRST_MIN) * (brk ? 1.8 : 1) * heat * boost
       p.hunger += (1 / 450) * boost
       p.bladder += (1 / 270) * (brk ? 1.5 : 1)
 
