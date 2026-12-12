@@ -126,7 +126,7 @@ function addTags() {
     for (const p of places) {
       const el = tags.get(p.id); if (!el || KEY.includes(p.type)) continue
       el.classList.toggle('compact', z < 17.4)
-      el.classList.toggle('dim', mode === 'user' && z < 15.7) // panoul vrea minutele peste tot
+      el.classList.toggle('dim', z < 15.7)
     }
   }
   map.on('zoom', zoomDim); zoomDim()
