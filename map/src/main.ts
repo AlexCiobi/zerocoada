@@ -242,32 +242,46 @@ function renderSheet(id: string) {
   }))
 }
 
+// Supabase care nu răspunde nu are voie să țină harta (și poziția omului) blocată: după 5 s mergem mai departe fără el.
+const within = <T,>(p: PromiseLike<T>, ms = 5000) => Promise.race([Promise.resolve(p), new Promise<null>(r => setTimeout(() => r(null), ms))])
+
+async function placesFromFile() {
+  const g = JSON.parse((await import('../../shared/data/places.geojson?raw')).default)
+  places = g.features.map((f: any) => ({ ...f.properties, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], open: true }))
+  menu = (await import('../../shared/data/menu.json')).default as MenuItem[]
+}
+
 async function load() {
   if (db) {
-    const [pl, qu, mi] = await Promise.all([db.from('places').select('*'), db.from('queues').select('*'), db.from('menu_items').select('*')])
-    for (const r of [pl, qu, mi]) if (r.error) console.error(r.error.message)
-    places = (pl.data ?? []) as Place[]; menu = (mi.data ?? []) as MenuItem[]
-    for (const q of (qu.data ?? []) as Queue[]) queues.set(q.place_id, q)
+    const first = await within(Promise.all([db.from('places').select('*'), db.from('queues').select('*'), db.from('menu_items').select('*')]))
+    if (first && first[0].data?.length) {
+      const [pl, qu, mi] = first
+      for (const r of first) if (r.error) console.error(r.error.message)
+      places = pl.data as Place[]; menu = (mi.data ?? []) as MenuItem[]
+      for (const q of (qu.data ?? []) as Queue[]) queues.set(q.place_id, q)
+    } else {
+      // locurile din fișier, fără cozi: cifrele vin doar din bază, le primim prin realtime când își revine
+      console.warn('Supabase nu răspunde: locurile din places.geojson, fără cozi')
+      await placesFromFile()
+    }
     const ch = db.channel('map')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'queues' }, e => { const q = e.new as Queue; if (q?.place_id) { queues.set(q.place_id, q); paint() } })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, e => { const m = e.new as MenuItem; if (m?.id) { menu = [...menu.filter(x => x.id !== m.id), m]; paint() } })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'places' }, e => { const p = e.new as Place; if (p?.id) { places = places.map(x => x.id === p.id ? p : x); paint() } })
     {
-      const cr = await db.from('crowd').select('*')
-      for (const c of (cr.data ?? []) as CrowdCell[]) crowd.set(c.cell_id, c)
+      const cr = await within(db.from('crowd').select('*'))
+      for (const c of (cr?.data ?? []) as CrowdCell[]) crowd.set(c.cell_id, c)
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'crowd' }, e => { const c = e.new as CrowdCell; if (c?.cell_id) { crowd.set(c.cell_id, c); drawCrowd() } })
     }
     {
-      const st = await db.from('sim_state').select('sim_time').maybeSingle()
-      if (st.data) { simTime = Date.parse(st.data.sim_time); simLive = true }
+      const st = await within(db.from('sim_state').select('sim_time').maybeSingle())
+      if (st?.data) { simTime = Date.parse(st.data.sim_time); simLive = true }
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'sim_state' }, e => { const s = e.new as { sim_time?: string }; if (s?.sim_time) { simTime = Date.parse(s.sim_time); simLive = true } })
     }
     ch.subscribe()
   } else {
     // shortcut: fără chei Supabase (local sau pe Vercel), citim locurile din fișier și inventăm cozi ca să se vadă designul; dispare când pui cheile
-    const g = JSON.parse((await import('../../shared/data/places.geojson?raw')).default)
-    places = g.features.map((f: any) => ({ ...f.properties, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], open: true }))
-    menu = (await import('../../shared/data/menu.json')).default as MenuItem[]
+    await placesFromFile()
     const fake = () => { for (const p of places) if (!NEUTRAL.includes(p.type)) { const w = Math.max(0, (queues.get(p.id)?.wait_min ?? Math.random() * 18) + (Math.random() - 0.5) * 4); queues.set(p.id, { place_id: p.id, people: 0, wait_min: w, wait_min_15: w + 2, trend: 'up', updated_at: '' }) } paint() }
     fake(); setInterval(fake, 3000)
   }
