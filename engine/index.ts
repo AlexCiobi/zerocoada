@@ -8,7 +8,7 @@ const r1 = (x: number) => Math.round(x * 10) / 10
 
 // ---------- graful aleilor (nod = aceleași coordonate, la ~0,1 m) ----------
 type P = [number, number] // metri: x spre est, y spre nord
-const lines = (paths as { features: { geometry: { coordinates: Coord[] } }[] }).features.map(f => f.geometry.coordinates)
+const lines = (paths as unknown as { features: { geometry: { coordinates: Coord[] } }[] }).features.map(f => f.geometry.coordinates)
 const LAT0 = lines[0]?.[0]?.[1] ?? 44, KX = 111320 * Math.cos((LAT0 * Math.PI) / 180), KY = 111320
 const toM = (c: LngLat): P => [c.lng * KX, c.lat * KY]
 const dist = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1])

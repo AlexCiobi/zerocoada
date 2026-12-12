@@ -9,6 +9,9 @@ import { send, onMessage } from './bridge'
 import { sceneFeatures, crowdZones, fence, trees, beams, facing, siteRing, wheel, outskirts, lamps, people, WHEEL_AT, metersToLngLat } from './scene'
 // shortcut: aleile vin din fișierul static (ca la engine/), nu din Supabase; de confirmat cu Alexandru
 import paths from '../../shared/data/paths.json'
+// shortcut: doar ca „Du-mă aici” să meargă când harta e deschisă singură (fără aplicație); în aplicație traseul vine prin showRoute
+import { route as walkRoute } from '../../engine'
+import type { Coord } from '../../shared/types'
 
 maplibregl.setWorkerUrl(workerUrl)
 
@@ -151,8 +154,11 @@ function renderSheet(id: string) {
   sheet.hidden = false
   sheet.querySelector('details')?.addEventListener('toggle', e => { menuOpen = (e.target as HTMLDetailsElement).open })
   sheet.querySelector('.x')?.addEventListener('click', closeSheet)
-  sheet.querySelectorAll<HTMLButtonElement>('[data-a]').forEach(b => b.addEventListener('click', () =>
-    send({ type: 'placeAction', payload: { place_id: id, action: b.dataset.a as 'go' | 'order' | 'report' } })))
+  sheet.querySelectorAll<HTMLButtonElement>('[data-a]').forEach(b => b.addEventListener('click', () => {
+    send({ type: 'placeAction', payload: { place_id: id, action: b.dataset.a as 'go' | 'order' | 'report' } })
+    const p = places.find(q => q.id === id)
+    if (b.dataset.a === 'go' && me && p && window.parent === window && !(window as { ReactNativeWebView?: unknown }).ReactNativeWebView) showRoute(walkRoute(me.getLngLat(), p))
+  }))
 }
 
 async function load() {
@@ -216,6 +222,10 @@ map.on('load', async () => {
   map.addSource('paths', { type: 'geojson', data: pathFC })
   map.addLayer({ id: 'paths-edge', type: 'line', source: 'paths', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#2A2A38', 'line-width': metres(13, 6.5), 'line-blur': 2 } })
   map.addLayer({ id: 'paths', type: 'line', source: 'paths', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#22222E', 'line-width': metres(11, 5) } })
+  map.addSource('route', { type: 'geojson', data: fc([]) })
+  const round = { 'line-cap': 'round', 'line-join': 'round' } as const
+  map.addLayer({ id: 'route-halo', type: 'line', source: 'route', layout: round, paint: { 'line-color': '#3DA9FF', 'line-width': 12, 'line-opacity': 0.25 } })
+  map.addLayer({ id: 'route', type: 'line', source: 'route', layout: round, paint: { 'line-color': '#3DA9FF', 'line-width': 5 } })
   if (map.getSource('people')) map.addLayer({ id: 'people', type: 'circle', source: 'people', paint: {
     'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, 0.5, 18, 1.5, 20, 4],
     'circle-color': ['case', ['get', 'lit'], '#F5F3EE', '#8E8CA3'], 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 15, ['case', ['get', 'lit'], 0.4, 0.18], 17.5, ['case', ['get', 'lit'], 0.9, 0.6]] } })
@@ -269,8 +279,20 @@ map.on('load', async () => {
   }
 })
 
-// shortcut: traseul și filtrele vin în pasul următor; acum doar setPosition
+function showRoute(coords: Coord[]) {
+  if (coords.length < 2) return
+  src('route')?.setData(fc([{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }]))
+  const b = new maplibregl.LngLatBounds(coords[0], coords[0]); coords.forEach(c => b.extend(c))
+  const desktop = innerWidth >= 900, pad = 60
+  map.fitBounds(b, { padding: desktop && openId ? { left: 460 + pad, top: pad, right: pad, bottom: pad } : { left: pad, right: pad, top: 90, bottom: (openId ? sheet.offsetHeight : 0) + pad },
+    pitch: map.getPitch(), bearing: map.getBearing(), maxZoom: 18, duration: calm ? 0 : 1000, easing: ease })
+}
+const clearRoute = () => src('route')?.setData(fc([]))
+
+// shortcut: setFilter și focusPlace vin la P1
 onMessage(msg => {
   if (msg.type === 'setPosition') me?.setLngLat([msg.payload.lng, msg.payload.lat])
+  else if (msg.type === 'showRoute') showRoute(msg.payload.route)
+  else if (msg.type === 'clearRoute') clearRoute()
   else console.log('[-> map]', msg)
 })
