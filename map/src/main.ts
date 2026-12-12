@@ -66,6 +66,8 @@ function paint() {
     const dot = el.querySelector<HTMLElement>('.dot'), min = el.querySelector<HTMLElement>('.min')
     if (dot) dot.style.background = p.open ? waitColor(w ?? 0) : C.muted
     if (min) min.textContent = !p.open ? 'închis' : String(Math.round(w ?? 0))
+    // de departe, pe telefon: locurile fără coadă rămân doar bulina verde (mai puțin zgomot)
+    el.classList.toggle('ok', mode === 'user' && p.open && (w ?? 0) < 5)
   }
   if (openId) renderSheet(openId)
 }
@@ -312,6 +314,8 @@ function drawCrowd() {
 let nav: { coords: Coord[]; name: string } | null = null
 const navEl = Object.assign(document.createElement('div'), { className: 'nav', hidden: true })
 navEl.setAttribute('role', 'status'); document.body.append(navEl)
+const navText = document.createElement('span'), navEnd = Object.assign(document.createElement('button'), { type: 'button', className: 'end', textContent: 'Gata' })
+navEnd.addEventListener('click', () => clearRoute()); navEl.append(navText, navEnd)
 const metersBetween = (a: Coord, b: Coord) => Math.hypot((b[0] - a[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180), (b[1] - a[1]) * 111320)
 const drawRoute = (coords: Coord[]) => src('route')?.setData(fc([{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }]))
 function updateNav() {
@@ -322,19 +326,20 @@ function updateNav() {
   const rest: Coord[] = [here, ...nav.coords.slice(near + 1)]
   drawRoute(rest)
   let m = 0; for (let i = 1; i < rest.length; i++) m += metersBetween(rest[i - 1], rest[i])
-  navEl.innerHTML = m < 15 ? `Ai ajuns la <b>${esc(nav.name)}</b>` : `<b>${Math.max(1, Math.round(m / 75))} min</b> până la ${esc(nav.name)}`
+  navText.innerHTML = m < 15 ? `Ai ajuns la <b>${esc(nav.name)}</b>` : `<b>${Math.max(1, Math.round(m / 75))} min</b> până la ${esc(nav.name)}`
 }
 
 function showRoute(coords: Coord[], placeId?: string) {
   if (coords.length < 2) return
+  closeSheet() // ca în Apple Maps: fișa face loc traseului
   drawRoute(coords)
-  if (mode === 'user') { nav = { coords, name: places.find(p => p.id === placeId)?.name ?? 'destinație' }; navEl.hidden = false; updateNav() }
+  if (mode === 'user') { if (placeId) tags.get(placeId)?.classList.add('on'); nav = { coords, name: places.find(p => p.id === placeId)?.name ?? 'destinație' }; navEl.hidden = false; updateNav() }
   const b = new maplibregl.LngLatBounds(coords[0], coords[0]); coords.forEach(c => b.extend(c))
   const desktop = innerWidth >= 900, pad = 60
   map.fitBounds(b, { padding: desktop && openId ? { left: 460 + pad, top: pad, right: pad, bottom: pad } : { left: pad, right: pad, top: 90, bottom: (openId ? sheet.offsetHeight : 0) + pad },
     pitch: map.getPitch(), bearing: map.getBearing(), maxZoom: 18, duration: calm ? 0 : 1000, easing: ease })
 }
-const clearRoute = () => { src('route')?.setData(fc([])); nav = null; navEl.hidden = true }
+const clearRoute = () => { src('route')?.setData(fc([])); nav = null; navEl.hidden = true; tags.forEach((el, id) => id !== openId && el.classList.remove('on')) }
 
 onMessage(msg => {
   if (msg.type === 'setPosition') { me?.setLngLat([msg.payload.lng, msg.payload.lat]); updateNav() }
