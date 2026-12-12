@@ -63,6 +63,14 @@ async function lineupText(): Promise<string> {
   return v
 }
 
+/** După plan_noapte fișa e răspunsul: fraza o scriem din cod, fără încă o rundă de model (~5 s mai repede). */
+function planReply(ctx: Ctx): string | null {
+  const plan = ctx.cards.filter((c) => c.type === 'plan').pop()
+  if (!plan || plan.type !== 'plan' || !plan.steps.length) return null
+  const [a, ...rest] = plan.steps
+  return `Planul e gata, cu orele mai jos. Începi la ${a.time}: ${a.text.charAt(0).toLowerCase() + a.text.slice(1)}${rest.length ? `, apoi încă ${rest.length} ${rest.length === 1 ? 'pas' : 'pași'}` : ''}.`
+}
+
 async function exec(name: string, input: unknown, ctx: Ctx) {
   try { return await runTool(name, (input ?? {}) as Record<string, unknown>, ctx) } catch (e) { return `Eroare: ${(e as Error).message}` }
 }
@@ -79,6 +87,8 @@ async function viaLocal(history: ChatMessage[], system: string, ctx: Ctx): Promi
       try { args = JSON.parse(c.function.arguments || '{}') } catch { /* argumente stricate: funcția întoarce eroare */ }
       messages.push({ role: 'tool', tool_call_id: c.id, content: await exec(c.function.name, args, ctx) })
     }
+    const pr = planReply(ctx)
+    if (pr) return pr
   }
   return ''
 }
@@ -94,6 +104,8 @@ async function viaClaude(history: ChatMessage[], system: string, ctx: Ctx): Prom
     messages.push({ role: 'assistant', content: res.content })
     const results = await Promise.all(calls.map(async (c) => ({ type: 'tool_result' as const, tool_use_id: c.id, content: await exec(c.name, c.input, ctx) })))
     messages.push({ role: 'user', content: results })
+    const pr = planReply(ctx)
+    if (pr) return pr
   }
   return ''
 }
