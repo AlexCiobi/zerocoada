@@ -24,7 +24,10 @@ interface Person {
   need: 'thirst' | 'hunger' | 'bladder' | null; leaveAt: number; dest: Destination; trip: string
 }
 interface Show { stage: string; start: number; end: number }
-interface Dep { id: string; dest: Destination; min: number; from: string; capacity: number; booked: number }
+interface Dep { id: string; dest: Destination; stops: string[]; min: number; from: string; capacity: number; booked: number }
+// unde vrea omul să ajungă → ce caută în opririle plecării (transport v2: capetele de linie sunt nume reale, ex. „Aeroport Otopeni”)
+const WANT: Record<string, string[]> = { bucuresti: ['otopeni', 'baneasa'], constanta: ['constanta'], mangalia: ['mangalia'] }
+const goesTo = (d: Dep, dest: Destination) => (dest === 'gara' ? d.dest === 'gara' : (WANT[dest] ?? [dest]).some(w => d.stops.some(s => s.includes(w))))
 
 export const PEOPLE = 3000
 const END_MIN = 660 // 07:00
@@ -57,7 +60,7 @@ export class World {
     this.places = data.places.map(p => ({ ...p }))
     this.menu_items = data.menu_items
     this.shows = data.lineup.map(l => ({ stage: l.stage_id, start: isoToMinute(l.starts_at), end: isoToMinute(l.ends_at) }))
-    this.deps = data.transport.map(r => ({ id: r.id, dest: r.destination, min: isoToMinute(r.departs_at), from: r.from_place_id, capacity: r.capacity, booked: r.booked }))
+    this.deps = data.transport.map(r => ({ id: r.id, dest: r.destination, stops: (r.stops ?? []).map(s => s.slug), min: isoToMinute(r.departs_at), from: r.from_place_id, capacity: r.capacity, booked: r.booked }))
       .sort((a, b) => a.min - b.min)
     for (const p of this.places) { this.queues[p.id] = []; this.serveAcc[p.id] = 0; this.history[p.id] = [] }
     const gate = this.place('gate-a') ?? this.places[0]
@@ -203,7 +206,7 @@ export class World {
   }
 
   private leave(p: Person) {
-    const ok = (d: Dep) => (p.dest === 'gara' ? d.dest === 'gara' : d.dest === p.dest)
+    const ok = (d: Dep) => goesTo(d, p.dest)
     const from = (d: Dep) => this.place(d.from) ?? this.places[0]
     const dep = this.deps.find(d => ok(d) && d.min >= this.t + walkMin(p, from(d)))
     if (!dep) { p.state = 'gone'; return }
@@ -217,7 +220,7 @@ export class World {
     if (p.state === 'gone') return ''
     if (p.state === 'leave') return p.trip
     const at = Math.max(this.t, p.leaveAt) + 5
-    const d = this.deps.find(d => (p.dest === 'gara' ? d.dest === 'gara' : d.dest === p.dest) && d.min >= at)
+    const d = this.deps.find(d => goesTo(d, p.dest) && d.min >= at)
     return d?.id ?? ''
   }
 

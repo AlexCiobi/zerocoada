@@ -140,7 +140,8 @@ function PlacesPane({ places, setPlaces }: { places: Place[]; setPlaces: (f: (l:
 function TransportPane() {
   const [rows] = useLive<Transport>('transport', MOCK_TRANSPORT)
   const slots = new Map<string, { t: string; plecari: number; locuri: number }>()
-  for (const r of [...rows].sort((a, b) => a.departs_at.localeCompare(b.departs_at))) {
+  // noaptea simulată se termină la 07:00; plecările de după (transport v2 merge până la 12:00) nu au pe nimeni
+  for (const r of rows.filter(r => r.departs_at < '2027-07-11T07:00:00+03:00').sort((a, b) => a.departs_at.localeCompare(b.departs_at))) {
     const d = new Date(r.departs_at)
     d.setMinutes(Math.floor(d.getMinutes() / 15) * 15, 0, 0)
     const k = d.toISOString()
@@ -155,7 +156,7 @@ function TransportPane() {
     <>
       <p className="hint" style={{ marginTop: 0 }}>
         {short.length ? <>Nu ajung locurile la {short.map(s => s.t).join(', ')}.</> : 'Locurile ajung la toate plecările.'}
-        {' '}Gri = locuri, verde = câți vor să plece, roșu = mai mulți decât locurile.
+        {' '}Gri = locuri, lila = câți vor să plece, roșu = mai mulți decât locurile.
       </p>
       <div style={{ height: 200 }}>
         <ResponsiveContainer>

@@ -41,7 +41,8 @@ function NightBandImpl({ now, transport }: { now?: string; transport: Transport[
         <div className="lane">
           <span className="lane-name">Plecări</span>
           <div className="track deps">
-            {transport.map(t => (
+            {/* transport v2 are ~150 plecări (până la 12:00): doar cele din noapte pe care le ia cineva */}
+            {transport.filter(t => t.expected_load > 0 && Date.parse(t.departs_at) < END).map(t => (
               <i key={t.id} className={t.expected_load > t.capacity ? 'full' : ''} style={{ left: `${pct(t.departs_at)}%` }} title={`${clock(t.departs_at)} ${t.destination}: ${t.expected_load}/${t.capacity}`} />
             ))}
           </div>

@@ -23,6 +23,11 @@ for (const s of ['rain', 'delay', 'bar_closed', 'finale', 'heat'] as const) {
   console.log(`${s.padEnd(10)} înainte ${r.before.avg_wait_min} / max ${r.before.max_wait_min} (${r.before.worst_place_id})  după ${r.after.avg_wait_min} / max ${r.after.max_wait_min} (${r.after.worst_place_id}), pleacă în 30: ${r.after.people_leaving_30}`)
 }
 const late = new World(data, 42, 0.7); late.run(500)
+const byDest: Record<string, number> = {}
+for (const l of late.transportLoad()) { const d = data.transport.find(t => t.id === l.transport_id)!.destination; byDest[d] = (byDest[d] ?? 0) + l.expected_load }
+console.log('oameni pe capăt de linie la 04:20:', byDest)
+// fiecare destinație a oamenilor (bucuresti, constanta, mangalia, gara) trebuie să-și găsească plecări
+for (const want of ['Otopeni', 'Constanța', 'Mangalia', 'gara']) if (!Object.entries(byDest).some(([d, n]) => d.includes(want) && n > 0)) throw new Error(`nimeni nu pleacă spre ${want}`)
 const full = late.transportLoad().filter(l => l.expected_load > l.capacity)
 console.log('plecări supraaglomerate la 04:20:', full.map(f => `${f.transport_id} ${f.expected_load}/${f.capacity}`).join(', ') || 'niciuna')
 console.log('celule aglomerație:', late.crowdRows().length, '| rânduri cozi:', late.queueRows().length)

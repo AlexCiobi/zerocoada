@@ -16,7 +16,11 @@ const T = (h: number, m: number) => `2027-07-11T${String(h).padStart(2, '0')}:${
 export const MOCK_TRANSPORT: Transport[] = Array.from({ length: 17 }, (_, i) => {
   const min = 180 + i * 15
   const load = Math.round(60 + 900 * Math.exp(-(((min - 270) / 40) ** 2)))
-  return { id: `mock-${i}`, mode: 'train', destination: 'bucuresti', departs_at: T(Math.floor(min / 60), min % 60), from_place_id: 'station', capacity: 500, booked: 0, expected_load: load }
+  return {
+    id: `mock-${i}`, mode: 'train', destination: 'Constanța', departs_at: T(Math.floor(min / 60), min % 60), from_place_id: 'station', capacity: 500, booked: 0, expected_load: load,
+    line_no: `R ${8370 + i}`, operator: 'CFR Călători', from_stop: 'Costinești', stops: [{ name: 'Constanța', slug: 'constanta', arrives_at: null }],
+    source_url: null, is_demo: true, schedule_date: null, capacity_estimated: true,
+  }
 })
 
 export const MOCK_SOS: Sos[] = [{ id: 'sos-1', user_id: 'u1', lng: 28.64, lat: 43.95, kind: 'medical', status: 'open', created_at: '2027-07-10T23:10:00+03:00' }]
