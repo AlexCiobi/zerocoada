@@ -1,0 +1,71 @@
+<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#05060B"><title>ZeroCoadă chat</title>
+<style>
+:root{--bg:#05060B;--glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.12);--edge:rgba(255,255,255,.14);--hi:rgba(255,255,255,.28);--t:#F7F7FA;--m:rgba(235,235,245,.6);--lime:#C8FF3D;--violet:#8E6BFF;--coral:#FF5C8A;--ok:#3DFFA2;--mid:#FFC93D;--bad:#FF5C5C;
+--f:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:#000;font-family:var(--f);color:var(--t);-webkit-font-smoothing:antialiased}
+#app{position:relative;max-width:430px;height:100dvh;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+/* lumina de scenă: două glow-uri mari, estompate, care se mișcă foarte lent */
+#app:before,#app:after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;filter:blur(90px);opacity:.75;pointer-events:none;animation:drift 18s ease-in-out infinite alternate}
+#app:before{background:radial-gradient(circle,var(--violet),transparent 65%);top:-140px;right:-160px}
+#app:after{background:radial-gradient(circle,rgba(200,255,61,.6),transparent 65%);bottom:-120px;left:-150px;animation-delay:-9s}
+@keyframes drift{to{transform:translate(40px,60px) scale(1.15)}}
+.glass{background:var(--glass);backdrop-filter:blur(28px) saturate(170%);-webkit-backdrop-filter:blur(28px) saturate(170%);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--hi),0 10px 30px rgba(0,0,0,.35)}
+header{position:relative;z-index:2;padding:20px 20px 10px;display:flex;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.8px}h1 span{color:var(--lime)}
+.live{font-size:12px;font-weight:600;color:var(--m);padding:7px 12px;border-radius:999px;display:flex;gap:6px;align-items:center}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+#list{position:relative;z-index:1;flex:1;overflow:auto;padding:8px 16px 16px;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
+.b{max-width:82%;padding:11px 15px;border-radius:22px;font-size:16px;line-height:1.35;animation:in .35s cubic-bezier(.2,.8,.2,1)}
+.me{align-self:flex-end;background:var(--lime);color:#0B0D05;font-weight:500;border-bottom-right-radius:8px}
+.bot{align-self:flex-start;border-bottom-left-radius:8px}
+.src{display:block;margin-top:6px;font-size:11px;font-weight:600;letter-spacing:.4px;color:var(--m)}
+@keyframes in{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.card{border-radius:28px;padding:18px;animation:in .45s cubic-bezier(.2,.8,.2,1) both}
+.first{background:linear-gradient(160deg,rgba(200,255,61,.16),rgba(255,255,255,.05) 55%);border-color:rgba(200,255,61,.45)}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.6px;color:#0B0D05;background:var(--lime);padding:4px 9px;border-radius:999px;margin-bottom:10px}
+.lab{font-size:11px;font-weight:600;letter-spacing:.6px;color:var(--m);text-transform:uppercase}
+.row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.name{font-size:19px;font-weight:700;letter-spacing:-.3px}.price{font-size:17px;font-weight:600;color:var(--m)}
+.tot{font-size:52px;font-weight:800;letter-spacing:-2px;line-height:1}.tot small{font-size:18px;font-weight:700;letter-spacing:0;margin-left:4px;color:var(--m)}
+.first .tot{color:var(--lime);text-shadow:0 0 24px rgba(200,255,61,.35)}
+.parts{display:flex;gap:6px}.part{border-radius:16px;padding:8px 10px;text-align:center;min-width:56px;background:rgba(255,255,255,.06)}.part b{display:block;font-size:17px;margin-top:2px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.go{margin-top:14px;width:100%;height:50px;border:0;border-radius:999px;font:600 16px var(--f);cursor:pointer;background:rgba(255,255,255,.1);color:var(--t);border:1px solid var(--edge)}
+.first .go{background:var(--lime);color:#0B0D05;border:0;box-shadow:0 8px 24px rgba(200,255,61,.3)}
+.step{display:flex;gap:14px;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}.step:first-of-type{border:0}.step b{color:var(--lime);min-width:46px;font-variant-numeric:tabular-nums}
+.sug{border-radius:22px;padding:15px 16px;font-size:16px;cursor:pointer;animation:in .4s both;transition:transform .15s}.sug:active{transform:scale(.97)}
+.typing{display:flex;gap:5px;padding:16px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--m);animation:bl 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}@keyframes bl{50%{opacity:.25;transform:translateY(-3px)}}
+#chips{position:relative;z-index:2;display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}#chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+form{position:relative;z-index:2;display:flex;gap:8px;margin:0 12px 14px;padding:6px;border-radius:999px}
+input{flex:1;height:46px;border:0;background:transparent;color:var(--t);padding:0 14px;font:16px var(--f);outline:none}input::placeholder{color:var(--m)}
+.send{width:46px;height:46px;border:0;border-radius:50%;background:var(--lime);color:#0B0D05;font-size:20px;font-weight:700;cursor:pointer}
+</style></head><body><div id="app">
+<header><h1>Zero<span>Coadă</span></h1><div class="live glass"><i></i>LIVE · <span id="clock">--:--</span></div></header>
+<div id="list"></div>
+<div id="chips"></div>
+<form id="f" class="glass"><input id="q" placeholder="Ce vrei? Bere, toaletă, gara…" autocomplete="off"><button class="send" aria-label="Trimite">↑</button></form></div>
+<script>
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnZmpma2tsY21yY2RyeGxjcGZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNDIxNTgsImV4cCI6MjExMjYxODE1OH0.j1UFSizLHoAGMKc83RRjqtZjq8waFTseP6torxSEElk';const API='https://zerocoada-api.vercel.app/api/chat',list=document.getElementById('list'),msgs=[];
+const sug=['Vreau ceva rece sub 15 lei','O bere și un hotdog în același loc','Unde e cea mai liberă toaletă?','Vreau să-l văd pe Paper Satellites, să mănânc o pizza înainte și să prind trenul spre București'];
+const chips={'🍺 Bere':'vreau o bere','🍕 Pizza':'vreau pizza','🚻 Toaletă':'unde e toaleta','💧 Apă':'unde e apa gratuita','🚆 Gara':'cum ajung la gara','🎤 Cine cântă':'ce canta acum'};
+const SRC={rapid:'⚡ INSTANT',cache:'⚡ INSTANT',qwen:'✦ AI',claude:'✦ AI',salvat:'OFFLINE'};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const col=m=>m<5?'var(--ok)':m<=12?'var(--mid)':'var(--bad)';
+const hh=iso=>new Date(iso).toLocaleTimeString('ro-RO',{timeZone:'Europe/Bucharest',hour:'2-digit',minute:'2-digit'});
+function add(html){const d=document.createElement('div');d.innerHTML=html.trim();const el=d.firstElementChild;list.appendChild(el);list.scrollTo({top:1e9,behavior:'smooth'});return el}
+function card(c,i){const dl=`style="animation-delay:${i*80}ms"`;if(c.type==='place'){const o=c.option;return `<div class="card glass ${i?'':'first'}" ${dl}>${i?'':'<span class="tag">CEL MAI RAPID</span>'}<div class="row"><span class="name">${esc(o.name)}</span><span class="price">${o.price_lei!=null?o.price_lei+' lei':''}</span></div><div class="lab" style="margin:2px 0 14px">${esc(o.label)}${o.camera?` · <span style="color:var(--ok)">📷 live ${o.camera.lo}–${o.camera.hi} oameni</span>`:''}</div><div class="row"><div class="tot">${Math.round(o.total_min)}<small>min</small></div><div class="parts"><div class="part"><span class="lab">Drum</span><b>${Math.round(o.walk_min)}</b></div><div class="part"><span class="lab">Coadă</span><b><span class="dot" style="background:${col(o.queue_min)};box-shadow:0 0 8px ${col(o.queue_min)}"></span>${Math.round(o.queue_min)}</b></div><div class="part"><span class="lab">Prep</span><b>${Math.round(o.prep_min)}</b></div></div></div><button class="go">Du-mă acolo</button></div>`}
+ if(c.type==='transport')return `<div class="card glass" ${dl}><div class="lab">🚆 Transport</div><div class="name" style="margin-top:6px">${esc(c.text)}</div></div>`;
+ if(c.type==='lineup')return `<div class="card glass" ${dl}><div class="lab">${c.stage_id==='stage-main'?'Scena mare':'Scena 2'} · ${hh(c.starts_at)}</div><div class="name" style="margin-top:4px">${esc(c.artist)}</div></div>`;
+ return `<div class="card glass" ${dl}><div class="lab" style="margin-bottom:6px">✦ Planul tău</div>${c.steps.map(s=>`<div class="step"><b>${esc(s.time)}</b><span>${esc(s.text)}</span></div>`).join('')}</div>`}
+const sugBox=add(`<div style="display:flex;flex-direction:column;gap:10px;margin-top:auto"><div style="padding:0 4px 14px"><div style="font-size:40px;font-weight:800;letter-spacing:-1.4px;line-height:1.05">Ce-ți trebuie<br><span style="background:linear-gradient(90deg,var(--lime),#7CF7C8 60%,var(--violet));-webkit-background-clip:text;color:transparent">fără coadă?</span></div><div style="color:var(--m);font-size:16px;margin-top:10px">Îți spun unde ajungi cel mai repede: drum, coadă și preparare, calculate live.</div></div>${sug.map((s,i)=>`<div class="sug glass" style="animation-delay:${i*70}ms">${s}</div>`).join('')}</div>`);
+sugBox.querySelectorAll('.sug').forEach(e=>e.onclick=()=>send(e.textContent));
+document.getElementById('chips').innerHTML=Object.keys(chips).map(k=>`<div class="chip glass">${k}</div>`).join('');
+document.querySelectorAll('.chip').forEach(e=>e.onclick=()=>send(chips[e.textContent]));
+async function send(q){q=q.trim();if(!q)return;sugBox.remove();msgs.push({role:'user',content:q});add(`<div class="b me">${esc(q)}</div>`);
+ const w=add(`<div class="b bot glass typing"><i></i><i></i><i></i></div>`),t=Date.now();
+ try{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:msgs,user_id:'test-alex',position:{lng:28.641,lat:43.948}})});const d=await r.json();w.remove();
+  msgs.push({role:'assistant',content:d.reply});add(`<div class="b bot glass">${esc(d.reply)}<span class="src">${SRC[d.source]||''} · ${((Date.now()-t)/1000).toFixed(1)} s</span></div>`);(d.cards||[]).forEach((c,i)=>add(card(c,i)))}
+ catch(e){w.classList.remove('typing');w.textContent='Nu am conexiune. Apasă ca să reîncerc.';w.onclick=()=>{w.remove();msgs.pop();send(q)}}}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();const i=document.getElementById('q');send(i.value);i.value=''};
+fetch('https://jgfjfkklcmrcdrxlcpfq.supabase.co/rest/v1/sim_state?select=sim_time',{headers:{apikey:ANON,Authorization:'Bearer '+ANON}}).then(r=>r.json()).then(d=>document.getElementById('clock').textContent=hh(d[0].sim_time)).catch(()=>{});
+</script></body></html>

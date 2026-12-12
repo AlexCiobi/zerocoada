@@ -1,0 +1,20 @@
+# Reluare sesiune (12 dec, după-amiază)
+
+## Gata și publicat (https://zerocoada-api.vercel.app)
+- API: /api/chat (Qwen pe PC prin tunel + cale rapidă + fallback salvat), /api/fastest, /api/go, /api/report (atomic în SQL, o alertă + contor), /api/plan (~1,3 s, calculat din cifre; `ai:true` = reformulare Qwen), /api/sensor.
+- Cameră: /camera.html (MediaPipe persoane + fețe, zoom pe zonă, interval estimat). Versiunea stabilă: /camera-v1.html și tag git `camera-v1`.
+- Intervalul camerei ajunge în queues.people_lo/hi, în engine (Optiune.camera), în chat (Qwen zice „măsurată live de cameră”) și pe fișele din ChatScreen.
+
+## Pentru Radu (aplicația)
+- Chatul: app/src/chat/ChatScreen.tsx (folosește `/api/chat`, fișe loc/transport/lineup/plan, insignă cameră LIVE).
+- Design nou propus (sticlă, stil Apple): docs/design/chat-glass.html. Încă NU e portat în ChatScreen.
+
+## Următorul pas: design
+1. Portează docs/design/chat-glass.html în ChatScreen.tsx (Radu: `npx expo install expo-blur expo-linear-gradient`).
+2. Actualizează docs/DESIGN.md cu paleta nouă: fundal #05060B, lime #C8FF3D, violet #8E6BFF, coral #FF5C8A, SF Pro, sticlă cu blur. Fără branding Beach Please / NIBIRU.
+
+## Deschis
+- Luca: simulatorul să nu suprascrie cozile cu source='camera' actualizate în ultimele 30 s.
+- Andrei: servers/service_sec realiste; când Dijkstra e gata, în api/lib/engine.ts: `export { fastest, route, walkMin } from '../../engine'`.
+- Tunelul cloudflared rulează pe Mac (URL-ul se schimbă la repornire, apoi actualizezi LLM_URL în Vercel). Oprește-l diseară.
+- După hackathon: șterge tokenul Supabase dat în chat.
