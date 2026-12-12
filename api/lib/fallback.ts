@@ -43,6 +43,9 @@ const REPORT: [RegExp, string][] = [
 const PLACE_ID = /\b(bar|food|wc|water|topup|gate)-?([1-6a-c])\b/
 const DEST = ['constanta', 'mangalia', 'bucuresti', 'gara']
 
+/** Produsele din contract pomenite într-un text liber (folosit și de raporteaza pentru alternative). */
+export const productsIn = (text: string) => { const q = strip(text); return PROD.filter(([re]) => re.test(q)).map(([, p]) => p) }
+
 export function chatFallback(question: string): Hit {
   const q = strip(question)
 
@@ -51,8 +54,8 @@ export function chatFallback(question: string): Hit {
   const rep = REPORT.find(([re]) => re.test(q))
   if (rep && pid) {
     const place_id = `${pid[1]}-${pid[2]}`
-    const alt = pid[1] === 'wc' ? T('cauta_cel_mai_rapid', { place_type: 'wc' }) : pid[1] === 'water' ? T('cauta_cel_mai_rapid', { place_type: 'water' }) : null
-    return { reply: `Am raportat la ${place_id}, echipa festivalului vede alerta.${alt ? ' Până se rezolvă, uite alternativele.' : ''}`, tools: [T('raporteaza', { place_id, kind: rep[1], text: question.slice(0, 200) }), ...(alt ? [alt] : [])] }
+    // raporteaza adaugă singură fișele cu alternativele.
+    return { reply: `Am raportat la ${place_id}, echipa festivalului vede alerta. Până se rezolvă, uite unde mai poți merge.`, tools: [T('raporteaza', { place_id, kind: rep[1], text: question.slice(0, 200) })] }
   }
 
   // 2) Plan: concert + mâncare și/sau plecare. Fără model nu facem orele, dar dăm toate piesele.

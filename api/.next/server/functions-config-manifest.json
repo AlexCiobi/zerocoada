@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "functions": {
+    "/api/plan": {
+      "maxDuration": 30
+    },
+    "/api/chat": {
+      "maxDuration": 60
+    }
+  }
+}

@@ -2,6 +2,7 @@
 import { db, loadStare } from './db'
 import { fastest, walkMin } from './engine'
 import { addReport } from './report'
+import { productsIn } from './fallback'
 import type { Tool } from './claude'
 import type { Card, Cerere, LngLat, Stare, Product, Category, PlaceType, ReportKind, Transport, Lineup } from '../../shared/types'
 import { PRODUCTS } from '../../shared/types'
@@ -136,8 +137,19 @@ export async function runTool(name: string, input: In, ctx: Ctx): Promise<string
       })
     }
     case 'raporteaza': {
-      const r = await addReport({ user_id: ctx.userId, place_id: String(input.place_id), kind: input.kind as ReportKind, text: input.text ? String(input.text) : undefined })
-      return r.alert_id ? 'Raportat. Echipa festivalului a primit deja alerta.' : 'Raportat. Mulțumim!'
+      const place_id = String(input.place_id)
+      const text = input.text ? String(input.text) : undefined
+      const r = await addReport({ user_id: ctx.userId, place_id, kind: input.kind as ReportKind, text })
+      const head = r.alert_id ? 'Raportat. Echipa festivalului a primit deja alerta.' : 'Raportat. Mulțumim!'
+      // Omul tot are nevoie de ce căuta: îi dăm direct alternativele (alt loc de același fel, fără cel raportat).
+      const s = await getStare(ctx)
+      const place = s.places.find((p) => p.id === place_id)
+      if (!place) return head
+      const prods = productsIn(text ?? '') as Product[]
+      const c: Cerere = { position: ctx.position, now: ctx.now, ...(prods.length && (place.type === 'bar' || place.type === 'food') ? { products: prods } : { place_type: place.type }) }
+      const alt = fastest(c, s).filter((o) => o.place_id !== place_id).slice(0, 3)
+      for (const option of alt) ctx.cards.push({ type: 'place', option })
+      return alt.length ? `${head} Alternative (deja arătate omului în fișe): ${alt.map((o) => `${o.name} ${Math.round(o.total_min)} min`).join(', ')}.` : head
     }
     case 'plan_noapte': {
       const names = (Array.isArray(input.artisti) ? input.artisti : []).map((a) => String(a).toLowerCase())

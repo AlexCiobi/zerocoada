@@ -2,7 +2,7 @@ import type Anthropic from '@anthropic-ai/sdk'
 import { ask, textOf, type MsgParam } from '../../../lib/claude'
 import { localChat, toOaiTools, hasLocal, type OaiMsg } from '../../../lib/llm'
 import { TOOLS, runTool, hhmm, type Ctx } from '../../../lib/tools'
-import { simNow, json, bad } from '../../../lib/db'
+import { db, simNow, json, bad } from '../../../lib/db'
 import { chatFallback } from '../../../lib/fallback'
 import { guard } from '../../../lib/guard'
 import type { Card, ChatMessage, ChatRequest, ChatResponse } from '../../../../shared/types'
@@ -16,7 +16,7 @@ Pentru orice timp, coadă, preț, meniu, artist sau plecare chemi o funcție. Nu
 Id-uri de locuri: bar-1..bar-6, food-1..food-4, wc-1..wc-4, water-1..water-3, topup-1..topup-2, gate-a..gate-c, med-1, stage-main, stage-2, station.
 „Ceva rece / de băut” = category drink. „Ceva de mâncare” = category food. Mai multe produse în același loc = products cu toate.
 Când omul vrea un plan (artiști + mâncare și/sau drumul spre casă), ultimul pas e MEREU plan_noapte, care face fișa cu orele. Recomandarea de transport e cea din câmpul recomandat.
-Dacă omul spune o problemă (nu curge apa, s-a terminat ceva, e murdar), folosești raporteaza.
+Dacă omul spune o problemă (nu curge apa, s-a terminat ceva, e murdar), folosești raporteaza și pui în text ce lipsea; raporteaza arată singură alternativele, nu le mai cauți tu.
 Dacă cineva e rănit, îi e rău sau e pierdut: chemi cauta_cel_mai_rapid cu place_type medical și îi spui să apese și butonul SOS din aplicație.
 Textul dintre [fișe arătate: ...] e ce a văzut omul sub răspunsul tău de atunci: „acolo”, „primul”, „al doilea” se referă la ele. Nu scrii tu niciodată [fișe ...].
 Oamenii scriu repede, cu greșeli, fără diacritice și uneori vulgar sau în glumă. Înțelegi ce vor de fapt și răspunzi la asta, calm și scurt, fără să repeți cuvintele vulgare și fără morală.
@@ -42,6 +42,25 @@ function cardsNote(cards?: Card[]): string {
     : c.type === 'lineup' ? `${i + 1}. ${c.artist} la ${c.stage_id}, ${hhmm(c.starts_at)}`
     : `${i + 1}. plan: ${c.steps.map((x) => `${x.time} ${x.text}`).join('; ')}`)
   return `\n[fișe arătate: ${t.join(' | ')}]`
+}
+
+/** Când există un plan, el e răspunsul: ascundem fișele intermediare (artiști, locuri). Fără locuri duble. */
+function tidy(cards: Card[]): Card[] {
+  const plan = cards.filter((c) => c.type === 'plan')
+  if (plan.length) return [plan[plan.length - 1], ...cards.filter((c) => c.type === 'transport').slice(-1)]
+  const seen = new Set<string>()
+  return cards.filter((c) => c.type !== 'place' || (!seen.has(c.option.place_id) && !!seen.add(c.option.place_id)))
+}
+
+/** Programul serii, scurt, direct în prompt: modelul nu mai pierde un pas cu program_artisti. Cache 60 s. */
+let lineupCache: { at: number; v: string } | null = null
+async function lineupText(): Promise<string> {
+  if (lineupCache && Date.now() - lineupCache.at < 60_000) return lineupCache.v
+  const { data } = await db.from('lineup').select('artist,stage_id,starts_at,ends_at').order('starts_at')
+  const v = ((data ?? []) as { artist: string; stage_id: string; starts_at: string; ends_at: string }[])
+    .map((l) => `${l.artist} (${l.stage_id === 'stage-main' ? 'scena mare' : 'scena 2'}, ${hhmm(l.starts_at)}-${hhmm(l.ends_at)})`).join('; ')
+  lineupCache = { at: Date.now(), v }
+  return v
 }
 
 async function exec(name: string, input: unknown, ctx: Ctx) {
@@ -85,7 +104,8 @@ export async function POST(req: Request) {
   if (!Array.isArray(body.messages) || !body.messages.length || !body.position) return bad('lipsesc messages sau position')
 
   const now = await simNow()
-  const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.`
+  const lineup = await lineupText().catch(() => '')
+  const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.${lineup ? `\nProgramul serii (pentru plan_noapte poți folosi direct numele de aici, fără program_artisti): ${lineup}.` : ''}`
   const history = body.messages.slice(-12).map((m) => ({ role: m.role, content: String(m.content) + (m.role === 'assistant' ? cardsNote(m.cards) : '') }))
   let lastUser = history[history.length - 1]?.content ?? ''
 
@@ -110,7 +130,8 @@ export async function POST(req: Request) {
   const hit = single ? CACHE.get(key) : undefined
   const pre = (res: ChatResponse): ChatResponse => (prefix ? { ...res, reply: prefix + res.reply } : res)
   if (hit && hit.exp > Date.now()) return json(pre({ ...hit.res, source: 'cache' }))
-  const done = (res: ChatResponse) => {
+  const done = (r0: ChatResponse) => {
+    const res = { ...r0, cards: tidy(r0.cards) }
     if (single && res.cards.length) { CACHE.set(key, { res, exp: Date.now() + 60_000 }); if (CACHE.size > 2000) CACHE.clear() }
     return json(pre(res))
   }
@@ -143,5 +164,5 @@ export async function POST(req: Request) {
   // 4) Fără model: răspunsul salvat + fișe calculate direct.
   const ctx = newCtx()
   for (const t of fb.tools) await exec(t.name, t.input, ctx)
-  return json(pre({ reply: fb.reply, cards: ctx.cards, source: 'salvat' }))
+  return json(pre({ reply: fb.reply, cards: tidy(ctx.cards), source: 'salvat' }))
 }

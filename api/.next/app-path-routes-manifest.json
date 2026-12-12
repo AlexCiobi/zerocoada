@@ -1,0 +1,10 @@
+{
+  "/api/fastest/route": "/api/fastest",
+  "/_not-found/page": "/_not-found",
+  "/api/go/route": "/api/go",
+  "/api/sensor/route": "/api/sensor",
+  "/api/report/route": "/api/report",
+  "/api/plan/route": "/api/plan",
+  "/api/chat/route": "/api/chat",
+  "/page": "/"
+}
