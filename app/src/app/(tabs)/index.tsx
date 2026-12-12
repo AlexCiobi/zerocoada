@@ -1,5 +1,20 @@
-import { Screen } from '@/components/Screen';
+import { StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { MapView } from '@/components/MapView';
+import { colors } from '@/theme';
 
 export default function MapTab() {
-  return <Screen title="Hartă" subtitle="Harta 3D vine aici." />;
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <View style={styles.map}>
+        <MapView />
+      </View>
+    </SafeAreaView>
+  );
 }
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.bg },
+  map: { flex: 1 },
+});

@@ -1,0 +1,80 @@
+import type { FromMapMessage, LngLat, ToMapMessage } from '../../../shared/types';
+
+// Puntea cu harta lui Andrei (contract §6). Un singur loc pentru ce trimitem și ce primim.
+
+export const MAP_URL = (process.env.EXPO_PUBLIC_MAP_URL ?? '').replace(/\/$/, '');
+export const MAP_ORIGIN = (() => {
+  try {
+    return new URL(MAP_URL).origin;
+  } catch {
+    return '';
+  }
+})();
+
+type Outgoing = Omit<ToMapMessage, 'source'>;
+type Sender = (msg: ToMapMessage) => void;
+type Listener = (msg: FromMapMessage) => void;
+
+let sender: Sender | null = null;
+let ready = false;
+let lastPosition: LngLat | null = null;
+let queue: Outgoing[] = [];
+const listeners = new Set<Listener>();
+
+/** Trimite spre hartă. Până la `ready` mesajele așteaptă la coadă (ex. „Pornește” cât se încarcă harta). */
+export function sendToMap<T extends Outgoing['type']>(
+  type: T,
+  ...payload: Extract<Outgoing, { type: T }>['payload'] extends undefined ? [] : [Extract<Outgoing, { type: T }>['payload']]
+): void {
+  const msg = { type, payload: payload[0] } as Outgoing;
+  if (ready && sender) deliver(msg);
+  else {
+    // Doar ultimul traseu contează: showRoute/clearRoute vechi se înlocuiesc.
+    if (type === 'showRoute' || type === 'clearRoute') queue = queue.filter((m) => m.type !== 'showRoute' && m.type !== 'clearRoute');
+    queue.push(msg);
+  }
+}
+
+function deliver(msg: Outgoing) {
+  if (__DEV__) console.log('[hartă →]', msg.type, msg.payload ?? '');
+  sender?.({ source: 'zerocoada', ...msg } as ToMapMessage);
+}
+
+/** MapView îl cheamă când se montează (cu funcția lui de trimitere) și cu null la demontare. */
+export function attachMap(fn: Sender | null) {
+  sender = fn;
+  if (!fn) ready = false;
+}
+
+/** MapView îi dă tot ce vine de la hartă. Mesajele străine sunt ignorate. */
+export function receiveFromMap(raw: unknown) {
+  let data = raw;
+  if (typeof data === 'string') {
+    try {
+      data = JSON.parse(data);
+    } catch {
+      return;
+    }
+  }
+  const msg = data as FromMapMessage | null;
+  if (!msg || msg.source !== 'zerocoada' || typeof msg.type !== 'string') return;
+  if (__DEV__) console.log('[hartă ←]', msg.type, msg.payload ?? '');
+
+  if (msg.type === 'ready') {
+    ready = true;
+    if (lastPosition) deliver({ type: 'setPosition', payload: lastPosition });
+    const pending = queue;
+    queue = [];
+    pending.forEach(deliver);
+  } else if (msg.type === 'positionChanged') {
+    lastPosition = msg.payload;
+  }
+  listeners.forEach((l) => l(msg));
+}
+
+export function onMapMessage(l: Listener): () => void {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+export const isMapReady = () => ready;
