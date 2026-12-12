@@ -140,7 +140,7 @@ export default function App() {
       <div className="bg" aria-hidden /><div className="grain" aria-hidden />
       <header className="top">
         <div className="brand">
-          {/* simbolul aplicației (#mark din docs/design/app.html) în cercul lila */}
+          {/* simbolul aplicației (#mark din docs/design/app.html) în cercul verde */}
           <div className="logo" role="img" aria-label="ZeroCoadă"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="3.5" cy="12" r="1.6" fill="currentColor" opacity=".45" /><circle cx="8.5" cy="12" r="2.2" fill="currentColor" opacity=".7" /><path d="M13 6.5l6 5.5-6 5.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
           <span>Panou</span>
         </div>
@@ -254,16 +254,16 @@ export default function App() {
               <div style={{ height: 180 }}>
                 <ResponsiveContainer>
                   <LineChart data={chart} margin={{ top: 8, right: 20, left: 0, bottom: 0 }}>
-                    <XAxis dataKey="t" stroke="#A6A2C6" tick={{ fontSize: 11 }} interval={11} tickLine={false} />
-                    <YAxis stroke="#A6A2C6" tick={{ fontSize: 11 }} width={28} tickLine={false} axisLine={false} unit="" />
-                    <Tooltip contentStyle={{ background: '#100D2A', border: '1px solid rgba(200,190,255,0.15)', borderRadius: 14 }} formatter={(v) => `${v} min`} />
-                    <Line dataKey="fara" name="fără aplicație" stroke="#A6A2C6" strokeDasharray="4 4" dot={false} isAnimationActive={false} />
-                    <Line dataKey="cu" name={`cu aplicația (${Math.round(cmp.adoption * 100)}%)`} stroke="#C9BBFF" strokeWidth={3} dot={false} isAnimationActive={false} />
+                    <XAxis dataKey="t" stroke="rgba(246,247,244,0.64)" tick={{ fontSize: 11 }} interval={11} tickLine={false} />
+                    <YAxis stroke="rgba(246,247,244,0.64)" tick={{ fontSize: 11 }} width={28} tickLine={false} axisLine={false} unit="" />
+                    <Tooltip contentStyle={{ background: '#0B0C0B', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 14 }} formatter={(v) => `${v} min`} />
+                    <Line dataKey="fara" name="fără aplicație" stroke="rgba(246,247,244,0.64)" strokeDasharray="4 4" dot={false} isAnimationActive={false} />
+                    <Line dataKey="cu" name={`cu aplicația (${Math.round(cmp.adoption * 100)}%)`} stroke="#00E05A" strokeWidth={3} dot={false} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             ) : <p className="hint">Rulează aceeași noapte de două ori, o dată fără aplicație și o dată cu ea, și arată coada medie în minute.</p>}
-            {cmp && <p className="hint">Linia punctată: fără aplicație. Linia lila: cu aplicația.</p>}
+            {cmp && <p className="hint">Linia punctată: fără aplicație. Linia verde: cu aplicația.</p>}
             {cmpState.err && <p className="error">{cmpState.err}</p>}
           </section>
 

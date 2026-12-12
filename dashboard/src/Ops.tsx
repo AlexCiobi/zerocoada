@@ -157,17 +157,17 @@ function TransportPane() {
     <>
       <p className="hint" style={{ marginTop: 0 }}>
         {short.length ? <>Nu ajung locurile la {short.map(s => s.t).join(', ')}.</> : 'Locurile ajung la toate plecările.'}
-        {' '}Gri = locuri, lila = câți vor să plece, roșu = mai mulți decât locurile.
+        {' '}Gri = locuri, verde = câți vor să plece, roșu = mai mulți decât locurile.
       </p>
       <div style={{ height: 200 }}>
         <ResponsiveContainer>
           <BarChart data={data} barGap={-14}>
-            <XAxis dataKey="t" stroke="#A6A2C6" tick={{ fontSize: 11 }} interval={1} tickLine={false} />
-            <YAxis stroke="#A6A2C6" tick={{ fontSize: 11 }} width={40} tickLine={false} axisLine={false} />
-            <Tooltip cursor={{ fill: '#1C1842' }} contentStyle={{ background: '#100D2A', border: '1px solid rgba(200,190,255,0.15)', borderRadius: 14 }} />
-            <Bar dataKey="locuri" name="locuri" fill="rgba(200,190,255,0.15)" barSize={14} radius={[4, 4, 0, 0]} />
+            <XAxis dataKey="t" stroke="rgba(246,247,244,0.64)" tick={{ fontSize: 11 }} interval={1} tickLine={false} />
+            <YAxis stroke="rgba(246,247,244,0.64)" tick={{ fontSize: 11 }} width={40} tickLine={false} axisLine={false} />
+            <Tooltip cursor={{ fill: '#161816' }} contentStyle={{ background: '#0B0C0B', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 14 }} />
+            <Bar dataKey="locuri" name="locuri" fill="rgba(255,255,255,0.12)" barSize={14} radius={[4, 4, 0, 0]} />
             <Bar dataKey="plecari" name="vor să plece" barSize={14} radius={[4, 4, 0, 0]}>
-              {data.map((d, i) => <Cell key={i} fill={d.plecari > d.locuri ? '#FF3B30' : '#C9BBFF'} />)}
+              {data.map((d, i) => <Cell key={i} fill={d.plecari > d.locuri ? '#FF7A6E' : '#00E05A'} />)}
             </Bar>
           </BarChart>
         </ResponsiveContainer>

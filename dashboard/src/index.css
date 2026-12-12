@@ -1,6 +1,6 @@
 :root {
-  --bg: #08071A; --surface: rgba(16, 13, 42, 0.56); --surface2: #1C1842; --line: rgba(200, 190, 255, 0.15); --text: #F4F2FF; --muted: #A6A2C6;
-  --accent: #C9BBFF; --accentText: #140F33; --hot: #FF3B30; --ok: #34C759; --mid: #FFCC00; --bad: #FF3B30; --me: #3DA9FF;
+  --bg: #050605; --surface: rgba(18, 20, 18, 0.50); --surface2: #161816; --line: rgba(255, 255, 255, 0.12); --text: #F6F7F4; --muted: rgba(246, 247, 244, 0.64);
+  --accent: #00E05A; --accentText: #001A0A; --hot: #FF7A6E; --ok: #00E05A; --mid: #F2D16B; --bad: #FF7A6E; --me: #3DA9FF;
 }
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 400 15px/1.45 'DM Sans', sans-serif; }
@@ -84,7 +84,7 @@ input[type=range] { accent-color: var(--accent); width: 120px; }
 
 /* ---------- butoane (DESIGN.md: pastilă, înălțime 52) ---------- */
 .btn { height: 52px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--surface2); color: var(--text); font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
-.btn:hover { background: #262158; }
+.btn:hover { background: rgba(255,255,255,.12); }
 .btn.primary { background: var(--accent); color: var(--accentText); }
 .btn.hot { background: var(--hot); color: #fff; }
 .btn[disabled] { opacity: .45; cursor: default; }
@@ -149,7 +149,7 @@ input[type=range] { accent-color: var(--accent); width: 120px; }
 .queue i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .stepper { display: inline-flex; align-items: center; background: var(--surface2); border-radius: 999px; height: 44px; }
 .stepper button { width: 44px; height: 44px; color: var(--text); border: 0; background: transparent; cursor: pointer; font-size: 18px; border-radius: 999px; }
-.stepper button:hover { background: #262158; }
+.stepper button:hover { background: rgba(255,255,255,.12); }
 .stepper span { min-width: 64px; text-align: center; font-size: 13px; font-weight: 600; }
 
 .sos { display: flex; align-items: center; gap: 12px; background: var(--hot); color: #fff; padding: 12px 16px; border-radius: 14px; margin-top: 8px; }
@@ -161,7 +161,7 @@ input[type=range] { accent-color: var(--accent); width: 120px; }
 * { scrollbar-color: var(--line) transparent; scrollbar-width: thin; }
 .clock, .big, .queue, .stepper span, .adopt b { font-variant-numeric: tabular-nums; }
 .alert-row.flash { animation: flash .9s ease-out 1; }
-@keyframes flash { from { background: rgba(255, 59, 48, .3); } to { background: transparent; } }
+@keyframes flash { from { background: rgba(255, 122, 110, .3); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .alert-row.flash { animation: none; } }
 
 .field { background: var(--surface2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; width: 100%; }
@@ -201,12 +201,12 @@ select.field { width: auto; height: 52px; }
 }
 
 /* ---------- la fel ca aplicația lui Radu (docs/design/app.html, app/src/components/v4) ---------- */
-:root { --muted: rgba(232,228,255,.66); --surface2: rgba(255,255,255,.05); --rim: rgba(255,255,255,.10); --spring: cubic-bezier(.32,.72,0,1); }
+:root { --muted: rgba(246,247,244,.64); --surface2: rgba(255,255,255,.05); --rim: rgba(255,255,255,.10); --spring: cubic-bezier(.32,.72,0,1); }
 html, body { -webkit-font-smoothing: antialiased; }
 .app { position: relative; isolation: isolate; }
-/* poza de mulțime virată în indigo + gradientul spre ink; granulația „fierbe” 4 pași pe secundă */
-.bg { position: fixed; inset: 0; z-index: -2; background: var(--bg) url(/img/crowd-stage.jpg) center top/cover no-repeat; pointer-events: none; }
-.bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,7,26,.15) 0%, rgba(8,7,26,.35) 30%, rgba(8,7,26,.92) 58%, var(--bg) 75%); }
+/* poza de mulțime alb-negru (design v6) + gradientul spre ink; granulația „fierbe” 4 pași pe secundă */
+.bg { position: fixed; inset: 0; z-index: -2; background: var(--bg) url(/img/crowd-stage.jpg) center top/cover no-repeat; pointer-events: none; filter: grayscale(1) contrast(1.15) brightness(.94); }
+.bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,6,5,.15) 0%, rgba(5,6,5,.35) 30%, rgba(5,6,5,.92) 58%, var(--bg) 75%); }
 .grain { position: fixed; inset: -50%; z-index: -1; pointer-events: none; opacity: .22; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation: grain 1s steps(4) infinite; }
@@ -222,7 +222,7 @@ html, body { -webkit-font-smoothing: antialiased; }
 
 /* sticla */
 .card, .board, .map, .seg, .btn:not(.primary):not(.hot), .stepper, .field, .tooltip-glass {
-  background: rgba(16,13,42,.56); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+  background: rgba(18,20,18,.50); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid var(--line); box-shadow: inset 0 1px 0 var(--rim); }
 .btn:not(.primary):not(.hot):hover, .stepper button:hover { background: rgba(255,255,255,.07); }
 .btn.primary, .seg button[aria-pressed=true], .tile.on { box-shadow: 0 6px 18px rgba(0,0,0,.28); }
