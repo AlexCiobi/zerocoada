@@ -149,3 +149,20 @@ export type ChatScreenProps = {
   apiUrl: string
   onShowOnMap: (option: Optiune) => void
 }
+
+/** GET /api/acasa?lng=&lat= : tot ce arată prima pagină (tabul Acum), calculat din sim + engine. */
+export type AcasaKind = 'drink' | 'food' | 'wc' | 'water'
+export type AcasaResponse = {
+  now: string
+  /** Setul care se cântă acum (sau null între seturi) și următorul. */
+  live: { artist: string; stage_id: string; starts_at: string; ends_at: string } | null
+  next: { artist: string; stage_id: string; starts_at: string; ends_at: string } | null
+  /** Cât de plin e festivalul: 0 = liber, 1 = plin (media cozilor la baruri și mâncare). */
+  pulse: { level: number; label: 'liniștit' | 'animat' | 'aglomerat' | 'plin'; trend: 'up' | 'down' | 'flat' }
+  /** Cel mai rapid loc pentru fiecare nevoie de bază. Optiune completă, ca „Du-mă acolo” să meargă direct. */
+  quick: { kind: AcasaKind; label: string; option: Optiune | null; wait_in_15: number | null }[]
+  /** Un singur sfat, calculat din program + prognoza cozilor (nu din model). */
+  tip: { title: string; body: string; kind?: AcasaKind } | null
+  /** Ultima plecare spre gară din noaptea asta. */
+  last_ride: { departs_at: string; mode: Transport['mode']; destination: Destination } | null
+}
