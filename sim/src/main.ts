@@ -87,11 +87,13 @@ async function main() {
     const started = Date.now()
     try {
       const st = await must(db.from('sim_state').select('*').eq('id', 1).single(), 'sim_state') as SimState
+      let fresh = false
       if (st.reset_requested) {
         data = await loadFromDb()
         world = new World(data, SEED, 0)
         await must(db.from('sim_state').update({ reset_requested: false }).eq('id', 1), 'reset')
         console.log('de la capăt, 20:00')
+        fresh = true
       }
       const places = await must(db.from('places').select('id,open,servers'), 'places')
       world.updatePlaces(places as any)
@@ -107,7 +109,7 @@ async function main() {
         const steps = Math.max(1, Math.round((st.speed || 60) / 60))
         world.run(steps)
         await writeOut(st)
-      }
+      } else if (fresh) await writeOut(st) // oprit: arătăm totuși 20:00 și cozile goale în panou și pe hartă
       await handleRuns()
     } catch (e: any) { console.error(e.message) }
     tick++
