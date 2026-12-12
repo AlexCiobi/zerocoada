@@ -18,7 +18,8 @@ export function ResultCard({ option, first }: { option: Optiune; first?: boolean
           <Text style={styles.name} numberOfLines={1}>{option.name}</Text>
           <Text style={styles.label} numberOfLines={1}>{option.label}</Text>
         </View>
-        {option.price_lei != null ? <Text style={styles.price}>{option.price_lei} lei</Text> : <Text style={styles.free}>GRATUIT</Text>}
+        {/* Fără preț de la API nu înseamnă gratuit: nu afișăm nimic. */}
+        {option.price_lei != null ? <Text style={styles.price}>{option.price_lei} lei</Text> : null}
       </View>
       <View style={styles.bottom}>
         <View style={styles.totalBox}>
@@ -63,12 +64,11 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text },
   label: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
   price: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text },
-  free: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 0.5, color: colors.muted, paddingTop: space.xs },
-  bottom: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.m },
+  bottom: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', columnGap: space.m, rowGap: space.s },
   totalBox: { flexDirection: 'row', alignItems: 'baseline', gap: space.xs },
   total: { fontFamily: fonts.title, fontSize: 44, letterSpacing: 0.5, color: colors.accent, lineHeight: 50 },
   totalUnit: { fontFamily: fonts.title, fontSize: 20, letterSpacing: 0.5, color: colors.accent },
-  cols: { flexDirection: 'row', gap: space.l },
+  cols: { flexDirection: 'row', gap: space.l, marginLeft: 'auto' },
   col: { alignItems: 'flex-end', gap: 2 },
   colTitle: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 0.5, color: colors.muted },
   colRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

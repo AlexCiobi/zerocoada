@@ -131,21 +131,23 @@ export default function SearchTab() {
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m, paddingTop: space.s, paddingBottom: space.xxl },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, paddingTop: space.s, paddingBottom: space.xxl },
   tile: {
-    // 2 coloane: jumătate minus jumătate din gap
-    width: '47.5%',
+    // 2 coloane: puțin sub jumătate, flexGrow umple restul
+    width: '47%',
     flexGrow: 1,
-    aspectRatio: 1.25,
+    minHeight: 92,
     backgroundColor: colors.surface,
     borderColor: colors.line,
     borderWidth: 1,
     borderRadius: radius.card,
-    padding: space.l,
+    paddingHorizontal: space.l,
+    paddingVertical: space.m,
     justifyContent: 'space-between',
+    gap: space.s,
   },
   tilePressed: { borderColor: colors.accent },
-  emoji: { fontSize: 32 },
+  emoji: { fontSize: 32, lineHeight: 38 },
   tileName: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   back: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', paddingVertical: space.xs },
   backText: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 0.5, color: colors.text },
