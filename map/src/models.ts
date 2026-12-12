@@ -42,7 +42,16 @@ function refine<M extends THREE.MeshStandardMaterial>(mat: M): M {
   return mat
 }
 // un glb → câte o geometrie pe material (puține apeluri de desenare, contează pe telefon)
-function flatten(root: THREE.Object3D): { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial }[] {
+// culoarea unui material după tipul locului (perete / acoperiș / detaliu), altfel din RESTYLE
+function tone(key: string, name: string): string | undefined {
+  const k = THEME.kinds[key]; if (!k) return RESTYLE[name]
+  if (name === 'clay') return '#' + new THREE.Color(k.wall).multiplyScalar(0.72).getHexString() // baza, mai închisă
+  if (name === 'clay2' || name === 'white' || name === 'alu') return k.wall
+  if (name === 'tent' || name === 'roof' || name === 'queue') return k.roof
+  if (name === 'edge' || name === 'warm' || name === 'screen' || name === 'cross' || name === 'drop' || name === 'siren') return k.trim
+  return RESTYLE[name]
+}
+function flatten(root: THREE.Object3D, key = ''): { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial }[] {
   root.updateMatrixWorld(true)
   const byMat = new Map<string, { mat: THREE.MeshStandardMaterial; geos: THREE.BufferGeometry[] }>()
   root.traverse(n => {
@@ -54,7 +63,7 @@ function flatten(root: THREE.Object3D): { geo: THREE.BufferGeometry; mat: THREE.
     const e = byMat.get(mat.name) ?? { mat, geos: [] }; e.geos.push(g); byMat.set(mat.name, e)
   })
   return [...byMat.values()].map(({ mat, geos }) => {
-    const c = RESTYLE[mat.name]
+    const c = tone(key, mat.name)
     if (c) { mat.color.set(c); mat.emissive.set(0) }
     mat.roughness = Math.max(mat.roughness, 0.85); mat.metalness = 0 // mat, fără reflexii
     return { geo: mergeGeometries(geos)!, mat: refine(mat) }
@@ -99,7 +108,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     for (const { geo, mat } of parts.get(key)!) {
       let mt = mat
       if (mat.name === 'queue') { mt = mat.clone(); queue.push(mt) }
-      else if (mat.name === 'paint') { mt = refine(Object.assign(mat.clone(), { userData: {} })); mt.color.set(PAINT[i % PAINT.length]) }
+      else if (mat.name === 'paint') { mt = refine(Object.assign(mat.clone(), { userData: {} })); mt.color.set(['food', 'bar', 'wc'].includes(key) ? PAINT[i % PAINT.length] : THEME.kinds[key]?.roof ?? PAINT[0]) } // standurile au fiecare altă culoare; scenele, poarta etc. rămân în paleta lor
       const mesh = new THREE.Mesh(geo, mt); model.add(mesh)
     }
     // umbra de contact: o pată moale sub clădire, ca să „stea” pe pământ
@@ -121,7 +130,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
       seen.add(p.id)
       it.root.rotation.z = angles.get(p.id) ?? 0
       // coada se vede pe pin, nu pe acoperiș: aici doar închis/deschis
-      for (const q of it.queue) q.color.set(p.open ? THEME.canopy : THEME.closed)
+      for (const q of it.queue) q.color.set(p.open ? THEME.kinds[key]?.roof ?? THEME.canopy : THEME.closed)
     })
     for (const [id, it] of items) it.root.visible = seen.has(id)
   }
@@ -180,7 +189,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
   }
 
   const loader = new GLTFLoader()
-  const load = (key: string) => loader.loadAsync(`${import.meta.env.BASE_URL}models/${key}.glb`).then(g => { parts.set(key, flatten(g.scene)) }, e => console.warn('model', key, e))
+  const load = (key: string) => loader.loadAsync(`${import.meta.env.BASE_URL}models/${key}.glb`).then(g => { parts.set(key, flatten(g.scene, key)) }, e => console.warn('model', key, e))
   const ready = Promise.all(PLACE_KEYS.map(key => load(key).then(() => { syncPlaces(); map.triggerRepaint() })))
   Promise.all(Object.keys(DECOR).map(kind => load(kind).then(() => { syncDecor(kind); map.triggerRepaint() })))
 
