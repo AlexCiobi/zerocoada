@@ -1,28 +1,28 @@
-# Interfața aplicației v4 (12 dec) — pentru Radu
+# Interfața aplicației v5 (12 dec, 17:00) — pentru Radu
 
 Prototipul complet: `docs/design/app.html`. Îl deschizi așa: `cd docs/design && python3 -m http.server 4310`, apoi http://localhost:4310/app.html. Merge cu datele reale: `/api/fastest`, `/api/chat`, `/api/go`, Supabase (`sim_state`, `lineup`, `transport`, `menu_items`) și harta lui Andrei în iframe.
 
-Energie de site de festival, dar cu identitatea noastră și o paletă asortată, care nu țipă: noapte indigo, accent lila `#C9BBFF`, cozi în verde, galben și roz pastelate. Font Bricolage Grotesque (titluri) + DM Sans (text). Sus nu scriem numele aplicației, apare doar simbolul (o coadă de puncte care se micșorează și o săgeată, `#mark` în `app.html`), într-un cerc lila. **Nu folosim culorile, triunghiul, fontul sau numele niciunui festival real** (regula concursului).
+Energie de festival, identitate proprie: **negru, alb și verde** (`#3DF5A0`, verde mentă rece, NU verdele gălbui al altor festivaluri). Pozele de fundal sunt alb-negru cu granulație; verdele apare doar în interfață (butoane, rândul al doilea din titlu, tabul activ). Font Bricolage Grotesque (titluri) + DM Sans (text). Fără siglă sus. **Nu folosim culorile, triunghiul, fontul sau numele niciunui festival real** (regula concursului).
 
 ## Ce trebuie să faci identic
 
-1. **Fundalul** fiecărui ecran (în afară de Hartă) e o poză din `docs/design/img/`, deja virată în indigo/violet și cu granulație. Peste ea, un gradient de la transparent sus la `#08071A` pe la 60–75% din înălțime, ca textul să se citească.
+1. **Fundalul** fiecărui ecran (în afară de Hartă) e o poză din `docs/design/img/` afișată **alb-negru** (în RN: `tintColor` nu merge pe poze, deci exportă-le o dată gri cu `ffmpeg -i x.jpg -vf hue=s=0,eq=contrast=1.15:brightness=-0.06 x-bw.jpg`). Peste ea, un gradient de la transparent sus la `#050605` pe la 60–75% din înălțime.
    - Intrare + Comenzi: `crowd-confetti.jpg`; Caută: `crowd-hands.jpg`; Întreabă + Acasă: `crowd-stage.jpg`.
    - Le copiezi în `app/assets/images/`. Sunt poze Unsplash, gratuite.
-2. **Sus** pe fiecare ecran nu e o bară, ci butoane care plutesc (sus 50, lateral 12, înălțime 48): în stânga simbolul într-un cerc lila, în dreapta un buton rotund de sticlă și/sau pastila lila (ceasul festivalului cu un punct care clipește, sau „Comenzi”).
-3. **Eroul** fiecărui ecran: rândul de date (DM Sans 700, 13, majuscule, părțile despărțite de „/” lila), apoi titlul Bricolage 800 pe două rânduri, al doilea rând lila. Exemplu: „Ce vrei / **mai repede?**”.
-4. **Bara de taburi**: capsulă de sticlă jos (12 lateral, 22 de jos, înălțime 66). Tabul activ e o pastilă lila mai lată, cu iconiță și etichetă. Celelalte taburi au doar iconița.
+2. **Sus** nu e nici bară, nici cerc cu siglă. În stânga: **ora festivalului ca text simplu** (Bricolage 800, 30, cifre tabulare, umbră ușoară) cu un punct verde care clipește în fața ei, FĂRĂ bulă/pastilă în jur. În dreapta, unde e nevoie, un buton rotund de sticlă (căutare).
+3. **Eroul** fiecărui ecran: rândul de date (DM Sans 700, 13, majuscule, părțile despărțite de „/” verde), apoi titlul Bricolage 800 pe două rânduri, al doilea rând verde. Exemplu: „Ce vrei / **mai repede?**”.
+4. **Bara de taburi**: sticlă transparentă completă (fără culoare de fond: gradient alb 10% → 2%, `BlurView intensity≈30 tint="systemUltraThinMaterialDark"`, margine albă 16%, reflex alb 35% sus). Stânga 16, jos 18, lățime 232, înălțime 60. **Doar iconițe** (23), fără etichete; tabul activ = iconița verde + un punct verde de 4 sub ea. Butonul rotund de chat (56, verde) stă pe același rând, în dreapta (16 de la margine).
 
 ## Culori (`app/src/theme.ts`)
 
 ```ts
 export const colors = {
-  ink: '#08071A',                             // fundalul, noapte indigo
-  accent: '#C9BBFF', onAccent: '#140F33',     // lila și textul închis de pe el
-  text: '#F4F2FF', text2: 'rgba(232,228,255,0.66)', text3: 'rgba(232,228,255,0.42)',
-  glass: 'rgba(16,13,42,0.56)', glassEdge: 'rgba(200,190,255,0.15)',
-  soft: '#E4DCFF', softBg: 'rgba(201,187,255,0.10)', softEdge: 'rgba(201,187,255,0.30)', // numărători, cameră live
-  ok: '#7EE8B5', mid: '#F5D27A', bad: '#F59AB0', me: '#3DA9FF', // cozile
+  ink: '#050605',                             // fundalul, aproape negru
+  accent: '#3DF5A0', onAccent: '#03140B',     // verde mentă și textul închis de pe el
+  text: '#F6F7F4', text2: 'rgba(246,247,244,0.64)', text3: 'rgba(246,247,244,0.40)',
+  glass: 'rgba(18,20,18,0.50)', glassEdge: 'rgba(255,255,255,0.12)',
+  soft: '#FFFFFF', softBg: 'rgba(255,255,255,0.08)', softEdge: 'rgba(255,255,255,0.22)', // numărători, cameră live
+  ok: '#3DF5A0', mid: '#F2D16B', bad: '#FF7A6E', me: '#3DA9FF', // cozile
 } as const;
 ```
 
@@ -35,8 +35,8 @@ export const colors = {
 
 | Ce | Font | Mărime |
 |---|---|---|
-| titlul ecranului | Bricolage 800 | 50 (60 pe Intrare), al doilea rând în lila |
-| minutele pe cardul de rezultat | Bricolage 800 | 88 (56 în chat), primul card lila |
+| titlul ecranului | Bricolage 800 | 50 (60 pe Intrare), al doilea rând în verde |
+| minutele pe cardul de rezultat | Bricolage 800 | 88 (56 în chat), primul card verde |
 | codul comenzii / ora transportului | Bricolage 800 | 96 |
 | numele locului pe card | Bricolage 800 | 26 |
 | butoane | DM Sans 700 | 16, înălțime 54 |

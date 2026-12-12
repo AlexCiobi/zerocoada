@@ -1,6 +1,6 @@
 # Design ZeroCoadă: atmosferă de festival noaptea
 
-> **12 dec: aplicația de telefon are design nou (v4).** Pentru `app/` (Radu) valorile fixe sunt în [design/INTERFATA.md](design/INTERFATA.md), cu prototipul [design/app.html](design/app.html): poză indigo cu granulație, Bricolage Grotesque + DM Sans, sticlă, accent lila `#C9BBFF`, fără branding de festival real. Harta și panoul de mai jos rămân cum sunt.
+> **12 dec: aplicația de telefon are design nou (v5: negru + alb + verde #3DF5A0).** Pentru `app/` (Radu) valorile fixe sunt în [design/INTERFATA.md](design/INTERFATA.md), cu prototipul [design/app.html](design/app.html): poză indigo cu granulație, Bricolage Grotesque + DM Sans, sticlă, accent lila `#C9BBFF`, fără branding de festival real. Harta și panoul de mai jos rămân cum sunt.
 
 
 Arată ca o aplicație de festival mare: fundal de noapte, un verde acid ca accent, titluri mari și înguste, cifre uriașe. Valorile de mai jos sunt fixe. Le copiezi exact, nu le alegi din nou. Nu folosim logo-uri sau nume de festivaluri reale în interfață.
