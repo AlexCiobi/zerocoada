@@ -1,0 +1,422 @@
+[
+  {
+    "id": "bus-constanta-0300",
+    "mode": "bus",
+    "destination": "constanta",
+    "departs_at": "2027-07-11T03:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-mangalia-0300",
+    "mode": "bus",
+    "destination": "mangalia",
+    "departs_at": "2027-07-11T03:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0300",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T03:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0315",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T03:15:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-constanta-0330",
+    "mode": "bus",
+    "destination": "constanta",
+    "departs_at": "2027-07-11T03:30:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-mangalia-0330",
+    "mode": "bus",
+    "destination": "mangalia",
+    "departs_at": "2027-07-11T03:30:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0330",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T03:30:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "train-bucuresti-0330",
+    "mode": "train",
+    "destination": "bucuresti",
+    "departs_at": "2027-07-11T03:30:00+03:00",
+    "from_place_id": "station",
+    "capacity": 450,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0345",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T03:45:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-constanta-0400",
+    "mode": "bus",
+    "destination": "constanta",
+    "departs_at": "2027-07-11T04:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-mangalia-0400",
+    "mode": "bus",
+    "destination": "mangalia",
+    "departs_at": "2027-07-11T04:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0400",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T04:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "train-constanta-0400",
+    "mode": "train",
+    "destination": "constanta",
+    "departs_at": "2027-07-11T04:00:00+03:00",
+    "from_place_id": "station",
+    "capacity": 300,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0415",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T04:15:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-constanta-0430",
+    "mode": "bus",
+    "destination": "constanta",
+    "departs_at": "2027-07-11T04:30:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-mangalia-0430",
+    "mode": "bus",
+    "destination": "mangalia",
+    "departs_at": "2027-07-11T04:30:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0430",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T04:30:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "train-bucuresti-0430",
+    "mode": "train",
+    "destination": "bucuresti",
+    "departs_at": "2027-07-11T04:30:00+03:00",
+    "from_place_id": "station",
+    "capacity": 450,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0445",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T04:45:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-constanta-0500",
+    "mode": "bus",
+    "destination": "constanta",
+    "departs_at": "2027-07-11T05:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-mangalia-0500",
+    "mode": "bus",
+    "destination": "mangalia",
+    "departs_at": "2027-07-11T05:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0500",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T05:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "train-constanta-0500",
+    "mode": "train",
+    "destination": "constanta",
+    "departs_at": "2027-07-11T05:00:00+03:00",
+    "from_place_id": "station",
+    "capacity": 300,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0515",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T05:15:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-constanta-0530",
+    "mode": "bus",
+    "destination": "constanta",
+    "departs_at": "2027-07-11T05:30:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-mangalia-0530",
+    "mode": "bus",
+    "destination": "mangalia",
+    "departs_at": "2027-07-11T05:30:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0530",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T05:30:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "train-bucuresti-0530",
+    "mode": "train",
+    "destination": "bucuresti",
+    "departs_at": "2027-07-11T05:30:00+03:00",
+    "from_place_id": "station",
+    "capacity": 450,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0545",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T05:45:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-constanta-0600",
+    "mode": "bus",
+    "destination": "constanta",
+    "departs_at": "2027-07-11T06:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-mangalia-0600",
+    "mode": "bus",
+    "destination": "mangalia",
+    "departs_at": "2027-07-11T06:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0600",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T06:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "train-constanta-0600",
+    "mode": "train",
+    "destination": "constanta",
+    "departs_at": "2027-07-11T06:00:00+03:00",
+    "from_place_id": "station",
+    "capacity": 300,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0615",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T06:15:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-constanta-0630",
+    "mode": "bus",
+    "destination": "constanta",
+    "departs_at": "2027-07-11T06:30:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-mangalia-0630",
+    "mode": "bus",
+    "destination": "mangalia",
+    "departs_at": "2027-07-11T06:30:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0630",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T06:30:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "train-bucuresti-0630",
+    "mode": "train",
+    "destination": "bucuresti",
+    "departs_at": "2027-07-11T06:30:00+03:00",
+    "from_place_id": "station",
+    "capacity": 450,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0645",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T06:45:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-constanta-0700",
+    "mode": "bus",
+    "destination": "constanta",
+    "departs_at": "2027-07-11T07:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "bus-mangalia-0700",
+    "mode": "bus",
+    "destination": "mangalia",
+    "departs_at": "2027-07-11T07:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 80,
+    "booked": 0,
+    "expected_load": 0
+  },
+  {
+    "id": "shuttle-gara-0700",
+    "mode": "shuttle",
+    "destination": "gara",
+    "departs_at": "2027-07-11T07:00:00+03:00",
+    "from_place_id": "gate-a",
+    "capacity": 40,
+    "booked": 0,
+    "expected_load": 0
+  }
+]
