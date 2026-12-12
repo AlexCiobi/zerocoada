@@ -46,6 +46,7 @@ Reguli pentru tabele:
 - Rezervarea de transport (bani simulați, sold demo 100 lei) se face doar prin funcțiile din `shared/migrations/transport-book.sql`, chemate cu `supabase.rpc`. Toate întorc `BookResult` (`{ ok, … }` sau `{ ok: false, reason, message }`), nu aruncă erori. Ora regulilor = `sim_state.sim_time`.
   - `book_transport(p_user, p_transport)`: o singură rezervare `active` per om; plecarea trebuie să fie la cel puțin 60 min; aplicația ia cel mult 30% din `capacity` (`booked + 1 <= floor(capacity × 0,3)`) și `booked + 1 + expected_load <= capacity`; blochează 5 lei (`balance` → `held`), crește `booked`, întoarce `code`.
   - `cancel_booking(p_user, p_booking)`: doar cu cel puțin 60 min înainte de plecare; `status = cancelled`, scade `booked`, întoarce cei 5 lei.
+  - Schimbarea (din 12 dec, d3ab6ad): cel mult 2 rezervări pe om pe noapte, adică una inițială și o schimbare (se numără și cele anulate). A treia întoarce `reason: 'no_changes'`. Anularea celei de-a doua rezervări pierde garanția (`deposit_lost: true`). Ambele funcții întorc `changes_left`.
   - `board_booking(p_code)`: la urcare; `status = boarded`, întoarce cei 5 lei.
   - `expire_no_shows(p_now)`: o cheamă simulatorul; rezervările `active` ale plecărilor trecute devin `no_show`, garanția se pierde (scade din `held`).
   - `booked` = rezervările făcute din aplicație și neanulate (crește la rezervare, scade doar la anulare). Nimeni nu mai scrie direct `booked` sau `wallets`.
