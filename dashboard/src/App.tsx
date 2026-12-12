@@ -224,7 +224,7 @@ export default function App() {
                   <>
                     <div className="compare">
                       <div><div className="label">Coada medie acum</div><div className="big">{Math.round(what.fwd.before.avg_wait_min)}<small>min</small></div></div>
-                      <div><div className="label">Peste 30 min</div><div className="big" style={{ color: what.fwd.after.avg_wait_min > what.fwd.before.avg_wait_min ? 'var(--hot)' : 'var(--ok)' }}>{Math.round(what.fwd.after.avg_wait_min)}<small>min</small></div></div>
+                      <div><div className="label">Peste 30 min</div><div className="big" style={{ color: what.fwd.after.avg_wait_min > what.fwd.before.avg_wait_min ? 'var(--bad)' : 'var(--ok)' }}>{Math.round(what.fwd.after.avg_wait_min)}<small>min</small></div></div>
                     </div>
                     <p className="hint">Cel mai rău: {placeName(what.fwd.after.worst_place_id)}, {Math.round(what.fwd.after.max_wait_min)} min.</p>
                     {what.plan && (
@@ -251,7 +251,7 @@ export default function App() {
                   <LineChart data={chart} margin={{ top: 8, right: 20, left: 0, bottom: 0 }}>
                     <XAxis dataKey="t" stroke="#A6A2C6" tick={{ fontSize: 11 }} interval={11} tickLine={false} />
                     <YAxis stroke="#A6A2C6" tick={{ fontSize: 11 }} width={28} tickLine={false} axisLine={false} unit="" />
-                    <Tooltip contentStyle={{ background: '#120F2E', border: '1px solid #2B2754', borderRadius: 14 }} formatter={(v) => `${v} min`} />
+                    <Tooltip contentStyle={{ background: '#100D2A', border: '1px solid rgba(200,190,255,0.15)', borderRadius: 14 }} formatter={(v) => `${v} min`} />
                     <Line dataKey="fara" name="fără aplicație" stroke="#A6A2C6" strokeDasharray="4 4" dot={false} isAnimationActive={false} />
                     <Line dataKey="cu" name={`cu aplicația (${Math.round(cmp.adoption * 100)}%)`} stroke="#C9BBFF" strokeWidth={3} dot={false} isAnimationActive={false} />
                   </LineChart>

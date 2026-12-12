@@ -27,7 +27,7 @@ export const THEME = {
   cars: ['#3A3F4C', '#6B6F7A', '#9A9CA3', '#2A2C33', '#5A3A3A', '#3A4A5E', '#C9C9CC'],
   tree: '#4F7A63',          // verde de brad, ușor stins
   // text și sticlă
-  text: '#F4F2FF', text2: 'rgba(232,228,255,0.66)', text3: 'rgba(232,228,255,0.42)', muted: '#6E6B85',
+  text: '#F4F2FF', text2: 'rgba(232,228,255,0.66)', text3: 'rgba(232,228,255,0.55)', muted: '#6E6B85',
   halo: 'rgba(8,7,26,0.9)',
   glass: 'rgba(16,13,42,0.56)', glassSolid: 'rgba(16,13,42,0.94)', glassEdge: 'rgba(200,190,255,0.15)', line: 'rgba(200,190,255,0.10)',
   // accent (selecție, traseu, buton principal)

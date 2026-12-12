@@ -96,7 +96,7 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
       <Animated.View
         style={[styles.sheetWrap, { paddingBottom: bottom + 16, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [300, 0] }) }] }]}
         accessibilityViewIsModal>
-        <Glass style={styles.sheet} edge="rgba(245,154,176,0.35)">
+        <Glass style={styles.sheet} edge="rgba(255,59,48,0.35)">
           <View style={styles.head}>
             <Text style={styles.kicker}>SOS</Text>
             {step.s !== 'sending' ? (
@@ -141,7 +141,7 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
               </Text>
               <View style={{ gap: 8, marginTop: 18 }}>
                 <Pressable onPress={() => send(chosen.kind)} accessibilityRole="button" accessibilityLabel={`Trimite SOS: ${chosen.title}`} style={styles.danger}>
-                  <Ionicons name="alert" size={20} color="#2A0A14" />
+                  <Ionicons name="alert" size={20} color="#FFFFFF" />
                   <Text style={styles.dangerText}>Trimite SOS</Text>
                 </Pressable>
                 <PrimaryButton label="Înapoi" variant="secondary" onPress={() => setStep({ s: 'choose' })} />
@@ -178,7 +178,7 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
               <Text style={[styles.p, { textAlign: 'center' }]}>Încearcă din nou sau sună la 112.</Text>
               <Text style={styles.err} numberOfLines={2}>{step.message}</Text>
               <Pressable onPress={() => send(chosen.kind)} accessibilityRole="button" style={[styles.danger, { alignSelf: 'stretch' }]}>
-                <Ionicons name="refresh" size={20} color="#2A0A14" />
+                <Ionicons name="refresh" size={20} color="#FFFFFF" />
                 <Text style={styles.dangerText}>Încearcă din nou</Text>
               </Pressable>
             </View>
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 5 },
     elevation: 6,
   },
-  fabText: { fontFamily: v4fonts.display, fontSize: 15, letterSpacing: -0.3, color: '#2A0A14' },
+  fabText: { fontFamily: v4fonts.display, fontSize: 15, letterSpacing: -0.3, color: '#FFFFFF' },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(4,3,12,0.6)' },
   sheetWrap: { position: 'absolute', left: 8, right: 8, bottom: 0 },
   sheet: { borderRadius: 32, padding: 20 },
@@ -224,11 +224,11 @@ const styles = StyleSheet.create({
   h: { fontFamily: v4fonts.display, fontSize: 32, lineHeight: 36, letterSpacing: -1.3, color: v4.text },
   p: { fontFamily: v4fonts.body, fontSize: 16, lineHeight: 23, color: v4.text2, marginTop: 8 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 12, borderRadius: 22, borderWidth: 1, borderColor: v4.glassEdge, backgroundColor: 'rgba(255,255,255,0.05)' },
-  optIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(245,154,176,0.14)' },
+  optIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,59,48,0.14)' },
   optTitle: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text },
   optHint: { fontFamily: v4fonts.body, fontSize: 13, lineHeight: 18, color: v4.text2, marginTop: 2 },
   danger: { height: 56, borderRadius: 999, backgroundColor: v4.bad, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  dangerText: { fontFamily: v4fonts.bold, fontSize: 17, color: '#2A0A14' },
+  dangerText: { fontFamily: v4fonts.bold, fontSize: 17, color: '#FFFFFF' },
   center: { alignItems: 'center', gap: 6, paddingVertical: 8 },
   err: { fontFamily: v4fonts.body, fontSize: 11, color: v4.text3, textAlign: 'center', marginBottom: 6 },
   call: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 14, minHeight: 44 },

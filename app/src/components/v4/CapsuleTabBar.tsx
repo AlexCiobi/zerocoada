@@ -68,7 +68,7 @@ function Tab({ title, icon, focused, onPress }: { title: string; icon: IconName;
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 12, right: 12 },
+  wrap: { position: 'absolute', left: 12, right: 12, maxWidth: 520, marginHorizontal: 'auto' },
   capsule: { height: TAB_BAR_HEIGHT, borderRadius: 999, padding: 6 },
   row: { flex: 1, flexDirection: 'row', gap: 2 },
   tab: { height: 54, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, overflow: 'hidden' },

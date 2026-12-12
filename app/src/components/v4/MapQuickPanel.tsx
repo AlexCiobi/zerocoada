@@ -54,10 +54,12 @@ export function MapQuickPanel({ visible, bottom, onHeight }: { visible: boolean;
   }, [position?.lng, position?.lat, load]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [, tick] = useState(0);
+  const counting = !!acasa?.next; // fără set următor nu avem ce număra
   useEffect(() => {
+    if (!counting) return;
     const t = setInterval(() => tick((n) => n + 1), 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [counting]);
   const nowMs = new Date(clock.live ? clock.simTime : (acasa?.now ?? clock.simTime)).getTime();
   const show = acasa?.next ?? null;
   const toShow = show ? new Date(show.starts_at).getTime() - nowMs : 0;
@@ -130,7 +132,7 @@ export function MapQuickPanel({ visible, bottom, onHeight }: { visible: boolean;
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 8, right: 8, zIndex: 5 },
+  wrap: { position: 'absolute', left: 8, right: 8, maxWidth: 560, marginHorizontal: 'auto', zIndex: 5 },
   sheet: { borderRadius: 32, padding: 16 },
   h3: { fontFamily: v4fonts.display, fontSize: 28, lineHeight: 30, letterSpacing: -1.1, color: v4.text, marginBottom: 12 },
   quick: { flexDirection: 'row', gap: 8 },

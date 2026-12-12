@@ -247,7 +247,7 @@ function Tile({ item, cols, onPress }: { item: Item; cols: number; onPress: () =
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: v4.ink },
-  scroll: { paddingHorizontal: 16, paddingBottom: 32 },
+  scroll: { paddingHorizontal: 16, paddingBottom: 32, width: '100%', maxWidth: 560, alignSelf: 'center' },
   meta: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.5, color: v4.text, marginBottom: 10 },
   slash: { color: v4.accent },
   h1: { fontFamily: v4fonts.display, fontSize: 50, lineHeight: 55, letterSpacing: -2.25, color: v4.text },

@@ -34,7 +34,7 @@ export function TopBar({ right = 'comenzi' }: { right?: 'comenzi' | 'clock' }) {
 const shadow = { shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 6 };
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 12, right: 12, zIndex: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  wrap: { position: 'absolute', left: 12, right: 12, maxWidth: 520, marginHorizontal: 'auto', zIndex: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   logo: { width: 48, height: 48, borderRadius: 24, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center', ...shadow },
   pill: { height: 48, borderRadius: 999, paddingHorizontal: 18, backgroundColor: v4.accent, flexDirection: 'row', alignItems: 'center', gap: 8, ...shadow },
   pillText: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.onAccent },

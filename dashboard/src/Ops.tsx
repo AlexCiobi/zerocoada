@@ -1,5 +1,5 @@
 // Operarea de sub hartă: alerte + SOS, locuri și case, transport, mesaj, raportări simulate.
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Queue } from '../../shared/types'
 import { API_URL, REPORT_KINDS, ZONES, clock, db, type Alert, type Message, type Place, type ReportKind, type Sos, type Transport, type Zone } from './lib'
@@ -30,7 +30,7 @@ const qColor = (m: number) => (m < 5 ? 'var(--ok)' : m <= 12 ? 'var(--mid)' : 'v
 
 type Tab = 'alerts' | 'places' | 'transport' | 'message' | 'reports'
 
-export function OpsPanel({ places, setPlaces }: { places: Place[]; setPlaces: (f: (l: Place[]) => Place[]) => void }) {
+function OpsPanelImpl({ places, setPlaces }: { places: Place[]; setPlaces: (f: (l: Place[]) => Place[]) => void }) {
   const [tab, setTab] = useState<Tab>('alerts')
   const [alerts, setAlerts] = useLive<Alert>('alerts', MOCK_ALERTS)
   const [sos, setSos] = useLive<Sos>('sos', MOCK_SOS)
@@ -55,6 +55,8 @@ export function OpsPanel({ places, setPlaces }: { places: Place[]; setPlaces: (f
     </section>
   )
 }
+
+export const OpsPanel = memo(OpsPanelImpl) // panoul nu se redesenează la ceasul de 1 s din App
 
 // ---------- alerte, cu SOS deasupra, în roșu ----------
 function AlertsPane({ alerts, setAlerts, sos, setSos, places }: {
@@ -160,10 +162,10 @@ function TransportPane() {
           <BarChart data={data} barGap={-14}>
             <XAxis dataKey="t" stroke="#A6A2C6" tick={{ fontSize: 11 }} interval={1} tickLine={false} />
             <YAxis stroke="#A6A2C6" tick={{ fontSize: 11 }} width={40} tickLine={false} axisLine={false} />
-            <Tooltip cursor={{ fill: '#1C1842' }} contentStyle={{ background: '#120F2E', border: '1px solid #2B2754', borderRadius: 14 }} />
-            <Bar dataKey="locuri" name="locuri" fill="#2B2754" barSize={14} radius={[4, 4, 0, 0]} />
+            <Tooltip cursor={{ fill: '#1C1842' }} contentStyle={{ background: '#100D2A', border: '1px solid rgba(200,190,255,0.15)', borderRadius: 14 }} />
+            <Bar dataKey="locuri" name="locuri" fill="rgba(200,190,255,0.15)" barSize={14} radius={[4, 4, 0, 0]} />
             <Bar dataKey="plecari" name="vor să plece" barSize={14} radius={[4, 4, 0, 0]}>
-              {data.map((d, i) => <Cell key={i} fill={d.plecari > d.locuri ? '#F59AB0' : '#C9BBFF'} />)}
+              {data.map((d, i) => <Cell key={i} fill={d.plecari > d.locuri ? '#FF3B30' : '#C9BBFF'} />)}
             </Bar>
           </BarChart>
         </ResponsiveContainer>

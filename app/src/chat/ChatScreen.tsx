@@ -10,9 +10,9 @@ const F = { display: fonts.title, body: fonts.body, bold: fonts.bodyBold }
 /** Ce scriem cât așteptăm modelul (Qwen pe PC răspunde în ~10 s). */
 const THINKING = ['Mă uit la cozi…', 'Calculez drumul…', 'Compar locurile…', 'Aproape gata…']
 const SUGGESTIONS = ['Vreau ceva rece sub 15 lei', 'Unde e cea mai liberă toaletă?', 'Cum ajung la gară după concert?', 'Ce cântă acum?']
-const CHIPS = ['🍺 Bere', '🍕 Pizza', '🚻 Toaletă', '💧 Apă', '🚆 Gara', '🎤 Cine cântă']
-const CHIP_Q: Record<string, string> = { '🍺 Bere': 'vreau o bere', '🍕 Pizza': 'vreau pizza', '🚻 Toaletă': 'unde e toaleta', '💧 Apă': 'unde e apa gratuita', '🚆 Gara': 'cum ajung la gara', '🎤 Cine cântă': 'ce canta acum' }
-const SOURCE: Record<string, string> = { rapid: '⚡ INSTANT', cache: '⚡ INSTANT', qwen: '✦ AI', claude: '✦ AI', salvat: 'OFFLINE', filtru: '⚡ INSTANT' }
+const CHIPS = ['Bere', 'Pizza', 'Toaletă', 'Apă', 'Gara', 'Cine cântă']
+const CHIP_Q: Record<string, string> = { 'Bere': 'vreau o bere', 'Pizza': 'vreau pizza', 'Toaletă': 'unde e toaleta', 'Apă': 'unde e apa gratuita', 'Gara': 'cum ajung la gara', 'Cine cântă': 'ce canta acum' }
+const SOURCE: Record<string, string> = { rapid: 'INSTANT', cache: 'INSTANT', qwen: 'AI', claude: 'AI', salvat: 'OFFLINE', filtru: 'INSTANT' }
 
 type Item = ChatMessage & { id: string; cards?: Card[]; source?: string; retry?: string }
 
@@ -94,7 +94,7 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
             <ActivityIndicator color={C.accent} />
             {tick > 0 && <Text style={s.muted}>{THINKING[Math.min(tick - 1, THINKING.length - 1)]}</Text>}
           </View>
-        ) : null}
+        ) : undefined}
       />
       {items.length > 0 && (
         <FlatList horizontal data={CHIPS} keyExtractor={(c) => c} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}
@@ -111,7 +111,7 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
           onSubmitEditing={() => send(text)}
           returnKeyType="send"
         />
-        <Pressable style={[s.send, (busy || !text.trim()) && { opacity: 0.4 }]} onPress={() => send(text)} disabled={busy || !text.trim()}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Trimite" style={[s.send, (busy || !text.trim()) && { opacity: 0.4 }]} onPress={() => send(text)} disabled={busy || !text.trim()}>
           <Text style={s.sendText}>TRIMITE</Text>
         </Pressable>
       </View>
@@ -130,7 +130,7 @@ function CardView({ card, first, onShowOnMap }: { card: Card; first: boolean; on
           {o.price_lei != null && <Text style={s.name}>{o.price_lei} lei</Text>}
         </View>
         <Text style={s.muted}>{o.label}</Text>
-        {o.camera && <Text style={[s.label, { color: C.ok }]}>📷 LIVE · CAMERA VEDE {o.camera.lo}–{o.camera.hi} OAMENI</Text>}
+        {o.camera && <Text style={[s.label, { color: C.accent }]}>● CAMERĂ LIVE · {o.camera.lo}–{o.camera.hi} OAMENI LA COADĂ</Text>}
         <View style={[s.row, { alignItems: 'flex-end', marginTop: 8 }]}>
           <Text style={s.total}>{r(o.total_min)} MIN</Text>
           <View style={s.parts}>

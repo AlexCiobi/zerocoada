@@ -2,8 +2,12 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Backdrop } from '@/components/v4/Backdrop';
+import { Mark } from '@/components/v4/Mark';
 import { useUser } from '@/lib/user';
 import { colors, fonts, radius, space } from '@/theme';
+
+const PHOTO = require('../../assets/images/crowd-confetti.jpg');
 
 export default function Intrare() {
   const { signIn } = useUser();
@@ -24,14 +28,21 @@ export default function Intrare() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <Backdrop source={PHOTO} />
       <KeyboardAvoidingView style={styles.wrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={styles.logo} accessibilityRole="image" accessibilityLabel="ZeroCoadă">
+          <Mark size={24} color={colors.accentText} />
+        </View>
         <View style={styles.hero}>
-          <Text style={styles.brand}>ZEROCOADĂ</Text>
-          <Text style={styles.tagline}>Iei ce vrei cel mai repede. Pleci acasă fără să stai la coadă.</Text>
+          <Text style={styles.meta}>
+            10–11 IULIE <Text style={{ color: colors.accent }}>/</Text> COSTINEȘTI
+          </Text>
+          <Text style={styles.brand}>Iei ce vrei.</Text>
+          <Text style={[styles.brand, { color: colors.accent }]}>Fără coadă.</Text>
         </View>
 
         <View style={styles.form}>
-          <Text style={styles.label}>NUMELE TĂU</Text>
+          
           <TextInput
             value={name}
             onChangeText={setName}
@@ -52,7 +63,7 @@ export default function Intrare() {
             disabled={!ok}
             accessibilityRole="button"
             style={({ pressed }) => [styles.button, !ok && styles.buttonOff, pressed && ok && styles.buttonPressed]}>
-            <Text style={styles.buttonText}>{busy ? 'INTRĂM…' : 'INTRĂ'}</Text>
+            <Text style={styles.buttonText}>{busy ? 'Intrăm…' : 'Intră în festival'}</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -61,34 +72,27 @@ export default function Intrare() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  wrap: { flex: 1, padding: space.l, justifyContent: 'space-between' },
-  hero: { flex: 1, justifyContent: 'center', gap: space.m },
-  brand: { fontFamily: fonts.title, fontSize: 64, letterSpacing: 0.5, color: colors.accent, lineHeight: 72 },
-  tagline: { fontFamily: fonts.body, fontSize: 15, color: colors.text, maxWidth: 320, lineHeight: 22 },
-  form: { gap: space.s, paddingBottom: space.xl },
-  label: { fontFamily: fonts.bodyBold, fontSize: 11, color: colors.muted, letterSpacing: 0.5 },
+  safe: { flex: 1, backgroundColor: colors.bg, alignItems: 'center' },
+  wrap: { flex: 1, width: '100%', maxWidth: 480, padding: 12, justifyContent: 'space-between' },
+  logo: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  hero: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 8, paddingBottom: 28 },
+  meta: { fontFamily: fonts.bodyBold, fontSize: 13, letterSpacing: 0.8, color: colors.text, marginBottom: 10 },
+  brand: { fontFamily: fonts.title, fontSize: 60, letterSpacing: -2.7, lineHeight: 62, color: colors.text },
+  form: { gap: space.s, paddingBottom: 22 },
   input: {
-    height: 52,
-    backgroundColor: colors.surface2,
-    borderRadius: radius.field,
+    height: 54,
+    backgroundColor: 'rgba(16,13,42,0.56)',
+    borderRadius: 27,
     borderWidth: 1,
     borderColor: colors.line,
-    paddingHorizontal: space.l,
+    paddingHorizontal: 22,
     color: colors.text,
     fontFamily: fonts.body,
-    fontSize: 15,
+    fontSize: 16,
   },
   inputFocus: { borderColor: colors.accent },
-  button: {
-    height: 52,
-    marginTop: space.s,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonOff: { opacity: 0.35 },
+  button: { height: 54, borderRadius: radius.pill, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  buttonOff: { opacity: 0.4 },
   buttonPressed: { opacity: 0.85 },
-  buttonText: { fontFamily: fonts.bodyBold, fontSize: 15, letterSpacing: 0.5, color: colors.accentText },
+  buttonText: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.accentText },
 });

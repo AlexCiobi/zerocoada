@@ -1,4 +1,6 @@
 // Locurile și decorul ca modele 3D (map/models/*.pipe → sculta → public/models/*.glb), desenate cu three.js peste hartă.
+// telefon (deget) = ~20 cadre/s pentru mulțime, desktop ~30: pasul 1 din HANDOFF "De făcut" 1, fără test pe telefon real
+const FRAME_MS = matchMedia('(pointer: coarse)').matches ? 50 : 33
 // Materialele cu nume au rol: „queue” arată doar dacă locul e deschis, „paint” culoarea locului / a obiectului; restul rămân cum vin din model.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -222,7 +224,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     render(gl, args) {
       if (!renderer) return
       // shortcut: mulțimea animată cere ~30 cadre/s cât timp se vede (zoom ≥ 15.5); dacă telefonul se încinge, crește 33 ms
-      if (animateCrowd(performance.now()) && !queued && map.getZoom() >= 15.5) { queued = true; setTimeout(() => { queued = false; map.triggerRepaint() }, 33) }
+      if (animateCrowd(performance.now()) && !queued && map.getZoom() >= 15.5) { queued = true; setTimeout(() => { queued = false; map.triggerRepaint() }, FRAME_MS) }
       // M = proiecția hărții × metrii noștri; ochiul camerei e punctul pe care M îl trimite la infinit (0,0,1,0)
       mvp.fromArray(args.defaultProjectionData.mainMatrix as unknown as number[]).multiply(base)
       eye.set(0, 0, 1, 0).applyMatrix4(inv.copy(mvp).invert())

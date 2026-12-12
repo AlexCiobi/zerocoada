@@ -95,8 +95,8 @@ function paint() {
     const dot = el.querySelector<HTMLElement>('.dot'), min = el.querySelector<HTMLElement>('.min')
     if (dot && !NEUTRAL.includes(p.type)) dot.style.background = p.open ? waitColor(w ?? 0) : C.muted
     if (min) min.textContent = !p.open ? 'închis' : String(Math.round(w ?? 0))
-    // de departe, pe telefon: locurile fără coadă rămân doar bulina verde (mai puțin zgomot)
-    el.classList.toggle('ok', mode === 'user' && p.open && (w ?? 0) < 5)
+    // locurile fără coadă rămân doar bulina verde (mai puțin zgomot, și în panou)
+    el.classList.toggle('ok', p.open && (w ?? 0) < 5)
   }
   if (openId) renderSheet(openId)
   drawCrowd() // cozile se văd și ca șiruri de oameni

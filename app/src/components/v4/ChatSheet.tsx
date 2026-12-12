@@ -116,6 +116,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
+    maxWidth: 640,
+    marginHorizontal: 'auto',
     bottom: 0,
     zIndex: 41,
     borderTopLeftRadius: 34,

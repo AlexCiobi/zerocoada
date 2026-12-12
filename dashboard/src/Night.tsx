@@ -1,5 +1,5 @@
 // Banda nopții: 20:00 → 07:00, concertele pe scene, plecările și „acum”.
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import type { Lineup } from '../../shared/types'
 import { clock, db, type Transport } from './lib'
 
@@ -15,7 +15,7 @@ const MOCK_LINEUP: Lineup[] = [
   { id: 'm3', stage_id: 'stage-2', artist: 'Set DJ', starts_at: '2027-07-10T22:00:00+03:00', ends_at: '2027-07-11T00:00:00+03:00' },
 ]
 
-export function NightBand({ now, transport }: { now?: string; transport: Transport[] }) {
+function NightBandImpl({ now, transport }: { now?: string; transport: Transport[] }) {
   const [lineup, setLineup] = useState<Lineup[]>(db ? [] : MOCK_LINEUP)
   useEffect(() => { db?.from('lineup').select('*').then(r => r.data && setLineup(r.data as Lineup[])) }, [])
   const stages = STAGES.map(([id, name]) => [id, name, lineup.filter(l => l.stage_id === id)] as const)
@@ -55,3 +55,5 @@ export function NightBand({ now, transport }: { now?: string; transport: Transpo
     </div>
   )
 }
+
+export const NightBand = memo(NightBandImpl)

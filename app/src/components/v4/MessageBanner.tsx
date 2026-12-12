@@ -44,8 +44,8 @@ export function MessageBanner() {
 
   return (
     <Animated.View style={[styles.wrap, pos, { opacity: fade, transform: [{ translateY: y }] }]} accessibilityLiveRegion="polite">
-      <Glass style={styles.band} edge={warning ? 'rgba(245,154,176,0.55)' : v4.softEdge}>
-        <View style={[styles.tint, warning && { backgroundColor: 'rgba(245,154,176,0.10)' }]} pointerEvents="none" />
+      <Glass style={styles.band} edge={warning ? 'rgba(255,59,48,0.55)' : v4.softEdge}>
+        <View style={[styles.tint, warning && { backgroundColor: 'rgba(255,59,48,0.10)' }]} pointerEvents="none" />
         <Ionicons name={ICON[current.kind] ?? 'megaphone'} size={20} color={warning ? v4.bad : v4.accent} style={{ marginTop: 2 }} />
         <View style={styles.textBox} accessible accessibilityLabel={`${LABEL[current.kind] ?? 'Mesaj'}: ${current.title}. ${current.body ?? ''}`}>
           <Text style={[styles.label, warning && { color: v4.bad }]}>{LABEL[current.kind] ?? 'MESAJ'}</Text>

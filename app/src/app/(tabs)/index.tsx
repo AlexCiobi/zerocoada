@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -47,7 +47,6 @@ type Answer =
 export default function AcumTab() {
   const { user } = useUser();
   const position = usePosition();
-  const clock = useClock();
   const { startRoute, starting } = useRoute();
   const chat = useChatSheet();
   const { top } = useSafeAreaInsets();
@@ -79,13 +78,6 @@ export default function AcumTab() {
     return () => clearInterval(t);
   }, [position?.lng, position?.lat, load]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Ora pentru bara setului și numărători: ceasul din sim_state dacă e live, altfel ora trimisă de API.
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => tick((n) => n + 1), 1000);
-    return () => clearInterval(t);
-  }, []);
-  const nowMs = new Date(clock.live ? clock.simTime : (data?.now ?? clock.simTime)).getTime();
 
   const ask = useCallback(
     async (text: string) => {
@@ -163,7 +155,7 @@ export default function AcumTab() {
                   </>
                 )}
               </Text>
-              {data ? <SetBar data={data} nowMs={nowMs} /> : null}
+              {data ? <SetBar data={data} /> : null}
             </>
           )}
         </View>
@@ -300,15 +292,7 @@ export default function AcumTab() {
         <PrimaryButton label="Toate produsele și locurile" icon="grid" variant="secondary" onPress={() => router.navigate('/cauta')} style={{ marginTop: 12 }} />
 
         {/* ---- ultima navetă ---- */}
-        {data?.last_ride && new Date(data.last_ride.departs_at).getTime() > nowMs ? (
-          <View style={styles.count} accessible accessibilityLabel={`Ultima navetă spre gară pleacă la ${hhmm(data.last_ride.departs_at)}`}>
-            <Ionicons name="bus" size={17} color={v4.soft} />
-            <Text style={styles.countLabel} numberOfLines={1}>
-              ULTIMA NAVETĂ SPRE GARĂ
-            </Text>
-            <Countdown ms={new Date(data.last_ride.departs_at).getTime() - nowMs} />
-          </View>
-        ) : null}
+        {data?.last_ride ? <LastRide data={data} departs={data.last_ride.departs_at} /> : null}
 
         {loadError && data ? <Text style={styles.stale}>Nu am putut actualiza acum. Datele sunt de la {hhmm(data.now)}.</Text> : null}
       </ScrollView>
@@ -316,7 +300,34 @@ export default function AcumTab() {
   );
 }
 
-function SetBar({ data, nowMs }: { data: AcasaResponse; nowMs: number }) {
+/** Ora pentru bara setului și numărători: ceasul din sim_state dacă e live, altfel ora trimisă de API. Tic-ul de 1 s re-randează doar cei care o folosesc. */
+function useNowMs(data: AcasaResponse): number {
+  const clock = useClock();
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return new Date(clock.live ? clock.simTime : (data.now ?? clock.simTime)).getTime();
+}
+
+function LastRide({ data, departs }: { data: AcasaResponse; departs: string }) {
+  const nowMs = useNowMs(data);
+  const ms = new Date(departs).getTime() - nowMs;
+  if (ms <= 0) return null;
+  return (
+    <View style={styles.count} accessible accessibilityLabel={`Ultima navetă spre gară pleacă la ${hhmm(departs)}`}>
+      <Ionicons name="bus" size={17} color={v4.soft} />
+      <Text style={styles.countLabel} numberOfLines={1}>
+        ULTIMA NAVETĂ SPRE GARĂ
+      </Text>
+      <Countdown ms={ms} />
+    </View>
+  );
+}
+
+function SetBar({ data }: { data: AcasaResponse }) {
+  const nowMs = useNowMs(data);
   let pct = 0;
   let left = '';
   if (data.live) {
@@ -355,7 +366,7 @@ function LiveDot() {
 }
 
 /** „Festivalul acum”: egalizator; înălțimea barelor = cât de plin e, viteza crește cu nivelul. */
-function Equalizer({ level }: { level: number }) {
+const Equalizer = memo(function Equalizer({ level }: { level: number }) {
   const waves = useRef([0, 1, 2, 3].map(() => new Animated.Value(0))).current;
   useEffect(() => {
     const dur = Math.round((1.6 - Math.min(1, Math.max(0, level))) * 1000);
@@ -379,7 +390,7 @@ function Equalizer({ level }: { level: number }) {
       })}
     </View>
   );
-}
+});
 
 function Countdown({ ms }: { ms: number }) {
   const t = Math.max(0, ms);
@@ -418,7 +429,7 @@ function StateLine({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: v4.ink },
-  scroll: { paddingHorizontal: 16 },
+  scroll: { paddingHorizontal: 16, width: '100%', maxWidth: 560, alignSelf: 'center' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: v4.accent },
   meta: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.5, color: v4.text },
