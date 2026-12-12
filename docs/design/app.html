@@ -392,7 +392,7 @@ ion-icon{display:block}
     <div class="hero">
       <div class="meta">Drum + coadă + preparare <span class="sl">/</span> live</div>
       <div class="h1">Ce vrei<br><span class="g">mai repede?</span></div>
-      <div class="searchField glass"><ion-icon name="search"></ion-icon>Bere, pizza, toaletă</div>
+      <form class="ask glass" id="cautaForm"><ion-icon name="search"></ion-icon><input id="cautaQ" placeholder="Bere, pizza, toaletă, gara…" autocomplete="off" enterkeyhint="search"><button aria-label="Caută"><ion-icon name="arrow-forward"></ion-icon></button></form>
     </div>
     <div class="sect">De băut</div><div class="grid g4" id="gDrink"></div>
     <div class="sect">De mâncare</div><div class="grid" id="gFood"></div>
@@ -683,6 +683,8 @@ async function search(q){
   }catch(e){if(id===askId)$('#ans').innerHTML='<div class="state" style="padding:20px"><b>Fără conexiune</b>Încearcă din nou.</div>'}
 }
 $('#askForm').onsubmit=e=>{e.preventDefault();search($('#askQ').value)};
+// Căsuța din pagina Caută folosește același căutător: răspunsul apare pe Acum, sub căsuța de acolo.
+$('#cautaForm').onsubmit=e=>{e.preventDefault();const q=$('#cautaQ').value;$('#cautaQ').value='';go('acum');search(q);$('#acum .scroll').scrollTo({top:0,behavior:'smooth'})};
 
 // ---------- comenzi ----------
 let menu=null,cart={},order=JSON.parse(localStorage.zcOrder||'null');
