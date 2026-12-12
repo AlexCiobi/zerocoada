@@ -12,7 +12,7 @@ const F = { display: 'Anton_400Regular', body: 'SpaceGrotesk_400Regular', bold: 
 const SUGGESTIONS = ['Vreau ceva rece sub 15 lei', 'Unde e cea mai liberă toaletă?', 'Cum ajung la gară după concert?', 'Ce cântă acum?']
 const CHIPS = ['🍺 Bere', '🍕 Pizza', '🚻 Toaletă', '💧 Apă', '🚆 Gara', '🎤 Cine cântă']
 const CHIP_Q: Record<string, string> = { '🍺 Bere': 'vreau o bere', '🍕 Pizza': 'vreau pizza', '🚻 Toaletă': 'unde e toaleta', '💧 Apă': 'unde e apa gratuita', '🚆 Gara': 'cum ajung la gara', '🎤 Cine cântă': 'ce canta acum' }
-const SOURCE: Record<string, string> = { rapid: '⚡ INSTANT', cache: '⚡ INSTANT', qwen: '✦ AI', claude: '✦ AI', salvat: 'OFFLINE' }
+const SOURCE: Record<string, string> = { rapid: '⚡ INSTANT', cache: '⚡ INSTANT', qwen: '✦ AI', claude: '✦ AI', salvat: 'OFFLINE', filtru: '⚡ INSTANT' }
 
 type Item = ChatMessage & { id: string; cards?: Card[]; source?: string; retry?: string }
 

@@ -182,6 +182,7 @@ ion-icon{display:block}
 #msgs{position:relative;z-index:2;flex:1;overflow-y:auto;padding:122px 16px 0;display:flex;flex-direction:column;gap:8px;scrollbar-width:none}
 #msgs:after{content:"";flex:none;height:170px}
 #msgs::-webkit-scrollbar{display:none}
+#msgs{-webkit-mask-image:linear-gradient(180deg,transparent 0,transparent 96px,#000 140px);mask-image:linear-gradient(180deg,transparent 0,transparent 96px,#000 140px)}
 .m{max-width:82%;padding:11px 15px;border-radius:22px;font-size:16px;line-height:1.4;animation:rise .35s var(--spring)}
 .m.u{align-self:flex-end;background:var(--acc);color:var(--on-acc);font-weight:500;border-bottom-right-radius:6px}
 .m.a{align-self:flex-start;border-bottom-left-radius:6px}
@@ -500,7 +501,7 @@ function bindCards(root,opts){
 // ---------- chat ----------
 const SUG=['Vreau ceva rece sub 15 lei','O bere și un hot dog în același loc','Cum ajung la gară după ultimul concert?'];
 const CHIPS=[['beer','Bere','vreau o bere'],['pizza','Pizza','vreau pizza'],['male-female','Toaletă','unde e toaleta'],['train','Gara','cum ajung la gara'],['musical-notes','Cine cântă','ce canta acum']];
-const SRC={rapid:'instant',cache:'instant',qwen:'AI',claude:'AI',salvat:'offline'};
+const SRC={rapid:'instant',cache:'instant',qwen:'AI',claude:'AI',salvat:'offline',filtru:'instant'};
 $('#sugs').insertAdjacentHTML('beforeend',SUG.map(s=>`<button class="sug glass press">${s}<ion-icon name="arrow-up-circle"></ion-icon></button>`).join(''));
 document.querySelectorAll('.sug').forEach(b=>b.onclick=()=>ask(b.textContent));
 $('#chips').innerHTML=CHIPS.map(([ic,n])=>`<button class="chip glass press"><ion-icon name="${ic}"></ion-icon>${n}</button>`).join('');

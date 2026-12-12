@@ -4,6 +4,7 @@ import { localChat, toOaiTools, hasLocal, type OaiMsg } from '../../../lib/llm'
 import { TOOLS, runTool, hhmm, type Ctx } from '../../../lib/tools'
 import { simNow, json, bad } from '../../../lib/db'
 import { chatFallback } from '../../../lib/fallback'
+import { guard } from '../../../lib/guard'
 import type { ChatMessage, ChatRequest, ChatResponse } from '../../../../shared/types'
 
 export const maxDuration = 60
@@ -16,7 +17,9 @@ Id-uri de locuri: bar-1..bar-6, food-1..food-4, wc-1..wc-4, water-1..water-3, to
 „Ceva rece / de băut” = category drink. „Ceva de mâncare” = category food. Mai multe produse în același loc = products cu toate.
 Când omul vrea un plan (artiști + mâncare și/sau drumul spre casă), ultimul pas e MEREU plan_noapte, care face fișa cu orele. Recomandarea de transport e cea din câmpul recomandat.
 Dacă omul spune o problemă (nu curge apa, s-a terminat ceva, e murdar), folosești raporteaza.
-Dacă cineva e rănit, îi e rău sau e pierdut: chemi cauta_cel_mai_rapid cu place_type medical și îi spui să apese și butonul SOS din aplicație.`
+Dacă cineva e rănit, îi e rău sau e pierdut: chemi cauta_cel_mai_rapid cu place_type medical și îi spui să apese și butonul SOS din aplicație.
+Oamenii scriu repede, cu greșeli, fără diacritice și uneori vulgar sau în glumă. Înțelegi ce vor de fapt și răspunzi la asta, calm și scurt, fără să repeți cuvintele vulgare și fără morală.
+Dacă întrebarea nu ține de festival (teme, politică, cod, alte orașe), spui într-o propoziție că ajuți doar cu festivalul și dai un exemplu de ce poți face. Nu inventezi locuri, produse sau artiști care nu apar în funcții.`
 
 const MAX_STEPS = 4
 const LLM_MAX = Number(process.env.LLM_MAX ?? 4) // cereri simultane la model, pe instanță
@@ -72,17 +75,32 @@ export async function POST(req: Request) {
   const now = await simNow()
   const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.`
   const history = body.messages.slice(-12).map((m) => ({ role: m.role, content: String(m.content) }))
-  const lastUser = history[history.length - 1]?.content ?? ''
+  let lastUser = history[history.length - 1]?.content ?? ''
+
+  // 0) Filtrul: vulgarități, glume, droguri, hărțuire, jigniri. Fără model, același răspuns oriunde.
+  const g = guard(lastUser)
+  let prefix = ''
+  if (g.kind === 'reply') {
+    const ctx: Ctx = { userId: body.user_id ?? 'anon', position: body.position, now, cards: [] }
+    if (g.tool) await exec(g.tool.name, g.tool.input, ctx)
+    return json({ reply: g.reply, cards: ctx.cards, source: 'filtru' } satisfies ChatResponse)
+  }
+  if (g.kind === 'rewrite') {
+    lastUser = g.text
+    history[history.length - 1] = { role: 'user', content: g.text }
+    prefix = g.prefix ? g.prefix + ' ' : ''
+  }
   const newCtx = (): Ctx => ({ userId: body.user_id ?? 'anon', position: body.position, now, cards: [] })
 
   // 1) Cache: aceeași întrebare, din aceeași zonă, în același minut de festival = același răspuns.
   const single = history.length === 1
   const key = `${norm(lastUser)}|${now.slice(0, 16)}|${body.position.lng.toFixed(3)},${body.position.lat.toFixed(3)}`
   const hit = single ? CACHE.get(key) : undefined
-  if (hit && hit.exp > Date.now()) return json({ ...hit.res, source: 'cache' } satisfies ChatResponse)
+  const pre = (res: ChatResponse): ChatResponse => (prefix ? { ...res, reply: prefix + res.reply } : res)
+  if (hit && hit.exp > Date.now()) return json(pre({ ...hit.res, source: 'cache' }))
   const done = (res: ChatResponse) => {
     if (single && res.cards.length) { CACHE.set(key, { res, exp: Date.now() + 60_000 }); if (CACHE.size > 2000) CACHE.clear() }
-    return json(res)
+    return json(pre(res))
   }
 
   // 2) Calea rapidă: întrebări scurte și clare se rezolvă fără model, în milisecunde.
@@ -113,5 +131,5 @@ export async function POST(req: Request) {
   // 4) Fără model: răspunsul salvat + fișe calculate direct.
   const ctx = newCtx()
   if (fb.tool) await exec(fb.tool.name, fb.tool.input, ctx)
-  return json({ reply: fb.reply, cards: ctx.cards, source: 'salvat' } satisfies ChatResponse)
+  return json(pre({ reply: fb.reply, cards: ctx.cards, source: 'salvat' }))
 }
