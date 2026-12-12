@@ -101,7 +101,7 @@ async function main() {
       const places = await must(db.from('places').select('id,open,servers'), 'places')
       world.updatePlaces(places as any)
       if (tick % 10 === 0) {
-        const b = await must(db.from('transport_bookings').select('transport_id'), 'bookings')
+        const b = await must(db.from('transport_bookings').select('transport_id').in('status', ['active', 'boarded']), 'bookings')
         const counts: Record<string, number> = {}
         for (const x of b as any[]) counts[x.transport_id] = (counts[x.transport_id] ?? 0) + 1
         world.setBookings(counts)
@@ -112,6 +112,9 @@ async function main() {
         const steps = Math.max(1, Math.round((st.speed || 60) / 60))
         world.run(steps)
         await writeOut(st)
+        // un pas = cel puțin un minut de festival: rezervările plecărilor trecute devin no_show (garanția se pierde). booked și wallets le schimbă doar funcțiile din transport-book.sql
+        const ns = await db.rpc('expire_no_shows', { p_now: world.now })
+        if (ns.error) console.error('expire_no_shows:', ns.error.message)
       } else if (fresh) await writeOut(st) // oprit: arătăm totuși 20:00 și cozile goale în panou și pe hartă
       await handleRuns()
     } catch (e: any) { console.error(e.message) }
