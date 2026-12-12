@@ -208,17 +208,20 @@ function MessagePane() {
 function ReportsPane({ places }: { places: Place[] }) {
   const choices = places.filter(p => SERVICE.includes(p.type)).sort(byId)
   const [placeId, setPlaceId] = useState('')
-  const [kind, setKind] = useState<ReportKind>('out_of_stock')
+  const [kind, setKind] = useState<ReportKind>('long_queue')
   const [state, setState] = useState<{ msg?: string; err?: boolean; busy?: boolean }>({})
   const pid = placeId || choices[0]?.id || ''
   const go = async () => {
     if (!db) { setState({ msg: 'Mod demo: fără bază nu se trimite nimic.' }); return }
     setState({ busy: true })
     let ok = 0
-    await Promise.all(Array.from({ length: 40 }, async () => {
+    const one = async () => {
       const r = await fetch(`${API_URL}/api/report`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: crypto.randomUUID(), place_id: pid, kind }) }).catch(() => null)
       if (r?.ok) ok++
-    }))
+    }
+    // prima raportare singură, ca alerta să existe deja când vin celelalte 39 (altfel apar alerte dublate)
+    await one()
+    await Promise.all(Array.from({ length: 39 }, one))
     setState(ok ? { msg: `${ok} din 40 de raportări au ajuns. Alerta grupată apare în Alerte.` } : { msg: `Nicio raportare nu a ajuns: API-ul nu răspunde la ${API_URL}/api/report.`, err: true })
   }
   return (

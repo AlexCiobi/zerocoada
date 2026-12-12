@@ -132,9 +132,9 @@ export class World {
 
       const brk = delayBreak || !this.playing(p.fav, t)
       const boost = delayBreak ? 1.3 : 1
-      p.thirst += (1 / 120) * (brk ? 1.8 : 1) * heat * boost
-      p.hunger += (1 / 360) * boost
-      p.bladder += (1 / 180) * (brk ? 1.5 : 1)
+      p.thirst += (1 / 165) * (brk ? 1.8 : 1) * heat * boost
+      p.hunger += (1 / 450) * boost
+      p.bladder += (1 / 270) * (brk ? 1.5 : 1)
 
       if (p.state === 'walk' && t >= p.arriveAt) {
         const pl = this.place(p.target)!
@@ -184,9 +184,9 @@ export class World {
       const best = fastest({ place_type: type, position: { lng: p.lng, lat: p.lat }, now: this.now }, st)[0]
       if (best) target = this.place(best.place_id) ?? nearest
       if (target.id !== nearest.id) this.redirected++
-    } else if (this.waitMin(nearest) > 20 && cands.length > 1 && this.rand() < 0.5) {
-      // fără aplicație omul vede doar coada din fața lui; uneori renunță și merge la următorul cel mai apropiat
-      target = cands.filter(c => c !== nearest).reduce((a, b) => (walkMin(p, b) < walkMin(p, a) ? b : a))
+    } else if (this.waitMin(nearest) > 25 && cands.length > 1 && this.rand() < 0.5) {
+      // fără aplicație omul vede coada din fața lui și se uită în jur: alege, dintre cele mai apropiate 3 locuri, pe cel cu coada mai mică
+      target = [...cands].sort((a, b) => walkMin(p, a) - walkMin(p, b)).slice(0, 3).reduce((a, b) => (this.waitMin(b) < this.waitMin(a) ? b : a))
     }
     p.need = need; p.target = target.id; p.state = 'walk'
     p.arriveAt = this.t + Math.max(1, Math.round(walkMin(p, target)))

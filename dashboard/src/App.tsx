@@ -25,11 +25,19 @@ export default function App() {
   const [ctlErr, setCtlErr] = useState('')
 
   // simulatorul e „viu” dacă ceasul a avansat în ultimele 4 secunde
-  const lastTick = useRef(0)
-  const [, setNow] = useState(0)
-  useEffect(() => { const iv = setInterval(() => setNow(n => n + 1), 1000); return () => clearInterval(iv) }, [])
-  useEffect(() => { lastTick.current = Date.now() }, [st?.sim_time])
-  const alive = !db || (!!st?.running && Date.now() - lastTick.current < 5000)
+  // lastTick = când s-a mișcat ultima dată ceasul (0 = încă nu l-am văzut mișcându-se)
+  const [lastTick, setLastTick] = useState(0)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+  useEffect(() => { const iv = setInterval(() => setNowMs(Date.now()), 1000); return () => clearInterval(iv) }, [])
+  const seenTime = useRef<string | null>(null)
+  useEffect(() => {
+    if (!st) return
+    if (seenTime.current !== null && st.sim_time !== seenTime.current) setLastTick(Date.now())
+    seenTime.current = st.sim_time
+  }, [st?.sim_time])
+  // simulatorul se oprește singur la 07:00 (sfârșitul nopții); atunci ceasul stă pe loc fără să fie o problemă
+  const nightOver = !!st && Date.parse(st.sim_time) >= Date.parse('2027-07-11T07:00:00+03:00')
+  const alive = !db || (!!st?.running && (nightOver || nowMs - lastTick < 5000))
 
   // harta trimite `ready` când s-a încărcat (contract, secțiunea 6); până atunci arătăm de ce lipsește
   const [mapReady, setMapReady] = useState(false)
@@ -50,7 +58,7 @@ export default function App() {
   useEffect(() => {
     if (!db) return
     const c = db
-    c.from('sim_state').select('*').eq('id', 1).single().then(r => { if (r.data) { setSt(r.data); lastTick.current = 0 } })
+    c.from('sim_state').select('*').eq('id', 1).single().then(r => { if (r.data) setSt(r.data) })
     const ch = c.channel('panou-sim').on('postgres_changes', { event: '*', schema: 'public', table: 'sim_state' }, p => setSt(p.new as SimState)).subscribe()
     const countOrders = () => c.from('orders').select('id', { count: 'exact', head: true }).then(r => setOrders(r.count ?? 0))
     countOrders()
@@ -61,7 +69,7 @@ export default function App() {
   // panoul scrie în sim_state doar coloanele lui
   const control = async (patch: Control) => {
     setCtlErr('')
-    if (patch.running || patch.reset_requested) lastTick.current = Date.now() // îi dăm timp simulatorului să răspundă
+    if (patch.running || patch.reset_requested) setLastTick(Date.now()) // îi dăm timp simulatorului să răspundă
     setSt(s => (s ? { ...s, ...patch } : s))
     if (db) { const r = await db.from('sim_state').update(patch).eq('id', 1); if (r.error) setCtlErr(`Comanda nu a ajuns: ${r.error.message}`) }
   }
@@ -83,18 +91,23 @@ export default function App() {
   const bars = places.filter(p => p.type === 'bar').sort((a, b) => a.id.localeCompare(b.id, 'ro', { numeric: true }))
   const [barId, setBarId] = useState('bar-2')
   const [busy, setBusy] = useState<Scenario | null>(null)
-  const [what, setWhat] = useState<{ scenario: Scenario; fwd?: ForwardResult; plan?: Plan; err?: string; planErr?: string } | null>(null)
+  const [what, setWhat] = useState<{ scenario: Scenario; bar?: string; fwd?: ForwardResult; plan?: Plan; err?: string; planErr?: string } | null>(null)
   const placeName = (id: string) => places.find(p => p.id === id)?.name ?? id
+  // fiecare apăsare are numărul ei; răspunsurile care vin târziu de la o apăsare veche sunt ignorate
+  const runNo = useRef(0)
   const runWhatIf = async (scenario: Scenario) => {
-    setBusy(scenario); setWhat({ scenario })
+    const my = ++runNo.current
+    const show = (w: NonNullable<typeof what>) => { if (runNo.current === my) setWhat(w) }
+    const bar = scenario === 'bar_closed' ? barId : undefined
+    setBusy(scenario); setWhat({ scenario, bar })
     let fwd: ForwardResult
     try {
       fwd = db
-        ? await requestRun<ForwardResult>({ kind: 'forward', scenario, minutes: 30, params: scenario === 'bar_closed' ? { place_id: barId } : {} })
+        ? await requestRun<ForwardResult>({ kind: 'forward', scenario, minutes: 30, params: bar ? { place_id: bar } : {} })
         : { before: { avg_wait_min: 8.8, max_wait_min: 15, worst_place_id: 'food-4', people_leaving_30: 0 }, after: { avg_wait_min: 21, max_wait_min: 43, worst_place_id: 'food-1', people_leaving_30: 0 }, per_place: [], transport: [] }
-    } catch (e: any) { setWhat({ scenario, err: e.message === 'simulatorul nu a răspuns' ? NO_SIM : e.message }); setBusy(null); return }
-    setWhat({ scenario, fwd })
-    setBusy(null)
+    } catch (e: any) { show({ scenario, bar, err: e.message === 'simulatorul nu a răspuns' ? NO_SIM : e.message }); if (runNo.current === my) setBusy(null); return }
+    show({ scenario, bar, fwd })
+    if (runNo.current === my) setBusy(null)
     try {
       let plan: Plan
       if (db) {
@@ -102,14 +115,15 @@ export default function App() {
         if (!r.ok) throw new Error(String(r.status))
         plan = await r.json()
       } else plan = { summary: 'Mod demo: planul vine de la API când e conectat.', actions: [{ title: 'Deschide 2 case la Mâncare 3', detail: 'E acoperit și are coadă mică.', place_id: 'food-3' }] }
-      setWhat({ scenario, fwd, plan })
-    } catch {
-      setWhat({ scenario, fwd, planErr: `Planul nu a venit: API-ul nu răspunde la ${API_URL}/api/plan. Cifrele de mai sus sunt corecte.` })
+      show({ scenario, bar, fwd, plan })
+    } catch (e: any) {
+      const why = e.message === '504' ? 'API-ul a răspuns prea încet (504)' : /^\d+$/.test(e.message) ? `API-ul a dat eroarea ${e.message}` : 'API-ul nu răspunde'
+      show({ scenario, bar, fwd, planErr: `Planul nu a venit: ${why}. Cifrele de mai sus sunt corecte.` })
     }
   }
   const label = (s: Scenario) => SCENARIOS.find(x => x.id === s)?.label ?? s
 
-  const statusText = !db ? 'Mod demo, fără bază' : !st ? 'Mă conectez…' : !st.running ? 'Simulator oprit' : alive ? 'Simulator activ' : 'Simulatorul nu răspunde'
+  const statusText = !db ? 'Mod demo, fără bază' : !st ? 'Mă conectez…' : !st.running ? 'Simulator oprit' : nightOver ? 'Noaptea s-a terminat: apasă De la capăt' : alive ? 'Simulator activ' : 'Simulatorul nu răspunde'
 
   return (
     <div className="app">
@@ -205,8 +219,8 @@ export default function App() {
             {what && (
               <div className="result">
                 <div className="head" style={{ marginBottom: 8 }}>
-                  <span className="label">{label(what.scenario)}{what.scenario === 'bar_closed' ? `: ${placeName(barId)}` : ''}, peste 30 de minute</span>
-                  <button className="btn icon" onClick={() => setWhat(null)} aria-label="Închide rezultatul">×</button>
+                  <span className="label">{label(what.scenario)}{what.bar ? `: ${placeName(what.bar)}` : ''}, peste 30 de minute</span>
+                  <button className="btn icon" onClick={() => { runNo.current++; setWhat(null) }} aria-label="Închide rezultatul">×</button>
                 </div>
                 {what.err && <p className="error">{what.err}</p>}
                 {!what.fwd && !what.err && <p className="hint">Simulatorul rulează 30 de minute înainte…</p>}
