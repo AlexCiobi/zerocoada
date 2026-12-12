@@ -8,6 +8,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { startClock } from '@/lib/clock';
 import { PositionProvider } from '@/lib/position';
 import { RouteProvider } from '@/lib/route';
 import { UserProvider, useUser } from '@/lib/user';
@@ -16,6 +17,8 @@ import { colors } from '@/theme';
 export { ErrorBoundary } from 'expo-router';
 
 SplashScreen.preventAutoHideAsync();
+// Ora festivalului pornește o dată pentru toată sesiunea, indiferent de tabul deschis.
+startClock();
 
 const theme = {
   ...DarkTheme,

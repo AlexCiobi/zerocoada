@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 
 import type { Optiune } from '../../../shared/types';
 import { fastest, go } from './api';
-import { etaAfter, isClockLive } from './clock';
+import { clockStatus, waitForClock } from './clock';
 import { onMapMessage, sendToMap } from './map';
 import { usePosition } from './position';
 import { useUser } from './user';
@@ -66,12 +66,16 @@ export function RouteProvider({ children }: { children: ReactNode }) {
         router.navigate('/');
 
         if (!user || reserved.current === o.place_id) return;
-        if (!isClockLive()) {
+        // Ora festivalului din sim_state (așteptăm prima citire dacă omul a apăsat foarte repede).
+        const simTime = await waitForClock(5000);
+        if (!simTime) {
           // Fără sim_state nu avem ora festivalului: nu trimitem o rezervare cu oră inventată.
-          console.warn('/api/go sărit: ceasul festivalului nu e live (lipsește Supabase)');
+          const why = clockStatus() === 'no-config' ? 'lipsesc cheile Supabase din .env' : 'sim_state nu a răspuns în 5 s';
+          console.warn(`/api/go sărit: ${why}`);
           return;
         }
-        await go({ user_id: user.id, place_id: o.place_id, eta: etaAfter(o.walk_min) });
+        const eta = new Date(new Date(simTime).getTime() + o.walk_min * 60_000).toISOString();
+        await go({ user_id: user.id, place_id: o.place_id, eta });
         reserved.current = o.place_id;
       } catch (e) {
         // Traseul rămâne pe hartă; doar rezervarea a eșuat.
