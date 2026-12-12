@@ -70,5 +70,12 @@ async function loop(){
 $('go').onclick=()=>{if(!$('place').value){$('log').textContent='Alege întâi locul.';return}live=!live;$('go').classList.toggle('on',live);$('go').parentElement.classList.toggle('live',live);$('go').lastChild.textContent=live?'LIVE · oprește':'Pornește'};
 $('crowd').onclick=()=>{crowd=!crowd;$('crowd').classList.toggle('on',crowd)};
 $('flip').onclick=()=>{facing=facing==='environment'?'user':'environment';cam()};
-(async()=>{try{await cam();await tf.setBackend('webgl').catch(()=>{});model=await cocoSsd.load({base:'mobilenet_v2'});$('hint').textContent='Trage un dreptunghi peste coadă';loop()}catch(e){$('hint').textContent='Nu am acces la cameră: '+e.message}})();
+(async()=>{
+  try{await cam()}catch(e){$('hint').textContent='Nu am acces la cameră: '+e.message;return}
+  await tf.setBackend('webgl').catch(()=>{});
+  try{model=await cocoSsd.load({base:'lite_mobilenet_v2'})}catch(e){$('hint').textContent='Nu s-a încărcat modelul: '+e.message;return}
+  $('hint').textContent='Model rapid pornit · se încarcă modelul precis…';loop();
+  // Modelul precis vine în fundal și îl înlocuiește pe cel rapid când e gata.
+  cocoSsd.load({base:'mobilenet_v2'}).then(m=>{model=m;$('hint').textContent='Model precis · mod mulțime'}).catch(()=>{$('hint').textContent='Model rapid (cel precis nu s-a încărcat)'});
+})();
 </script></body></html>
