@@ -5,12 +5,14 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Glass } from '@/components/v4/Glass';
 import { Mark } from '@/components/v4/Mark';
+import { useChatSheet } from '@/lib/chatSheet';
 import { formatTime, useClock } from '@/lib/clock';
 import { v4, v4fonts } from '@/theme';
 
 /** Antetul hărții (app.html #mapNav): simbol, buton rotund de căutare, pastila lila cu ceasul festivalului. */
 export function MapTopBar() {
   const clock = useClock();
+  const chat = useChatSheet();
   const blink = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     const a = Animated.loop(
@@ -35,7 +37,7 @@ export function MapTopBar() {
           </Glass>
         </Pressable>
         <Pressable
-          onPress={() => router.navigate('/chat')}
+          onPress={() => chat.open()}
           accessibilityRole="button"
           accessibilityLabel={`Ora festivalului ${formatTime(clock.simTime)}${clock.live ? '' : ', nu e live'}. Deschide chatul.`}
           style={styles.pill}>
