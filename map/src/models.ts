@@ -18,6 +18,29 @@ const DECOR: Record<string, { max: number; scale: number }> = { tree: { max: 600
 export const modelKey = (p: Place) => (p.type === 'stage' ? (p.id === 'stage-main' ? 'stage-main' : 'stage-small') : p.type)
 
 const Y_UP_TO_Z_UP = new THREE.Matrix4().makeRotationX(Math.PI / 2)
+const RIM = new THREE.Color('#6F7CD6')
+// finisajul „machetă”: baza mai închisă (ocluzie falsă, obiectul stă pe pământ) și o lumină rece pe contur,
+// ca siluetele să se despartă de fundalul închis. Doar pe materialele care nu luminează singure.
+function refine<M extends THREE.MeshStandardMaterial>(mat: M): M {
+  if (mat.emissive.getHex() !== 0 || mat.userData.refined) return mat
+  mat.userData.refined = true
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.rimColor = { value: RIM }
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHgt;').replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 zw = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        zw = instanceMatrix * zw;
+      #endif
+      vHgt = (modelMatrix * zw).z;`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHgt;\nuniform vec3 rimColor;').replace('#include <opaque_fragment>', `
+      outgoingLight *= mix(0.45, 1.0, smoothstep(0.0, 2.8, vHgt));
+      float rim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 4.0);
+      outgoingLight += rimColor * rim * 0.16;
+      #include <opaque_fragment>`)
+  }
+  mat.customProgramCacheKey = () => 'refined'
+  return mat
+}
 // un glb → câte o geometrie pe material (puține apeluri de desenare, contează pe telefon)
 function flatten(root: THREE.Object3D): { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial }[] {
   root.updateMatrixWorld(true)
@@ -30,7 +53,7 @@ function flatten(root: THREE.Object3D): { geo: THREE.BufferGeometry; mat: THREE.
     g = g.applyMatrix4(mesh.matrixWorld).applyMatrix4(Y_UP_TO_Z_UP)
     const e = byMat.get(mat.name) ?? { mat, geos: [] }; e.geos.push(g); byMat.set(mat.name, e)
   })
-  return [...byMat.values()].map(({ mat, geos }) => ({ geo: mergeGeometries(geos)!, mat }))
+  return [...byMat.values()].map(({ mat, geos }) => ({ geo: mergeGeometries(geos)!, mat: refine(mat) }))
 }
 
 export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: number }) {
@@ -77,7 +100,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     for (const { geo, mat } of parts.get(key)!) {
       let mt = mat
       if (mat.name === 'queue') { mt = mat.clone(); queue.push(mt) }
-      else if (mat.name === 'paint') { mt = mat.clone(); mt.color.set(PAINT[i % PAINT.length]) }
+      else if (mat.name === 'paint') { mt = refine(Object.assign(mat.clone(), { userData: {} })); mt.color.set(PAINT[i % PAINT.length]) }
       const mesh = new THREE.Mesh(geo, mt); mesh.castShadow = mesh.receiveShadow = true; model.add(mesh)
     }
     // umbra de contact: o pată moale sub clădire, ca să „stea” pe pământ
@@ -113,7 +136,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     if (!meshes) {
       meshes = parts.get(kind)!.map(({ geo, mat }) => {
         const tinted = mat.name === 'paint' || mat.name === 'leaf' || mat.name === 'pine'
-        const mt = tinted ? Object.assign(mat.clone(), {}) : mat
+        const mt = tinted ? refine(Object.assign(mat.clone(), { userData: {} })) : mat
         if (mat.name === 'paint') mt.color.set('#ffffff') // culoarea vine pe fiecare instanță
         const im = new THREE.InstancedMesh(geo, mt, cfg.max); im.frustumCulled = false; im.castShadow = true; im.receiveShadow = kind !== 'person'; im.userData.tinted = tinted; im.userData.leaf = mat.name !== 'paint'
         world.add(im); return im
@@ -134,6 +157,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     shadowsDirty()
   }
 
+  const mvp = new THREE.Matrix4(), inv = new THREE.Matrix4(), shift = new THREE.Matrix4(), eye = new THREE.Vector4()
   const layer: maplibregl.CustomLayerInterface = {
     id: 'models', type: 'custom', renderingMode: '3d',
     onAdd(_m, gl) {
@@ -145,7 +169,13 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     },
     render(gl, args) {
       if (!renderer) return
-      camera.projectionMatrix.fromArray(args.defaultProjectionData.mainMatrix as unknown as number[]).multiply(base)
+      // M = proiecția hărții × metrii noștri; ochiul camerei e punctul pe care M îl trimite la infinit (0,0,1,0)
+      mvp.fromArray(args.defaultProjectionData.mainMatrix as unknown as number[]).multiply(base)
+      eye.set(0, 0, 1, 0).applyMatrix4(inv.copy(mvp).invert())
+      if (Math.abs(eye.w) > 1e-9) camera.position.set(eye.x / eye.w, eye.y / eye.w, eye.z / eye.w)
+      camera.updateMatrixWorld()
+      camera.projectionMatrix.copy(mvp).multiply(shift.makeTranslation(camera.position.x, camera.position.y, camera.position.z))
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
       renderer.resetState()
       renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight) // altfel, după rotirea telefonului, desenează în colț
       renderer.render(scene, camera)
