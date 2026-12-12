@@ -255,6 +255,14 @@ export type AcasaResponse = {
   last_ride: { departs_at: string; mode: Transport['mode']; destination: Destination } | null
 }
 
+// ---------- prognoza zilei (contract, secțiunea 13): config/forecast.json, scris de sim/ ----------
+export type WaitStat = { min: number; avg: number; max: number } // minute de coadă pe tipul de loc (cel mai liber / media / cel mai plin)
+export type Forecast = {
+  made_at: string; scenario: Scenario; step_min: number
+  slots: { t: string; inside: number; stage_main: number; stage_2: number; artist_main: string | null; artist_2: string | null
+    at_gates: number; leaving_30: number; bar: WaitStat; food: WaitStat; wc: WaitStat; gate: WaitStat }[]
+}
+
 // ---------- taxi (Bolt, Uber), contract secțiunea 12 ----------
 export type TaxiQuote = {
   partner: 'Bolt' | 'Uber'

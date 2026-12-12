@@ -10,6 +10,7 @@ import { crowdReply, getLive, liveText } from '../../../lib/live'
 import { friendsReply } from '../../../lib/prieteni'
 import { taxiReply, taxiText } from '../../../lib/taxi'
 import { INFO_TEXT, infoReply } from '../../../lib/info'
+import { forecastReply, forecastText, getForecast } from '../../../lib/forecast'
 import type { Card, ChatMessage, ChatRequest, ChatResponse } from '../../../../shared/types'
 
 export const maxDuration = 60
@@ -22,6 +23,7 @@ Cât mai durează un concert, cine urmează și peste cât: iei EXACT minutele d
 „Ceva rece / de băut” = category drink. „Ceva de mâncare” = category food. Mai multe produse în același loc = products cu toate.
 Când omul vrea un plan (artiști + mâncare și/sau drumul spre casă), ultimul pas e MEREU plan_noapte, care face fișa cu orele. Recomandarea de transport e cea din câmpul recomandat.
 Dacă omul spune o problemă (nu curge apa, s-a terminat ceva, e murdar), folosești raporteaza și pui în text ce lipsea; raporteaza arată singură alternativele, nu le mai cauți tu.
+Pentru întrebări despre mai târziu (vârf, apogeu, cât o să stai la coadă la o oră, când se aglomerează) răspunzi din PROGNOZĂ, cu ora și cifra de acolo, și spui că e o estimare. Nu răspunzi niciodată că nu poți prezice.
 Când cineva vrea să plece (acasă, București, Constanța, Mangalia, gară, aeroport) chemi MEREU transport, chiar dacă întreabă de variante; spre București pleacă autobuze spre Otopeni și Băneasa. Taxiul îl pomenești doar ca variantă în plus.
 Dacă cineva e rănit, îi e rău sau e pierdut: chemi cauta_cel_mai_rapid cu place_type medical și îi spui să apese și butonul SOS din aplicație.
 Textul dintre [fișe arătate: ...] e ce a văzut omul sub răspunsul tău de atunci: „acolo”, „primul”, „al doilea” se referă la ele. Nu scrii tu niciodată [fișe ...].
@@ -111,10 +113,10 @@ export async function POST(req: Request) {
   if (!Array.isArray(body.messages) || !body.messages.length || !body.position) return bad('lipsesc messages sau position')
 
   const now = await simNow()
-  const [sit, live0] = await Promise.all([situatie(now).catch(() => null), getLive()])
+  const [sit, live0, fc] = await Promise.all([situatie(now).catch(() => null), getLive(), getForecast()])
   // cifrele de lume contează doar dacă sunt de la aceeași oră a festivalului (simulatorul nou rulează)
   const live = live0 && Math.abs(new Date(live0.sim_time).getTime() - new Date(now).getTime()) <= 15 * 60_000 ? live0 : null
-  const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.${sit ? '\n' + sit.text : ''}${live ? '\n' + liveText(live) : ''}\n${taxiText(live)}\n${INFO_TEXT}`
+  const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.${sit ? '\n' + sit.text : ''}${live ? '\n' + liveText(live) : ''}\n${taxiText(live)}${fc ? '\n' + forecastText(fc, now) : ''}\n${INFO_TEXT}`
   const history = body.messages.slice(-12).map((m) => ({ role: m.role, content: String(m.content) + (m.role === 'assistant' ? cardsNote(m.cards) : '') }))
   let lastUser = history[history.length - 1]?.content ?? ''
 
@@ -145,6 +147,11 @@ export async function POST(req: Request) {
     if (single && res.cards.length) { CACHE.set(key, { res, exp: Date.now() + 60_000 }); if (CACHE.size > 2000) CACHE.clear() }
     return json(pre(res))
   }
+
+  // 2d) Întrebări despre viitor („când e vârful la scena mare”, „cât stau la bere la 22”): din prognoza simulării.
+  // Merge și în mijlocul unei conversații, fiindcă nu depinde de fișele de dinainte.
+  const fq = fc ? forecastReply(lastUser, fc, now) : null
+  if (fq) return json(pre({ reply: fq, cards: [], source: 'rapid' }))
 
   // 2c) Taxi (Bolt, Uber): timp și preț din cererea simulată. Informații fixe (ce ai voie, plată, vestiar...): textul exact.
   const tx = single ? taxiReply(lastUser, live, body.position) : null

@@ -168,3 +168,9 @@ Kpi = { avg_wait_min, max_wait_min, worst_place_id, people_leaving_30 }
 - **Zona de taxi:** „Zona taxi Bolt / Uber (lângă Poarta A)”, `lng 28.6171, lat 43.9579` (Andrei: pin pe hartă).
 - **Chat:** „vreau un bolt spre Constanța”, „cât costă un uber până în Vama Veche”, „merită taxi acum?” au răspuns exact fără model. Informațiile fixe (program, ce ai voie să aduci, reintrare, vârstă, plată, vestiar, obiecte pierdute, fumat, accesibilitate, camping, parcare, wifi) sunt în `api/lib/info.ts`; organizatorul le schimbă acolo.
 - **Transport:** `destination` e capătul de linie real. Pentru „București” se caută opririle `otopeni` / `baneasa` (aceeași regulă ca `WANT` din sim).
+
+## 13. Prognoza zilei (`config/forecast.json`, 12 dec seara)
+
+- `sim/` rulează o copie a lumii până la 07:00 (`World.forecast(15)`, ~2 s) și scrie `config/forecast.json` (tipul `Forecast`): la fiecare 15 minute câtă lume e în festival și la fiecare scenă (cu artistul), câți pleacă în 30 de minute și cozile pe tip de loc (`bar`, `food`, `wc`, `gate`: cel mai liber / media / cel mai plin). Se reface la pornire, la reset, la schimbarea scenariului și la fiecare oră de festival.
+- `api/lib/forecast.ts`: prognoza intră în prompt, iar întrebările despre viitor („când e vârful la main stage”, „cât stau la bere la 22”, „câtă lume o să fie la scena 2 la 23”, „când se aglomerează taxiurile”, „peste o oră cât stau la toaletă”) primesc răspunsul direct, cu „(estimare din simulare)”. AI-ul nu mai spune „nu pot prezice”.
+- Panoul (Luca) și aplicația pot desena curba din același fișier.

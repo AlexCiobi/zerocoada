@@ -1,6 +1,6 @@
 // Lumea simulată: stare curată, fără bază de date. Toate cifrele din demo vin de aici.
 import type {
-  CrowdCell as Crowd, Destination, ForwardResult, Friend, Kpi, Lineup, LiveCounts, MenuItem, Place, PlaceType, Queue, Reservation,
+  CrowdCell as Crowd, Destination, Forecast, ForwardResult, Friend, Kpi, Lineup, LiveCounts, MenuItem, Place, PlaceType, Queue, Reservation,
   Scenario, Stare, Transport,
 } from '../../shared/types'
 import { EVENING, QUEUE_TYPES, isoToMinute, minuteToIso } from './time'
@@ -371,6 +371,28 @@ export class World {
       const stage = p.spot === 'stage-main' || p.spot === 'stage-2'
       return { ...base, ...pos, place_id: stage ? p.spot : null, activity: (stage ? 'stage' : p.spot) as Friend['activity'] }
     })
+  }
+
+  /** Prognoza pentru restul zilei (CONTRACT §13): rulează o copie a lumii până la 07:00 și notează la fiecare `step` minute
+   *  câtă lume e și cât durează cozile. Lumea de acum nu se schimbă. Toate numărătorile sunt la scară reală (× SCALE). */
+  forecast(step = 15): Forecast {
+    const w = this.clone()
+    const slots: Forecast['slots'] = []
+    const waits = (type: PlaceType) => {
+      const ws = w.places.filter(p => p.type === type && p.open && p.servers > 0).map(p => w.waitMin(p))
+      return ws.length ? { min: r1(Math.min(...ws)), avg: r1(ws.reduce((a, b) => a + b, 0) / ws.length), max: r1(Math.max(...ws)) } : { min: 0, avg: 0, max: 0 }
+    }
+    while (w.t < END_MIN) {
+      w.run(step - (w.t % step || 0) || step)
+      const l = w.live()
+      slots.push({
+        t: w.now, inside: l.inside, stage_main: l.stages[0]?.people ?? 0, stage_2: l.stages[1]?.people ?? 0,
+        artist_main: l.stages[0]?.artist ?? null, artist_2: l.stages[1]?.artist ?? null,
+        at_gates: l.at_gates, leaving_30: l.leaving_30,
+        bar: waits('bar'), food: waits('food'), wc: waits('wc'), gate: waits('gate'),
+      })
+    }
+    return { made_at: this.now, scenario: this.scenario, step_min: step, slots }
   }
 
   /** Câtă lume e și unde, ACUM. Asta citește AI-ul (config/live.json) ca să răspundă la „câtă lume e la scena mare”. */

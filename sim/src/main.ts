@@ -19,7 +19,16 @@ let data: WorldData
 let world: World
 let sentCells = new Map<string, { lng: number; lat: number }>() // ultimele celule scrise, cu poziția lor
 let tick = 0
-let crowdAt = 0 // harta desenează mulțimea cel mult o dată pe secundă, deci nu scriem mai des
+let crowdAt = 0
+let fcKey = '' // prognoza se reface la pornire, la reset, la schimbarea scenariului și la fiecare oră de festival
+async function writeForecast() {
+  const key = `${world.scenario}|${Math.floor(world.t / 60)}`
+  if (key === fcKey) return
+  fcKey = key
+  const f = world.forecast(15)
+  const r = await db.storage.from('config').upload('forecast.json', new Blob([JSON.stringify(f)], { type: 'application/json' }), { upsert: true, contentType: 'application/json', cacheControl: '0' })
+  if (r.error) console.error('forecast:', r.error.message)
+} // harta desenează mulțimea cel mult o dată pe secundă, deci nu scriem mai des
 
 async function writeOut(st: SimState) {
   const now = new Date().toISOString()
@@ -112,6 +121,7 @@ async function main() {
       }
       world.setAdoption(st.mode === 'app' ? st.adoption : 0)
       world.setScenario((st.scenario ?? 'none') as Scenario)
+      if (tick % 5 === 0 || fresh) await writeForecast() // CONTRACT §13
       if (st.running) {
         const steps = Math.max(1, Math.round((st.speed || 60) / 60))
         world.run(steps)
