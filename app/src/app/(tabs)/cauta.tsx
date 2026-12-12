@@ -1,67 +1,177 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import type { LngLat, Optiune } from '../../../../shared/types';
+import type { FastestRequest, LngLat, Optiune, PlaceType, Product } from '../../../../shared/types';
 import { ResultCard } from '@/components/ResultCard';
 import { Screen } from '@/components/Screen';
 import { fastest } from '@/lib/api';
-import { formatTime, useClock } from '@/lib/clock';
 import { useUser } from '@/lib/user';
 import { colors, fonts, radius, space } from '@/theme';
 
 // shortcut: poziție fixă la gate-a (places.geojson) până vine contextul de poziție din hartă (sarcina 6).
-const TEST_POSITION: LngLat = { lng: 28.618784, lat: 43.957719 };
+const POSITION: LngLat = { lng: 28.618784, lat: 43.957719 };
 
-// TEMPORAR (sarcina 3): arată că /api/fastest ajunge în aplicație. Grila de căutare vine la sarcina 7.
+type Item = { key: string; name: string; emoji: string } & (
+  | { products: Product[]; place_type?: never }
+  | { place_type: PlaceType; products?: never }
+);
+
+const ITEMS: Item[] = [
+  { key: 'cola', name: 'Cola', emoji: '🥤', products: ['cola'] },
+  { key: 'fanta', name: 'Fanta', emoji: '🍊', products: ['fanta'] },
+  { key: 'bere', name: 'Bere', emoji: '🍺', products: ['bere'] },
+  { key: 'apa', name: 'Apă', emoji: '💧', products: ['apa'] },
+  { key: 'pizza', name: 'Pizza', emoji: '🍕', products: ['pizza'] },
+  { key: 'burger', name: 'Burger', emoji: '🍔', products: ['burger'] },
+  { key: 'shaorma', name: 'Shaorma', emoji: '🌯', products: ['shaorma'] },
+  { key: 'wc', name: 'Toaletă', emoji: '🚻', place_type: 'wc' },
+  { key: 'water', name: 'Apă gratuită', emoji: '🚰', place_type: 'water' },
+  { key: 'topup', name: 'Încărcare brățară', emoji: '💳', place_type: 'topup' },
+];
+
+type State =
+  | { kind: 'loading' }
+  | { kind: 'done'; options: Optiune[] }
+  | { kind: 'error'; message: string };
+
 export default function SearchTab() {
   const { user } = useUser();
-  const clock = useClock();
-  const [options, setOptions] = useState<Optiune[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [item, setItem] = useState<Item | null>(null);
+  const [state, setState] = useState<State>({ kind: 'loading' });
+  const reqId = useRef(0);
 
-  const run = useCallback(async () => {
-    if (!user) return;
-    setBusy(true);
-    setError(null);
-    try {
-      setOptions(await fastest({ user_id: user.id, products: ['cola'], position: TEST_POSITION }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  }, [user]);
+  const search = useCallback(
+    async (it: Item) => {
+      if (!user) return;
+      const id = ++reqId.current;
+      setItem(it);
+      setState({ kind: 'loading' });
+      const req: FastestRequest = it.products
+        ? { user_id: user.id, position: POSITION, products: it.products }
+        : { user_id: user.id, position: POSITION, place_type: it.place_type };
+      try {
+        const options = (await fastest(req)).slice(0, 3);
+        if (id === reqId.current) setState({ kind: 'done', options });
+      } catch (e) {
+        if (id === reqId.current) setState({ kind: 'error', message: e instanceof Error ? e.message : String(e) });
+      }
+    },
+    [user],
+  );
 
-  useEffect(() => {
-    run();
-  }, [run]);
+  const back = () => {
+    reqId.current++; // ignoră răspunsul care încă vine
+    setItem(null);
+  };
+
+  if (!item) {
+    return (
+      <Screen title="Caută" subtitle="Ce vrei cel mai repede?">
+        <ScrollView contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
+          {ITEMS.map((it) => (
+            <Pressable
+              key={it.key}
+              onPress={() => search(it)}
+              accessibilityRole="button"
+              accessibilityLabel={`Caută ${it.name}`}
+              style={({ pressed }) => [styles.tile, pressed && styles.tilePressed]}>
+              <Text style={styles.emoji}>{it.emoji}</Text>
+              <Text style={styles.tileName}>{it.name}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </Screen>
+    );
+  }
 
   return (
-    <Screen title="Caută" subtitle={`Test Cola · ora festivalului ${formatTime(clock.simTime)}${clock.live ? '' : ' (nu e live)'}`}>
-      <ScrollView contentContainerStyle={styles.list}>
-        <Pressable onPress={run} disabled={busy} accessibilityRole="button" style={styles.button}>
-          <Text style={styles.buttonText}>{busy ? 'CAUT…' : 'CAUTĂ COLA'}</Text>
-        </Pressable>
-        {busy && !options ? <ActivityIndicator color={colors.accent} /> : null}
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {options?.length === 0 ? <Text style={styles.muted}>Nicio variantă acum.</Text> : null}
-        {options?.map((o, i) => <ResultCard key={o.place_id} option={o} first={i === 0} />)}
+    <Screen title={item.name} subtitle="Drum + coadă la sosire + preparare">
+      <Pressable onPress={back} accessibilityRole="button" style={styles.back} hitSlop={8}>
+        <Ionicons name="arrow-back" size={18} color={colors.text} />
+        <Text style={styles.backText}>ALTCEVA</Text>
+      </Pressable>
+      <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        {state.kind === 'loading' ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={colors.accent} size="large" />
+            <Text style={styles.muted}>Calculăm cel mai rapid loc…</Text>
+          </View>
+        ) : null}
+
+        {state.kind === 'error' ? (
+          <View style={styles.center}>
+            <Ionicons name="cloud-offline" size={32} color={colors.hot} />
+            <Text style={styles.stateTitle}>Nu am putut căuta</Text>
+            <Text style={styles.muted}>Verifică internetul și încearcă din nou.</Text>
+            <Text style={styles.errorDetail} numberOfLines={3}>{state.message}</Text>
+            <Pressable onPress={() => search(item)} accessibilityRole="button" style={styles.primary}>
+              <Text style={styles.primaryText}>ÎNCEARCĂ DIN NOU</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {state.kind === 'done' && state.options.length === 0 ? (
+          <View style={styles.center}>
+            <Ionicons name="search" size={32} color={colors.muted} />
+            <Text style={styles.stateTitle}>Nimic deschis acum</Text>
+            <Text style={styles.muted}>Niciun loc nu are {item.name.toLowerCase()} în acest moment.</Text>
+            <Pressable onPress={back} accessibilityRole="button" style={styles.secondary}>
+              <Text style={styles.secondaryText}>ALEGE ALTCEVA</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {state.kind === 'done'
+          ? state.options.map((o, i) => <ResultCard key={o.place_id} option={o} first={i === 0} />)
+          : null}
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m, paddingTop: space.s, paddingBottom: space.xxl },
+  tile: {
+    // 2 coloane: jumătate minus jumătate din gap
+    width: '47.5%',
+    flexGrow: 1,
+    aspectRatio: 1.25,
+    backgroundColor: colors.surface,
+    borderColor: colors.line,
+    borderWidth: 1,
+    borderRadius: radius.card,
+    padding: space.l,
+    justifyContent: 'space-between',
+  },
+  tilePressed: { borderColor: colors.accent },
+  emoji: { fontSize: 32 },
+  tileName: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
+  back: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', paddingVertical: space.xs },
+  backText: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 0.5, color: colors.text },
   list: { gap: space.m, paddingTop: space.s, paddingBottom: space.xxl },
-  button: {
+  center: { alignItems: 'center', gap: space.s, paddingVertical: space.xxl, paddingHorizontal: space.l },
+  stateTitle: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text, textAlign: 'center' },
+  muted: { fontFamily: fonts.body, fontSize: 15, color: colors.muted, textAlign: 'center' },
+  errorDetail: { fontFamily: fonts.body, fontSize: 11, color: colors.muted, textAlign: 'center', opacity: 0.7 },
+  primary: {
+    marginTop: space.m,
     height: 52,
+    paddingHorizontal: space.xl,
     borderRadius: radius.pill,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: { fontFamily: fonts.bodyBold, fontSize: 15, letterSpacing: 0.5, color: colors.accentText },
-  error: { fontFamily: fonts.body, fontSize: 15, color: colors.hot },
-  muted: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
+  primaryText: { fontFamily: fonts.bodyBold, fontSize: 15, letterSpacing: 0.5, color: colors.accentText },
+  secondary: {
+    marginTop: space.m,
+    height: 52,
+    paddingHorizontal: space.xl,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryText: { fontFamily: fonts.bodyBold, fontSize: 15, letterSpacing: 0.5, color: colors.text },
 });
