@@ -68,7 +68,6 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
         data={items}
         keyExtractor={(i) => i.id}
         contentContainerStyle={s.list}
-        ListHeaderComponent={<Text style={s.title}>ÎNTREABĂ-MĂ</Text>}
         ListEmptyComponent={
           <View style={{ gap: 8 }}>
             {SUGGESTIONS.map((q) => (
@@ -122,6 +121,19 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
 function CardView({ card, first, onShowOnMap }: { card: Card; first: boolean; onShowOnMap: (o: Optiune) => void }) {
   if (card.type === 'place') {
     const o = card.option
+    // Alternativele: un singur rând (minute, nume, drum · coadă · preț). Doar primul card e mare.
+    if (!first) return (
+      <Pressable style={[s.card, s.cardRow]} onPress={() => onShowOnMap(o)} accessibilityRole="button" accessibilityLabel={`Du-mă la ${o.name}, ${r(o.total_min)} minute`}>
+        <Text style={s.rowMin}>{r(o.total_min)}<Text style={s.rowMinU}> MIN</Text></Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={s.rowName} numberOfLines={1}>{o.name}</Text>
+          <Text style={s.rowSub} numberOfLines={1}>
+            {r(o.walk_min)} drum · <Text style={{ color: waitColor(o.queue_min) }}>{r(o.queue_min)} coadă</Text>{o.price_lei != null ? ` · ${o.price_lei} lei` : ''}
+          </Text>
+        </View>
+        <Text style={s.rowGo}>›</Text>
+      </Pressable>
+    )
     return (
       <View style={[s.card, first && s.cardFirst]}>
         {first && <Text style={s.badge}>CEL MAI RAPID</Text>}
@@ -179,20 +191,26 @@ const s = StyleSheet.create({
   body: { fontFamily: F.body, fontSize: 15, color: C.text },
   muted: { fontFamily: F.body, fontSize: 15, color: C.muted },
   label: { fontFamily: F.bold, fontSize: 11, color: C.muted, letterSpacing: 0.5 },
-  name: { fontFamily: F.bold, fontSize: 18, color: C.text },
+  name: { fontFamily: F.bold, fontSize: 16, color: C.text },
   bubble: { maxWidth: '85%', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 20 },
   me: { alignSelf: 'flex-end', backgroundColor: C.accent },
   bot: { alignSelf: 'flex-start', backgroundColor: C.surface, borderWidth: 1, borderColor: C.line },
   suggestion: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 20, padding: 16 },
-  card: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 20, padding: 16, gap: 4 },
-  cardFirst: { borderWidth: 2, borderColor: C.accent },
+  card: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 12, gap: 2 },
+  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  rowMin: { fontFamily: F.display, fontSize: 24, color: C.text, minWidth: 44 },
+  rowMinU: { fontFamily: F.bold, fontSize: 9, color: C.muted },
+  rowName: { fontFamily: F.bold, fontSize: 15, color: C.text },
+  rowSub: { fontFamily: F.body, fontSize: 12, color: C.muted },
+  rowGo: { fontFamily: F.bold, fontSize: 22, color: C.accent, paddingHorizontal: 4 },
+  cardFirst: { borderWidth: 1.5, borderColor: C.accent },
   badge: { fontFamily: F.bold, fontSize: 11, color: C.accent, letterSpacing: 0.5 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  total: { fontFamily: F.display, fontSize: 44, color: C.accent, letterSpacing: 0.5 },
-  parts: { flexDirection: 'row', gap: 16 },
+  total: { fontFamily: F.display, fontSize: 32, color: C.accent, letterSpacing: 0.5 },
+  parts: { flexDirection: 'row', gap: 12 },
   chip: { height: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, justifyContent: 'center' },
-  btn: { marginTop: 12, height: 52, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontFamily: F.bold, fontSize: 15, color: C.accentText, letterSpacing: 0.5 },
+  btn: { marginTop: 8, height: 40, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+  btnText: { fontFamily: F.bold, fontSize: 14, color: C.accentText, letterSpacing: 0.5 },
   inputRow: { flexDirection: 'row', gap: 8, padding: 16, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bg },
   input: { flex: 1, height: 52, borderRadius: 14, backgroundColor: C.surface2, paddingHorizontal: 16, color: C.text, fontFamily: F.body, fontSize: 15 },
   send: { height: 52, paddingHorizontal: 20, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
