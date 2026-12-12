@@ -23,3 +23,24 @@ Patru oameni lucrează în paralel pe `main`. Fiecare are folderele lui (vezi ta
 - La erori citește doar ultimele 30 de linii din log (`| tail -30`).
 - Instalezi pachete doar dacă sarcina le cere.
 - Schimbări repetitive sau în mai multe fișiere (redenumiri, culori, texte, verificări în masă): fă-le dintr-un singur script rulat în terminal, nu editare cu editare. Scriptul afișează doar rezumatul (ce fișiere a schimbat, câte locuri). Logica dintr-un singur fișier o editezi direct.
+
+## Git și publicare (12 dec seara, citește înainte de orice)
+
+- **Înainte să începi:** `git status`. Dacă ai fișiere modificate: `git add . && git commit -m "..."`. Apoi `git pull --rebase`. Abia după aceea lucrezi.
+- **Când termini:** commit, `git pull --rebase`, `git push`. Niciodată `--force`. La conflict păstrezi ce au făcut ceilalți și pui peste doar schimbarea ta.
+- Totul stă pe ramura `main`. Nu face alte ramuri.
+- **Linkurile publice (le dăm juriului doar pe astea):**
+  - aplicația: **https://zerocoada.vercel.app** (contul lui Alexandru). NU `zerocoada-app.vercel.app`: e pe contul lui Radu și a rămas pe versiunea veche.
+  - harta: https://zerocoada-map.vercel.app (publică Andrei)
+  - panoul: https://zerocoada-panou.vercel.app (publică Luca)
+  - API: https://zerocoada-api.vercel.app (publică Alexandru)
+- **Aplicația o publică doar Alexandru.** După ce urci ceva în `app/`, îi spui și o republică. Pașii, dacă trebuie făcuți de altcineva pe contul lui:
+  ```
+  cd app && npx expo export -p web --output-dir /tmp/zc-dist
+  mv /tmp/zc-dist/assets/node_modules /tmp/zc-dist/assets/nm
+  grep -rl "assets/node_modules" /tmp/zc-dist | xargs sed -i '' 's#assets/node_modules/#assets/nm/#g'
+  echo '{"rewrites":[{"source":"/(.*)","destination":"/index.html"}]}' > /tmp/zc-dist/vercel.json
+  cd /tmp/zc-dist && vercel deploy --prod --yes   # proiectul zerocoada-app, apoi: vercel alias set <url> zerocoada.vercel.app
+  ```
+  Pasul cu `mv` e obligatoriu: Vercel nu urcă folderele numite `node_modules`, fără el lipsesc fonturile și aplicația crapă cu „A network error occurred”.
+- **Designul actual e v6:** negru `#050605`, alb, verde `#00E05A` (vezi `docs/design/INTERFATA.md`). Lila `#C9BBFF` nu se mai folosește nicăieri.
