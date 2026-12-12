@@ -93,3 +93,10 @@ html, body, #map { margin: 0; height: 100%; background: var(--bg); color: var(--
 .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1) brightness(1.2); }
 .maplibregl-ctrl-top-right { margin: 12px 4px 0 0; }
 @media (prefers-reduced-motion: reduce) { .me::after { animation: none; } }
+
+/* navigarea: timpul rămas, sus pe mijloc */
+.nav { position: fixed; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 5;
+  padding: 10px 16px; border-radius: 999px; background: rgba(21,21,30,.88); border: 1px solid var(--line); backdrop-filter: blur(12px);
+  font: 400 14px/1 'Space Grotesk', sans-serif; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+.nav b { color: var(--text); font-weight: 600; }
+.nav[hidden] { display: none; }

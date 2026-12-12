@@ -3,7 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import './style.css'
 import { createClient } from '@supabase/supabase-js'
-import type { Place, Queue, MenuItem, PlaceType } from '../../shared/types'
+import type { Place, Queue, MenuItem, PlaceType, CrowdCell } from '../../shared/types'
 import type { Feature, FeatureCollection, LineString } from 'geojson'
 import { send, onMessage } from './bridge'
 import { sceneFeatures, crowdZones, fence, trees, beams, facing, siteRing, wheel, outskirts, lamps, people, WHEEL_AT, metersToLngLat } from './scene'
@@ -38,6 +38,9 @@ let menu: MenuItem[] = []
 const tags = new Map<string, HTMLElement>()
 let openId: string | null = null
 let me: maplibregl.Marker | null = null
+let filter: PlaceType[] | null = null // setFilter; reperele (scene, gară, medical) rămân mereu
+const visible = (p: Place) => !filter || KEY.includes(p.type) || filter.includes(p.type)
+const crowd = new Map<string, CrowdCell>()
 
 const map = new maplibregl.Map({
   container: 'map',
@@ -52,12 +55,14 @@ const qColor = (p: Place) => waitColor(queues.get(p.id)?.wait_min ?? 0)
 const src = (id: string) => map.getSource(id) as maplibregl.GeoJSONSource | undefined
 
 function paint() {
-  src('blocks')?.setData(fc(sceneFeatures(places, qColor, angles)))
-  src('dots')?.setData(fc(places.filter(p => p.open && !NEUTRAL.includes(p.type)).map(p => ({ type: 'Feature', properties: { color: qColor(p) }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } }))))
+  const shown = places.filter(visible)
+  src('blocks')?.setData(fc(sceneFeatures(shown, qColor, angles)))
+  src('dots')?.setData(fc(shown.filter(p => p.open && !NEUTRAL.includes(p.type)).map(p => ({ type: 'Feature', properties: { color: qColor(p) }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } }))))
   for (const p of places) {
     const el = tags.get(p.id); if (!el) continue
     const w = queues.get(p.id)?.wait_min
     el.classList.toggle('closed', !p.open)
+    el.parentElement!.style.display = visible(p) ? '' : 'none'
     const dot = el.querySelector<HTMLElement>('.dot'), min = el.querySelector<HTMLElement>('.min')
     if (dot) dot.style.background = p.open ? waitColor(w ?? 0) : C.muted
     if (min) min.textContent = !p.open ? 'închis' : String(Math.round(w ?? 0))
@@ -87,7 +92,7 @@ function addTags() {
     for (const p of places) {
       const el = tags.get(p.id); if (!el || KEY.includes(p.type)) continue
       el.classList.toggle('compact', z < 17.4)
-      el.classList.toggle('dim', z < 15.7)
+      el.classList.toggle('dim', mode === 'user' && z < 15.7) // panoul vrea minutele peste tot
     }
   }
   map.on('zoom', zoomDim); zoomDim()
@@ -157,7 +162,7 @@ function renderSheet(id: string) {
   sheet.querySelectorAll<HTMLButtonElement>('[data-a]').forEach(b => b.addEventListener('click', () => {
     send({ type: 'placeAction', payload: { place_id: id, action: b.dataset.a as 'go' | 'order' | 'report' } })
     const p = places.find(q => q.id === id)
-    if (b.dataset.a === 'go' && me && p && window.parent === window && !(window as { ReactNativeWebView?: unknown }).ReactNativeWebView) showRoute(walkRoute(me.getLngLat(), p))
+    if (b.dataset.a === 'go' && me && p && window.parent === window && !(window as { ReactNativeWebView?: unknown }).ReactNativeWebView) showRoute(walkRoute(me.getLngLat(), p), p.id)
   }))
 }
 
@@ -167,11 +172,16 @@ async function load() {
     for (const r of [pl, qu, mi]) if (r.error) console.error(r.error.message)
     places = (pl.data ?? []) as Place[]; menu = (mi.data ?? []) as MenuItem[]
     for (const q of (qu.data ?? []) as Queue[]) queues.set(q.place_id, q)
-    db.channel('map')
+    const ch = db.channel('map')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'queues' }, e => { const q = e.new as Queue; if (q?.place_id) { queues.set(q.place_id, q); paint() } })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, e => { const m = e.new as MenuItem; if (m?.id) { menu = [...menu.filter(x => x.id !== m.id), m]; paint() } })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'places' }, e => { const p = e.new as Place; if (p?.id) { places = places.map(x => x.id === p.id ? p : x); paint() } })
-      .subscribe()
+    if (mode === 'admin') {
+      const cr = await db.from('crowd').select('*')
+      for (const c of (cr.data ?? []) as CrowdCell[]) crowd.set(c.cell_id, c)
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'crowd' }, e => { const c = e.new as CrowdCell; if (c?.cell_id) { crowd.set(c.cell_id, c); drawCrowd() } })
+    }
+    ch.subscribe()
   } else {
     // shortcut: fără chei Supabase (local sau pe Vercel), citim locurile din fișier și inventăm cozi ca să se vadă designul; dispare când pui cheile
     const g = JSON.parse((await import('../../shared/data/places.geojson?raw')).default)
@@ -237,6 +247,15 @@ map.on('load', async () => {
   map.addLayer({ id: 'beams', type: 'circle', source: 'beams', paint: { 'circle-color': ['get', 'color'], 'circle-blur': 1, 'circle-opacity': 0.22,
     'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, ['case', ['get', 'big'], 14, 8], 18, ['case', ['get', 'big'], 110, 60]] } })
 
+  if (mode === 'admin') {
+    map.addSource('crowd', { type: 'geojson', data: fc([]) })
+    map.addLayer({ id: 'crowd', type: 'heatmap', source: 'crowd', paint: {
+      'heatmap-weight': ['interpolate', ['linear'], ['get', 'people'], 0, 0, 150, 1],
+      'heatmap-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, 18, 18, 120],
+      'heatmap-opacity': 0.7,
+      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', 0.25, 'rgba(61,255,162,0.5)', 0.55, C.mid, 0.85, C.bad] } })
+    drawCrowd()
+  }
   map.addSource('blocks', { type: 'geojson', data: fc([]) })
   map.addSource('dots', { type: 'geojson', data: fc([]) })
   map.addLayer({ id: 'glow', type: 'circle', source: 'dots', paint: { 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, 9, 17, 18, 19, 60], 'circle-blur': 1, 'circle-opacity': 0.35, 'circle-color': ['get', 'color'] } })
@@ -270,7 +289,7 @@ map.on('load', async () => {
     // omul: punct albastru pe care îl tragi cu mouse-ul sau cu degetul
     const el = Object.assign(document.createElement('div'), { className: 'me', title: 'Trage ca să te muți' })
     me = new maplibregl.Marker({ element: el, draggable: true }).setLngLat([gate.lng + 0.0002, gate.lat]).addTo(map)
-    const report = () => { const { lng, lat } = me!.getLngLat(); send({ type: 'positionChanged', payload: { lng, lat } }) }
+    const report = () => { const { lng, lat } = me!.getLngLat(); send({ type: 'positionChanged', payload: { lng, lat } }); updateNav() }
     let last = 0
     me.on('drag', () => { const t = performance.now(); if (t - last > 150) { last = t; report() } })
     me.on('dragstart', () => el.classList.add('held'))
@@ -279,20 +298,49 @@ map.on('load', async () => {
   }
 })
 
-function showRoute(coords: Coord[]) {
+// aglomerația (doar panoul): simulatorul scrie ~100 de celule odată, deci desenăm cel mult o dată pe secundă
+let crowdTimer = 0
+function drawCrowd() {
+  if (crowdTimer) return
+  crowdTimer = setTimeout(() => {
+    crowdTimer = 0
+    src('crowd')?.setData(fc([...crowd.values()].map(c => ({ type: 'Feature', properties: { people: c.people }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } }))))
+  }, 1000)
+}
+
+// navigarea: traseul se scurtează cât mergi, iar sus apare timpul rămas
+let nav: { coords: Coord[]; name: string } | null = null
+const navEl = Object.assign(document.createElement('div'), { className: 'nav', hidden: true })
+navEl.setAttribute('role', 'status'); document.body.append(navEl)
+const metersBetween = (a: Coord, b: Coord) => Math.hypot((b[0] - a[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180), (b[1] - a[1]) * 111320)
+const drawRoute = (coords: Coord[]) => src('route')?.setData(fc([{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }]))
+function updateNav() {
+  if (!nav || !me) return
+  const { lng, lat } = me.getLngLat(), here: Coord = [lng, lat]
+  let near = 0
+  nav.coords.forEach((c, i) => { if (metersBetween(here, c) < metersBetween(here, nav!.coords[near])) near = i })
+  const rest: Coord[] = [here, ...nav.coords.slice(near + 1)]
+  drawRoute(rest)
+  let m = 0; for (let i = 1; i < rest.length; i++) m += metersBetween(rest[i - 1], rest[i])
+  navEl.innerHTML = m < 15 ? `Ai ajuns la <b>${esc(nav.name)}</b>` : `<b>${Math.max(1, Math.round(m / 75))} min</b> până la ${esc(nav.name)}`
+}
+
+function showRoute(coords: Coord[], placeId?: string) {
   if (coords.length < 2) return
-  src('route')?.setData(fc([{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }]))
+  drawRoute(coords)
+  if (mode === 'user') { nav = { coords, name: places.find(p => p.id === placeId)?.name ?? 'destinație' }; navEl.hidden = false; updateNav() }
   const b = new maplibregl.LngLatBounds(coords[0], coords[0]); coords.forEach(c => b.extend(c))
   const desktop = innerWidth >= 900, pad = 60
   map.fitBounds(b, { padding: desktop && openId ? { left: 460 + pad, top: pad, right: pad, bottom: pad } : { left: pad, right: pad, top: 90, bottom: (openId ? sheet.offsetHeight : 0) + pad },
     pitch: map.getPitch(), bearing: map.getBearing(), maxZoom: 18, duration: calm ? 0 : 1000, easing: ease })
 }
-const clearRoute = () => src('route')?.setData(fc([]))
+const clearRoute = () => { src('route')?.setData(fc([])); nav = null; navEl.hidden = true }
 
-// shortcut: setFilter și focusPlace vin la P1
 onMessage(msg => {
-  if (msg.type === 'setPosition') me?.setLngLat([msg.payload.lng, msg.payload.lat])
-  else if (msg.type === 'showRoute') showRoute(msg.payload.route)
+  if (msg.type === 'setPosition') { me?.setLngLat([msg.payload.lng, msg.payload.lat]); updateNav() }
+  else if (msg.type === 'showRoute') showRoute(msg.payload.route, msg.payload.place_id)
   else if (msg.type === 'clearRoute') clearRoute()
+  else if (msg.type === 'focusPlace') select(msg.payload.place_id)
+  else if (msg.type === 'setFilter') { filter = msg.payload.types.length ? msg.payload.types : null; paint() }
   else console.log('[-> map]', msg)
 })
