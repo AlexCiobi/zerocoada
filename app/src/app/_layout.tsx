@@ -9,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { startClock } from '@/lib/clock';
+import { MessagesProvider } from '@/lib/messages';
 import { PositionProvider } from '@/lib/position';
 import { RouteProvider } from '@/lib/route';
 import { UserProvider, useUser } from '@/lib/user';
@@ -58,7 +59,9 @@ export default function RootLayout() {
     <UserProvider>
       <PositionProvider>
         <RouteProvider>
-          <RootNav />
+          <MessagesProvider>
+            <RootNav />
+          </MessagesProvider>
         </RouteProvider>
       </PositionProvider>
     </UserProvider>

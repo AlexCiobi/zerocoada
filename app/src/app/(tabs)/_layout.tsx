@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 
 import { CapsuleTabBar } from '@/components/v4/CapsuleTabBar';
+import { MessageBanner } from '@/components/v4/MessageBanner';
 import { v4 } from '@/theme';
 
 const TABS: { name: string; title: string }[] = [
@@ -14,7 +15,13 @@ const TABS: { name: string; title: string }[] = [
 export default function TabLayout() {
   return (
     <Tabs
-      tabBar={(props) => <CapsuleTabBar {...props} />}
+      // capsula + banda cu mesajul organizatorului deasupra tuturor taburilor
+      tabBar={(props) => (
+        <>
+          <MessageBanner />
+          <CapsuleTabBar {...props} />
+        </>
+      )}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: v4.ink } }}>
       {TABS.map((t) => (
         <Tabs.Screen
