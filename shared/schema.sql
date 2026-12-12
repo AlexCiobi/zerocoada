@@ -3,7 +3,7 @@
 -- Fără chei străine, RLS oprit. Id-urile sunt text: seed-ul poate da id-uri citibile (bar-1, bar-1-cola, tr-12), restul primesc uuid.
 
 drop table if exists places, menu_items, lineup, transport, queues, crowd, users, reservations, orders,
-  transport_bookings, reports, alerts, messages, sos, sim_state, sim_runs cascade;
+  transport_bookings, reports, alerts, messages, sos, sim_state, sim_runs, sensor_readings cascade;
 
 create table places (
   id text primary key,
@@ -187,3 +187,14 @@ end $$;
 
 -- Actualizări live (contractul, secțiunea 3).
 alter publication supabase_realtime add table places, menu_items, transport, queues, crowd, orders, messages, alerts, sos, sim_state, sim_runs;
+alter table queues add column if not exists source text not null default 'sim';
+create table if not exists sensor_readings (
+  id text primary key default gen_random_uuid()::text,
+  place_id text not null,
+  people int not null,
+  source text not null default 'camera',
+  created_at timestamptz not null default now()
+);
+alter table sensor_readings disable row level security;
+grant all on sensor_readings to anon, authenticated, service_role;
+do $$ begin alter publication supabase_realtime add table sensor_readings; exception when duplicate_object then null; end $$;

@@ -1,0 +1,58 @@
+<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#05060B">
+<title>ZeroCoadă cameră</title>
+<!-- Camera de la coadă: numără oamenii din zona cozii direct pe telefon (COCO-SSD în browser) și trimite DOAR numărul. Nicio imagine nu pleacă de pe dispozitiv. -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<style>
+:root{--bg:#05060B;--glass:rgba(255,255,255,.08);--edge:rgba(255,255,255,.14);--hi:rgba(255,255,255,.28);--t:#F7F7FA;--m:rgba(235,235,245,.6);--lime:#C8FF3D;--violet:#8E6BFF;--ok:#3DFFA2;--mid:#FFC93D;--bad:#FF5C5C;--f:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--t);font-family:var(--f);-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.glass{background:var(--glass);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--hi);border-radius:24px}
+h1{margin:4px 0 0;font-size:30px;font-weight:800;letter-spacing:-.8px}h1 span{color:var(--lime)}
+.sub{color:var(--m);font-size:14px;margin-top:4px}
+.stage{position:relative;border-radius:24px;overflow:hidden;background:#000;aspect-ratio:4/3;touch-action:none}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hint{position:absolute;left:12px;bottom:12px;font-size:12px;padding:6px 10px;border-radius:999px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{padding:14px}.lab{font-size:11px;font-weight:600;letter-spacing:.6px;color:var(--m);text-transform:uppercase}
+.big{font-size:44px;font-weight:800;letter-spacing:-1.5px;line-height:1.1;font-variant-numeric:tabular-nums}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;padding:12px;align-items:center}
+select,button{height:46px;border-radius:999px;border:1px solid var(--edge);background:rgba(255,255,255,.08);color:var(--t);font:600 15px var(--f);padding:0 16px}
+button.on{background:var(--lime);color:#0B0D05;border:0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--m)}.live .dot{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.log{font-size:12px;color:var(--m);padding:0 4px}
+</style></head><body><div class="wrap">
+<div><h1>Zero<span>Coadă</span> · cameră</h1><div class="sub">Pune telefonul deasupra cozii. Trage cu degetul un dreptunghi peste zona cozii. Se trimite doar numărul de oameni, nu imaginea.</div></div>
+<div class="stage" id="stage"><video id="v" playsinline muted autoplay></video><canvas id="c"></canvas><div class="hint glass" id="hint">Se încarcă modelul…</div></div>
+<div class="stats"><div class="stat glass"><div class="lab">Oameni la coadă</div><div class="big" id="n">–</div></div><div class="stat glass"><div class="lab">Așteptare</div><div class="big" id="w">–</div></div><div class="stat glass"><div class="lab">Trimis</div><div class="big" id="s" style="font-size:22px;margin-top:12px">–</div></div></div>
+<div class="ctrl glass"><select id="place"><option value="">Alege locul…</option></select><button id="flip">↺ Cameră</button><button id="go"><span class="dot"></span>Pornește</button></div>
+<div class="log" id="log"></div>
+</div>
+<script>
+const SB='https://jgfjfkklcmrcdrxlcpfq.supabase.co',ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnZmpma2tsY21yY2RyeGxjcGZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNDIxNTgsImV4cCI6MjExMjYxODE1OH0.j1UFSizLHoAGMKc83RRjqtZjq8waFTseP6torxSEElk';
+const v=document.getElementById('v'),c=document.getElementById('c'),x=c.getContext('2d'),$=id=>document.getElementById(id);
+let model,facing='environment',zone={x:.05,y:.05,w:.9,h:.9},live=false,hist=[],last=0,drag=null,stream;
+fetch(SB+'/rest/v1/places?select=id,name,type&type=in.(bar,food,wc,water,topup,gate)&order=id',{headers:{apikey:ANON,Authorization:'Bearer '+ANON}}).then(r=>r.json()).then(p=>p.forEach(o=>$('place').add(new Option(o.name+' ('+o.id+')',o.id)))).catch(()=>{});
+async function cam(){stream?.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:960}},audio:false});v.srcObject=stream;await v.play()}
+// zona cozii: tragi un dreptunghi
+const pt=e=>{const r=c.getBoundingClientRect(),t=e.touches?.[0]||e;return{x:(t.clientX-r.left)/r.width,y:(t.clientY-r.top)/r.height}};
+c.addEventListener('pointerdown',e=>{drag=pt(e);c.setPointerCapture(e.pointerId)});
+c.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);zone={x:Math.min(drag.x,p.x),y:Math.min(drag.y,p.y),w:Math.abs(p.x-drag.x),h:Math.abs(p.y-drag.y)}});
+c.addEventListener('pointerup',()=>{drag=null;if(zone.w<.05||zone.h<.05)zone={x:.05,y:.05,w:.9,h:.9}});
+const median=a=>{const s=[...a].sort((p,q)=>p-q);return s[Math.floor(s.length/2)]};
+async function loop(){
+  if(v.readyState>=2&&model){
+    const W=c.width=v.videoWidth,H=c.height=v.videoHeight;
+    const preds=(await model.detect(v,40,.45)).filter(p=>p.class==='person');
+    let n=0;x.lineWidth=Math.max(2,W/320);
+    for(const p of preds){const[bx,by,bw,bh]=p.bbox,cx=(bx+bw/2)/W,cy=(by+bh/2)/H,inZ=cx>zone.x&&cx<zone.x+zone.w&&cy>zone.y&&cy<zone.y+zone.h;if(inZ)n++;
+      x.strokeStyle=inZ?'#C8FF3D':'rgba(255,255,255,.35)';x.beginPath();x.roundRect(bx,by,bw,bh,10);x.stroke()}
+    x.setLineDash([12,8]);x.strokeStyle='#8E6BFF';x.lineWidth=Math.max(3,W/240);x.strokeRect(zone.x*W,zone.y*H,zone.w*W,zone.h*H);x.setLineDash([]);
+    hist.push(n);if(hist.length>7)hist.shift();const m=median(hist);$('n').textContent=m;
+    if(live&&$('place').value&&Date.now()-last>3000){last=Date.now();
+      fetch('/api/sensor',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({place_id:$('place').value,people:m,source:'camera'})}).then(r=>r.json()).then(d=>{const w=d.wait_min;$('w').textContent=w+' min';$('w').style.color=w<5?'var(--ok)':w<=12?'var(--mid)':'var(--bad)';$('s').textContent=new Date().toLocaleTimeString('ro-RO')}).catch(e=>$('log').textContent='Eroare trimitere: '+e.message)}
+  }
+  requestAnimationFrame(loop)}
+$('go').onclick=()=>{if(!$('place').value){$('log').textContent='Alege întâi locul.';return}live=!live;$('go').classList.toggle('on',live);$('go').parentElement.classList.toggle('live',live);$('go').lastChild.textContent=live?'LIVE · oprește':'Pornește'};
+$('flip').onclick=()=>{facing=facing==='environment'?'user':'environment';cam()};
+(async()=>{try{await cam();model=await cocoSsd.load({base:'lite_mobilenet_v2'});$('hint').textContent='Trage un dreptunghi peste coadă';loop()}catch(e){$('hint').textContent='Nu am acces la cameră: '+e.message}})();
+</script></body></html>

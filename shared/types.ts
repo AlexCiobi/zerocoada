@@ -36,7 +36,11 @@ export type Transport = {
 export type Queue = {
   place_id: string; people: number; wait_min: number; wait_min_15: number
   trend: 'up' | 'down' | 'flat'; updated_at: string
+  /** sim = simulatorul; camera = numărat de camera de la coadă (simulatorul nu suprascrie 30 s). */
+  source?: 'sim' | 'camera'
 }
+export type SensorRequest = { place_id: string; people: number; source?: 'camera' }
+export type SensorResponse = { ok: boolean; wait_min: number }
 export type CrowdCell = { cell_id: string; lng: number; lat: number; people: number; updated_at: string }
 export type User = { id: string; name: string; squad_code: string | null; lng: number | null; lat: number | null; updated_at: string }
 export type Reservation = { id: string; user_id: string; place_id: string; eta: string; created_at: string }
