@@ -321,6 +321,8 @@ function drawCrowd() {
 }
 
 const embedded = () => window.parent !== window || !!(window as { ReactNativeWebView?: unknown }).ReactNativeWebView
+// În aplicație, banda de traseu a aplicației stă sus peste hartă: coborâm butoanele de zoom sub ea.
+document.body.classList.toggle('embedded', embedded())
 // navigarea: traseul se scurtează cât mergi, iar sus apare timpul rămas
 let nav: { coords: Coord[]; name: string } | null = null
 const navEl = Object.assign(document.createElement('div'), { className: 'nav', hidden: true })

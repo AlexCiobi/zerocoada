@@ -92,6 +92,7 @@ html, body, #map { margin: 0; height: 100%; background: var(--bg); color: var(--
 .maplibregl-ctrl-group button + button { border-top: 1px solid var(--line) !important; }
 .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1) brightness(1.2); }
 .maplibregl-ctrl-top-right { margin: 12px 4px 0 0; }
+.embedded .maplibregl-ctrl-top-right { margin-top: 84px; }
 @media (prefers-reduced-motion: reduce) { .me::after { animation: none; } }
 
 /* navigarea: banda de sus, ca în Apple Maps */
