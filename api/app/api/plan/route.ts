@@ -71,7 +71,7 @@ export async function POST(req: Request) {
   if (!b.scenario || !b.result?.before || !b.result?.after) return bad('lipsesc scenario sau result')
 
   let plan: PlanResponse
-  try { plan = await buildPlan(b.scenario, { per_place: [], transport: [], ...b.result }) } catch (e) { console.error('plan', e); return json(planFallback(b.scenario)) }
+  try { plan = await buildPlan(b.scenario, { ...b.result, per_place: b.result.per_place ?? [], transport: b.result.transport ?? [] }) } catch (e) { console.error('plan', e); return json(planFallback(b.scenario)) }
 
   if (b.ai && hasLocal()) {
     try {
