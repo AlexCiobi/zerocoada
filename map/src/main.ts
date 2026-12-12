@@ -166,8 +166,8 @@ async function load() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, e => { const m = e.new as MenuItem; if (m?.id) { menu = [...menu.filter(x => x.id !== m.id), m]; paint() } })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'places' }, e => { const p = e.new as Place; if (p?.id) { places = places.map(x => x.id === p.id ? p : x); paint() } })
       .subscribe()
-  } else if (import.meta.env.DEV) {
-    // shortcut: fără map/.env, doar local, citim locurile din fișier și inventăm cozi ca să se vadă designul; dispare când pui cheile
+  } else {
+    // shortcut: fără chei Supabase (local sau pe Vercel), citim locurile din fișier și inventăm cozi ca să se vadă designul; dispare când pui cheile
     const g = JSON.parse((await import('../../shared/data/places.geojson?raw')).default)
     places = g.features.map((f: any) => ({ ...f.properties, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], open: true }))
     menu = (await import('../../shared/data/menu.json')).default as MenuItem[]
