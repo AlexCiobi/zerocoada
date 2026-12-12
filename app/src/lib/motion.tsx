@@ -37,10 +37,9 @@ export function animate(v: Animated.Value, toValue: number, preset: Spring = 'op
   return Animated.spring(v, { toValue, delay, useNativeDriver: native, ...springs[preset] });
 }
 
-// ---------- morph: lucrul apăsat se deschide în foaie, pe loc (ca Liquid Glass din iOS 26) ----------
-// Apple (WWDC25, „Meet Liquid Glass”): „the bubble simply pops open to reveal the content… right where you just tapped”.
-// Deci: meniul stă lângă buton, forma lui crește din forma butonului și dezvăluie conținutul care e deja la locul lui.
-// Conținutul NU se scalează de la mărimea butonului (asta arăta ca o miniatură care crește).
+// ---------- morph: ca deschiderea / închiderea unei aplicații în iOS ----------
+// Butonul e „iconița”: foaia crește din el (scalată uniform, tăiată în forma lui, colțurile scad), iconița se topește în ea.
+// La închidere: foaia se strânge înapoi în buton, iconița reapare peste ea, o sărire mică la capăt.
 type Rect = { x: number; y: number; w: number; h: number };
 type Source = Rect & { r: number; el: HTMLElement };
 let last: { t: number; el: HTMLElement | null } | null = null;
@@ -88,18 +87,27 @@ function springEasing(response: number, dampingFraction: number) {
   pts[60] = 1;
   return { easing: `linear(${pts.join(', ')})`, ms: Math.round(T * 1000) };
 }
-const REVEAL = springEasing(0.42, 0.9); // forma se desface: rapid, aproape fără sărire
-const POP = springEasing(0.5, 0.68); // bula „pops open”: o sărire mică, vizibilă
-const SHUT = springEasing(0.32, 1); // închiderea: fără sărire
+const OPEN = springEasing(0.5, 0.84); // aplicația se deschide din iconiță: aproape fără sărire
+const CLOSE = springEasing(0.44, 0.86); // se strânge în iconiță și se așază cu o sărire mică
 
-// Dreptunghiul butonului, mutat în interiorul foii (dacă butonul e chiar lângă ea, nu sub ea): de acolo crește forma.
-function startRect(s: Source, D: Rect) {
-  const w = Math.min(s.w, D.w), h = Math.min(s.h, D.h);
-  const x = Math.min(Math.max(s.x, D.x), D.x + D.w - w), y = Math.min(Math.max(s.y, D.y), D.y + D.h - h);
-  return { x, y, w, h, r: Math.min(s.r, h / 2, w / 2) };
+// Ca la iOS când închizi o aplicație: foaia întreagă se micșorează uniform până la lățimea butonului,
+// iar o mască o taie în forma lui (colțurile cresc). Coordonate în interiorul foii (D), origine 0 0.
+function iconFrame(S: Source, D: Rect) {
+  const k = Math.max(S.w / D.w, S.h / D.h);
+  const ix = (D.w - S.w / k) / 2, iy = (D.h - S.h / k) / 2;
+  return { transform: `translate(${S.x - D.x - ix * k}px, ${S.y - D.y - iy * k}px) scale(${k})`, clipPath: `inset(${iy}px ${ix}px round ${S.r / k}px)` };
 }
-const insetOf = (S: Rect & { r: number }, D: Rect) =>
-  `inset(${S.y - D.y}px ${D.x + D.w - S.x - S.w}px ${D.y + D.h - S.y - S.h}px ${S.x - D.x}px round ${S.r}px)`;
+// „Iconița”: o copie a butonului peste foaie, care se topește în aplicație (deschidere) sau reapare (închidere).
+function iconGhost(s: Source) {
+  const g = s.el.cloneNode(true) as HTMLElement;
+  Object.assign(g.style, { position: 'fixed', left: `${s.x}px`, top: `${s.y}px`, width: `${s.w}px`, height: `${s.h}px`, margin: '0', zIndex: '2147483647', pointerEvents: 'none', transformOrigin: '0 0', boxSizing: 'border-box', visibility: 'visible' });
+  g.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(g);
+  return g;
+}
+const ghostAt = (S: Rect, D: Rect) => `translate(${D.x - S.x}px, ${D.y - S.y}px) scale(${D.w / S.w}, ${D.h / S.h})`;
+const full = (el: HTMLElement) => ({ transform: 'translate(0px, 0px) scale(1)', clipPath: `inset(0px 0px round ${radiusOf(el)})` });
+
 function radiusOf(el: HTMLElement) {
   const face = parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0 ? el : ((el.firstElementChild as HTMLElement | null) ?? el);
   const fs = getComputedStyle(face);
@@ -155,23 +163,30 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
         el.style.visibility = '';
         const r = ((el.parentElement as HTMLElement | null) ?? el).getBoundingClientRect();
         const D = { x: r.left, y: r.top, w: r.width, h: r.height };
-        const S = startRect(s, D);
-        el.style.transformOrigin = `${S.x + S.w / 2 - D.x}px ${S.y + S.h / 2 - D.y}px`;
+        const g = iconGhost(s);
+        s.el.style.visibility = 'hidden'; // ca la iOS: locul iconiței rămâne gol cât e aplicația deschisă
+        el.style.transformOrigin = '0 0';
+        const o = { duration: OPEN.ms, easing: OPEN.easing, fill: 'both' as const };
         running.current = [
-          el.animate([{ clipPath: insetOf(S, D) }, { clipPath: `inset(0px round ${radiusOf(el)})` }], { duration: REVEAL.ms, easing: REVEAL.easing, fill: 'both' }),
-          el.animate([{ scale: '0.92' }, { scale: '1' }], { duration: POP.ms, easing: POP.easing, fill: 'both' }),
+          el.animate([iconFrame(s, D), full(el)], o),
+          g.animate([{ transform: 'none' }, { transform: ghostAt(s, D) }], o),
+          g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: 40, easing: 'ease-out', fill: 'both' }),
         ];
         const done = running.current;
         setMorph('on');
+        done[0].finished.finally(() => g.remove()).catch(() => {});
         Promise.all(done.map((a) => a.finished)).then(() => done.forEach((a) => a.cancel()), () => {});
       }));
     } else {
       const s = src.current;
       const el = node();
       Animated.timing(p, { toValue: 0, duration: 240, useNativeDriver: false }).start();
+      let g: HTMLElement | null = null;
       const end = () => {
         // ascundem foaia ÎNAINTE să scoatem animațiile: altfel apare un cadru întreagă (clipirea de la final)
         if (el) el.style.visibility = 'hidden';
+        if (s) s.el.style.visibility = '';
+        g?.remove();
         stop();
         src.current = null;
         setMorph('none');
@@ -181,14 +196,17 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
         stop();
         const r = ((el.parentElement as HTMLElement | null) ?? el).getBoundingClientRect();
         const D = { x: r.left, y: r.top, w: r.width, h: r.height };
-        const S = startRect(sourceOf(s.el) ?? s, D); // butonul s-ar fi putut muta (scroll)
-        el.style.transformOrigin = `${S.x + S.w / 2 - D.x}px ${S.y + S.h / 2 - D.y}px`;
-        const geo = el.animate([{ clipPath: `inset(0px round ${radiusOf(el)})` }, { clipPath: insetOf(S, D) }], { duration: SHUT.ms, easing: SHUT.easing, fill: 'forwards' });
+        const S = sourceOf(s.el) ?? s; // butonul s-ar fi putut muta (scroll)
+        g = iconGhost({ ...S, el: s.el });
+        el.style.transformOrigin = '0 0';
+        const o = { duration: CLOSE.ms, easing: CLOSE.easing, fill: 'forwards' as const };
+        const geo = el.animate([full(el), iconFrame(S, D)], o);
         running.current = [
           geo,
-          el.animate([{ scale: '1' }, { scale: '0.94' }], { duration: SHUT.ms, easing: SHUT.easing, fill: 'forwards' }),
-          // la capăt bula se topește în butonul de sub ea
-          el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, delay: Math.max(0, SHUT.ms - 140), easing: 'ease-in', fill: 'forwards' }),
+          g.animate([{ transform: ghostAt(S, D) }, { transform: 'none' }], o),
+          // iconița reapare peste aplicația care se strânge, apoi aplicația dispare sub ea
+          g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, delay: 70, easing: 'ease-in-out', fill: 'both' }),
+          el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, delay: 220, easing: 'linear', fill: 'forwards' }),
         ];
         geo.finished.then(end, () => {});
       } else {
@@ -197,7 +215,7 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
-  useEffect(() => () => stop(), []);
+  useEffect(() => () => { stop(); if (src.current) src.current.el.style.visibility = ''; }, []);
 
   const fade = p.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' });
   const zoom =
