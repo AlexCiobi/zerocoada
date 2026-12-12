@@ -141,7 +141,8 @@ function TransportPane() {
   const [rows] = useLive<Transport>('transport', MOCK_TRANSPORT)
   const slots = new Map<string, { t: string; plecari: number; locuri: number }>()
   // noaptea simulată se termină la 07:00; plecările de după (transport v2 merge până la 12:00) nu au pe nimeni
-  for (const r of rows.filter(r => r.departs_at < '2027-07-11T07:00:00+03:00').sort((a, b) => a.departs_at.localeCompare(b.departs_at))) {
+  // Date.parse, nu text: baza dă orele în UTC (+00:00), fișierul în +03:00
+  for (const r of rows.filter(r => Date.parse(r.departs_at) < Date.parse('2027-07-11T07:00:00+03:00')).sort((a, b) => Date.parse(a.departs_at) - Date.parse(b.departs_at))) {
     const d = new Date(r.departs_at)
     d.setMinutes(Math.floor(d.getMinutes() / 15) * 15, 0, 0)
     const k = d.toISOString()
