@@ -107,7 +107,9 @@ export async function POST(req: Request) {
   if (!Array.isArray(body.messages) || !body.messages.length || !body.position) return bad('lipsesc messages sau position')
 
   const now = await simNow()
-  const [sit, live] = await Promise.all([situatie(now).catch(() => null), getLive()])
+  const [sit, live0] = await Promise.all([situatie(now).catch(() => null), getLive()])
+  // cifrele de lume contează doar dacă sunt de la aceeași oră a festivalului (simulatorul nou rulează)
+  const live = live0 && Math.abs(new Date(live0.sim_time).getTime() - new Date(now).getTime()) <= 15 * 60_000 ? live0 : null
   const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.${sit ? '\n' + sit.text : ''}${live ? '\n' + liveText(live) : ''}`
   const history = body.messages.slice(-12).map((m) => ({ role: m.role, content: String(m.content) + (m.role === 'assistant' ? cardsNote(m.cards) : '') }))
   let lastUser = history[history.length - 1]?.content ?? ''
