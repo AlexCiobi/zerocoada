@@ -81,3 +81,12 @@ Verificat local și live (390×844): unghiul hărții 50°, 3 taburi + chat. Flu
 | Harta | https://zerocoada-harta.vercel.app |
 
 Verificat live (390×844): taxi spre Constanța și Vama Veche, săgeata pe Caută și pe Comandă, hartă → Bar 1 → Comandă → înapoi. Consola nu dă erori. Linkurile `zerocoada-luca*` merg în continuare, dar le dăm pe cele de mai sus.
+
+## `da75c2c`, 12.12 la ~20:15: fără punctul de lângă oră
+
+| Fișier | Ce s-a modificat |
+|---|---|
+| `app/src/components/v4/MapTopBar.tsx` | Am scos punctul verde care clipea lângă ora festivalului de pe Hartă. |
+| `app/src/components/v4/TopBar.tsx` | Am scos punctul verde de lângă oră și de pe celelalte ecrane. |
+
+Republicat pe https://zerocoada-festival.vercel.app.
