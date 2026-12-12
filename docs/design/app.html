@@ -290,7 +290,29 @@ ion-icon{display:block}
 .oTxt span{display:block;font-size:13px;color:var(--t2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .oRow>ion-icon{font-size:18px;color:var(--t3)}
 
-/* ---------- transport ---------- */
+/* ---------- transport: căutare stație, filtre, mersul trenurilor (ca în app/(tabs)/transport.tsx) ---------- */
+.tSearch{color:var(--t)}
+.tSearch input{flex:1;min-width:0;outline:none;font-size:16px;color:var(--t)}
+.tSearch input::placeholder{color:var(--t3)}
+.tSearch button{color:var(--t3);font-size:20px}
+#tMode{margin-top:12px}
+.dep .line{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700}
+.dep .line ion-icon{color:var(--acc);font-size:15px;flex:none}
+.dep .stop{font-size:12px;color:var(--t2);display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dep .stop b{color:var(--t);font-weight:700}
+.dep .info .line{display:flex;align-items:center;gap:6px;margin:0;font-size:15px;font-weight:700;color:var(--t);white-space:nowrap;overflow:hidden}
+.dep .info .line .rtag{display:inline-block;margin:0 0 0 4px;font-size:10px}
+.dep .info .stop{display:block;margin-top:3px;white-space:normal;line-height:1.35}
+.dep .info .stop b{display:inline;font-size:12px;font-weight:700;color:var(--t)}
+.srcNote{font-size:11px;line-height:1.45;color:var(--t3);margin:14px 4px 0}
+.taxi{border-radius:24px;padding:14px 16px;margin-bottom:12px}
+.taxi .tq{display:flex;align-items:center;gap:12px;padding:8px 0}
+.taxi .tq+.tq{border-top:1px solid var(--edge)}
+.taxi .tq b{font-size:15px;min-width:44px}
+.taxi .tq div{flex:1;font-size:13px;color:var(--t2)}
+.taxi .tq em{font-style:normal;font-family:var(--d);font-weight:800;font-size:20px;letter-spacing:-.03em}
+.taxi .tip{font-size:12px;color:var(--t2);margin-top:6px;background:none;border:0;padding:0}
+
 #transport .bg{background-image:url(img/crowd-stage.jpg);background-position:50% 30%}
 .seg{display:flex;border-radius:999px;padding:4px;margin-top:20px}
 .seg button{flex:1;height:40px;border-radius:999px;font-size:13px;font-weight:600;color:var(--t2);transition:background .3s var(--spring),color .2s}
@@ -491,12 +513,17 @@ ion-icon{display:block}
     <div class="hero">
       <div class="meta">Poarta A <span class="sl">/</span> fără înghesuială</div>
       <div class="h1">Pleci acasă<br><span class="g">la timp.</span></div>
-      <div class="seg glass" id="seg"></div>
+      <label class="searchField glass tSearch"><ion-icon name="search"></ion-icon><input id="tq" placeholder="Unde mergi? Eforie, Constanța…" autocomplete="off"><button id="tqx" aria-label="Șterge" style="display:none"><ion-icon name="close-circle"></ion-icon></button></label>
+      <div class="askHints" id="tPop"></div>
+      <div class="seg glass" id="tMode"></div>
     </div>
     <div id="lastRide"></div>
     <div id="myTrip"></div>
-    <div class="sect">Plecări</div>
+    <div id="taxiBox"></div>
+    <div id="recBox"></div>
+    <div class="sect" id="depsTitle">Următoarele plecări</div>
     <div class="list glass" id="deps"></div>
+    <p class="srcNote">Trenuri: mersul oficial 2026–2027 (data.gov.ro). Autobuze: autogari.ro. Navetele și taxiurile (Bolt, Uber) sunt demo. Locurile libere sunt estimate.</p>
   </div>
 </section>
 
@@ -821,29 +848,81 @@ $('#pay').onclick=()=>{
 };
 
 // ---------- transport ----------
-const DEST=[['gara','Gara'],['constanta','Constanța'],['mangalia','Mangalia'],['bucuresti','București']];
-const MODE={train:'Tren',bus:'Autobuz',shuttle:'Navetă'};
-let dest='gara',deps=[],trip=JSON.parse(localStorage.zcTrip||'null');
-$('#seg').innerHTML=DEST.map(([k,n])=>`<button data-d="${k}" class="${k===dest?'on':''}">${n}</button>`).join('');
-$('#seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{dest=b.dataset.d;$('#seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderDeps()});
-async function loadDeps(){deps=await sb('transport?select=*&order=departs_at').catch(()=>[]);renderDeps()}
-const upcoming=()=>{const all=deps.filter(d=>d.destination===dest),later=all.filter(d=>new Date(d.departs_at)>=now());return later.length?later:all};
+const MODE={train:'Tren',bus:'Autobuz',shuttle:'Navetă'},MICON={train:'train',bus:'bus',shuttle:'car'};
+const MODES=[['all','Toate'],['train','Tren'],['bus','Autobuz'],['shuttle','Navetă']];
+const POPULAR=[['Constanța','Constanța'],['Mangalia','Mangalia'],['Eforie','Eforie'],['București','București'],['Vama Veche','Vama Veche'],['Gară','Gara Costinești']];
+// spre București nu pleacă tren noaptea; autobuzele de aeroport (Otopeni, Băneasa) sunt cele mai apropiate
+const ALIAS={bucuresti:['bucuresti','otopeni','baneasa']};
+const fold=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const tripTxt=m=>m<60?`${m} min drum`:`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} drum`;
+// taxi: ce a scris omul -> destinația din /api/taxi
+const TAXI=[['vama','vama'],['mamaia','mamaia'],['constanta','constanta'],['mangalia','mangalia'],['neptun','neptun'],['olimp','neptun'],['eforie','eforie'],['aeroport','aeroport'],['bucuresti','bucuresti'],['gara','gara']];
+let tq='',tmode='all',deps=[],trip=JSON.parse(localStorage.zcTrip||'null');
+$('#tPop').innerHTML=POPULAR.map(([l,v])=>`<button class="chip glass press" data-v="${v}">${l}</button>`).join('');
+$('#tPop').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{$('#tq').value=b.dataset.v;tq=b.dataset.v;onQuery()});
+$('#tMode').innerHTML=MODES.map(([k,n])=>`<button data-m="${k}" class="${k===tmode?'on':''}">${n}</button>`).join('');
+$('#tMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{tmode=b.dataset.m;$('#tMode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderDeps()});
+$('#tq').oninput=()=>{tq=$('#tq').value;onQuery()};
+$('#tqx').onclick=e=>{e.preventDefault();$('#tq').value='';tq='';onQuery()};
+function onQuery(){$('#tqx').style.display=tq?'block':'none';$('#tPop').style.display=tq?'none':'flex';renderDeps();clearTimeout(onQuery.h);onQuery.h=setTimeout(loadTaxi,250)}
+async function loadDeps(){deps=await sb('transport?select=*&order=departs_at&limit=1000').catch(()=>[]);renderDeps()}
+/** Oprirea căutată (sau capătul de linie fără căutare). null = nu oprește acolo. */
+function matchStop(t,q){
+  const st=t.stops||[];
+  if(!q)return st[st.length-1]||{name:t.destination,arrives_at:null};
+  const terms=ALIAS[q]||[q];
+  return st.find(x=>terms.some(w=>fold(x.name).includes(w)))||(terms.some(w=>fold(t.destination).includes(w))?st[st.length-1]||{name:t.destination,arrives_at:null}:null);
+}
+function depList(){
+  const q=fold(tq),n=now().getTime(),out=new Map();
+  for(const t of deps){
+    if(new Date(t.departs_at).getTime()<n||(tmode!=='all'&&t.mode!==tmode))continue;
+    const stop=matchStop(t,q);if(!stop)continue;
+    const key=t.mode==='train'&&t.line_no?t.line_no+t.departs_at.slice(0,10):t.id; // un tren care oprește în ambele gări apare o dată
+    if(!out.has(key)||t.id===trip?.id)out.set(key,{t,stop});
+  }
+  return [...out.values()].sort((a,b)=>a.t.departs_at.localeCompare(b.t.departs_at));
+}
+function depRow({t,stop},rec){
+  const f=Math.min(1,(t.booked+t.expected_load)/t.capacity),c=f<.6?'var(--ok)':f<.9?'var(--mid)':'var(--bad)',left=Math.max(0,t.capacity-t.booked-t.expected_load);
+  const dur=stop.arrives_at?Math.round((new Date(stop.arrives_at)-new Date(t.departs_at))/60000):null;
+  return `<div class="dep ${rec?'rec':''}"><div class="h">${hh(t.departs_at)}</div><div class="info">
+    <span class="line"><ion-icon name="${MICON[t.mode]}"></ion-icon>${esc(t.line_no||MODE[t.mode])}</span>
+    <span class="stop">spre <b>${esc(stop.name||t.destination)}</b>${stop.arrives_at?` · ajunge ${hh(stop.arrives_at)}`:''}${dur?` · ${tripTxt(dur)}`:''}</span>
+    <div class="load"><i style="width:${Math.max(4,f*100)}%;background:${c}"></i></div><span>${left} locuri libere din ${t.capacity}${t.operator?' · '+esc(t.operator):''}</span></div>
+    ${trip?.id===t.id?'<span class="booked"><ion-icon name="checkmark"></ion-icon>Al tău</span>':`<button class="book press" data-t="${t.id}">Rezervă</button>`}</div>`;
+}
 function renderDeps(){
-  const list=upcoming().slice(0,6),fill=d=>Math.min(1,(d.booked+d.expected_load)/d.capacity);
-  const rec=list.length?list.reduce((a,b)=>fill(b)<fill(a)?b:a):null;
-  $('#deps').innerHTML=list.map(d=>{const f=fill(d),c=f<.6?'var(--ok)':f<.9?'var(--mid)':'var(--bad)',left=Math.max(0,d.capacity-d.booked-d.expected_load);
-    return `<div class="dep ${d===rec?'rec':''}"><div class="h">${hh(d.departs_at)}</div><div class="info"><b>${MODE[d.mode]}${d===rec?'<span class="rtag">Recomandat</span>':''}</b><div class="load"><i style="width:${Math.max(4,f*100)}%;background:${c}"></i></div><span>${left} locuri libere din ${d.capacity}</span></div>
-      ${trip?.id===d.id?'<span class="booked"><ion-icon name="checkmark"></ion-icon>Al tău</span>':`<button class="book press" data-t="${d.id}">Rezervă</button>`}</div>`}).join('')||'<div class="state">Nicio plecare spre această destinație.</div>';
+  const q=fold(tq),list=depList(),n=now().getTime();
+  // recomandarea: prima cu locuri; fără căutare, naveta spre gară sau primul spre Constanța
+  const rec=list.find(x=>x.t.capacity-x.t.expected_load>0&&new Date(x.t.departs_at).getTime()>=n+8*60000&&(q||x.t.mode==='shuttle'||fold(x.t.destination).includes('constanta')));
+  $('#recBox').innerHTML=rec?`<div class="sect">Recomandat</div><div class="list glass">${depRow(rec,true)}</div>`:'';
+  const rest=list.filter(x=>x!==rec);
+  $('#depsTitle').textContent=q?'Toate plecările':'Următoarele plecări';
+  $('#depsTitle').style.display=rest.length?'block':'none';
+  $('#deps').innerHTML=rest.slice(0,40).map(x=>depRow(x,false)).join('')+(rest.length>40?`<div class="state" style="padding:14px">Încă ${rest.length-40} plecări. Caută o stație ca să le vezi.</div>`:'');
+  if(!list.length)$('#deps').innerHTML=`<div class="state"><ion-icon name="moon"></ion-icon><b>${q?`Nimic spre „${esc(tq.trim())}”`:'Nu mai sunt plecări'}</b>Încearcă altă stație sau scoate filtrul. Sau ia un taxi.</div>`,$('#depsTitle').style.display='block';
   // Rezervarea trece prin regulile din bază (book_transport): un singur loc activ, anulezi întâi, nu sub 60 min, max 30% din locuri, 5 lei garanție.
-  $('#deps').querySelectorAll('[data-t]').forEach(b=>b.onclick=async()=>{const d=deps.find(x=>x.id===b.dataset.t);
+  document.querySelectorAll('#transport [data-t]').forEach(b=>b.onclick=async()=>{const d=deps.find(x=>x.id===b.dataset.t);
     if(trip){toast('Ai deja un loc','Anulează-l întâi din bilet, apoi alegi alt drum.');return}
     b.disabled=true;
     const r=await rpc('book_transport',{p_user:user.id,p_transport:d.id}).catch(()=>({ok:false,message:'Nu am conexiune.'}));
     b.disabled=false;
     if(!r.ok){toast('Nu s-a rezervat',r.message||'Încearcă din nou.');return}
-    trip={id:d.id,booking:r.booking_id,code:r.code,h:hh(d.departs_at),at:d.departs_at,mode:MODE[d.mode],dest:DEST.find(x=>x[0]===d.destination)[1],gate:hh(new Date(new Date(d.departs_at).getTime()-10*60000))};
+    const st=matchStop(d,fold(tq))||{name:d.destination};
+    trip={id:d.id,booking:r.booking_id,code:r.code,h:hh(d.departs_at),at:d.departs_at,mode:MODE[d.mode],dest:d.destination==='gara'?'gară':st.name,gate:hh(new Date(new Date(d.departs_at).getTime()-10*60000))};
     localStorage.zcTrip=JSON.stringify(trip);renderTrip();renderDeps();toast('Loc rezervat',`${trip.mode} spre ${trip.dest} la ${trip.h} · 5 lei garanție`)});
   tickCount();
+}
+// taxi Bolt / Uber spre ce ai căutat (GET /api/taxi): așteptarea și prețul ies din câți pleacă acum
+async function loadTaxi(){
+  const q=fold(tq),k=(TAXI.find(([w])=>q.includes(w))||[])[1];
+  if(!k){$('#taxiBox').innerHTML='';return}
+  const r=await fetch(`${API}/api/taxi?dest=${k}&lng=${POS.lng}&lat=${POS.lat}`).then(r=>r.json()).catch(()=>null);
+  if(!r?.quotes?.length||fold($('#tq').value)!==q)return;
+  const a=r.quotes[0];
+  $('#taxiBox').innerHTML=`<div class="sect">Taxi spre ${esc(a.destination)}</div><div class="taxi glass">${r.quotes.map(x=>`<div class="tq"><b>${x.partner}</b><div>vine în ~${x.wait_min} min${x.surge>1?` · preț x${x.surge}`:''}<br>${x.ride_min} min de drum</div><em>${x.price_lo}-${x.price_hi} lei</em></div>`).join('')}
+    <div class="tip">Zona de taxi e lângă Poarta A${a.pickup.walk_min!=null?`, la ${Math.max(1,a.pickup.walk_min)} min de tine`:''}. ${esc(r.tip)}</div></div>`;
 }
 function renderTrip(){
   $('#myTrip').innerHTML=trip?`<div class="ticket" style="margin-bottom:4px"><div class="lab">${esc(trip.mode)} spre ${esc(trip.dest)}</div><div class="code">${trip.h}</div>
@@ -870,7 +949,7 @@ function tickCount(){
     $('#nsLabel').textContent=on?`${next.artist} cântă încă`:`${next.artist} urcă în`;
     $('#nsDg').innerHTML=dg((on?new Date(next.ends_at):new Date(next.starts_at))-n);}
   else{$('#nsLabel').textContent='Scenele s-au închis';$('#nsDg').innerHTML=''}
-  const last=deps.filter(d=>d.destination===dest).at(-1);
+  const ls=depList(),last=ls.length?ls[ls.length-1].t:null;
   $('#lastRide').innerHTML=last&&new Date(last.departs_at)>n?`<div class="count w"><ion-icon name="time"></ion-icon><span class="cl">Ultima plecare în</span><span class="dg">${dg(new Date(last.departs_at)-n)}</span></div>`:'';
 }
 tick().then(()=>{tickCount();loadDeps()});setInterval(tick,15000);setInterval(tickCount,1000);setInterval(tickAcum,1000);setInterval(()=>{if($('#acum').classList.contains('on'))loadAcum()},20000);renderTrip();
