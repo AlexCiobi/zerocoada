@@ -294,7 +294,7 @@ map.on('load', async () => {
       'heatmap-weight': ['interpolate', ['linear'], ['get', 'people'], 0, 0, 150, 1],
       'heatmap-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, 18, 18, 120],
       'heatmap-opacity': 0.7,
-      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', 0.25, THEME.ok + '80', 0.55, C.mid, 0.85, C.bad] } })
+      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', 0.45, 'rgba(0,0,0,0)', 0.6, C.mid + 'b0', 0.85, C.bad] } }) // fără verde: zonele liniștite nu se colorează, doar aglomerația
     drawCrowd()
   }
   // mulțimea live în 3D, sub standuri; în modul user înlocuiește puncticele statice cât timp vin date
