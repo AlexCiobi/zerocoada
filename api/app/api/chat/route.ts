@@ -141,6 +141,8 @@ export async function POST(req: Request) {
 
   // 2) Calea rapidă: întrebări scurte și clare se rezolvă fără model, în milisecunde.
   const fb = chatFallback(lastUser, sit?.scenario)
+  // „Cine cântă / cât mai durează”: răspunsul exact, calculat din program, în loc de fraza generică.
+  if (sit && fb.tools.length === 1 && fb.tools[0].name === 'program_artisti') fb.reply = sit.acum
   if (single && fb.tools.length && isSimple(lastUser)) {
     const ctx = newCtx()
     for (const t of fb.tools) await exec(t.name, t.input, ctx)

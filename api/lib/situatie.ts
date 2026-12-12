@@ -7,7 +7,8 @@ const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { timeZo
 const mins = (a: string, b: string) => Math.round((new Date(a).getTime() - new Date(b).getTime()) / 60_000)
 const STAGE: Record<string, string> = { 'stage-main': 'scena mare', 'stage-2': 'scena 2' }
 
-export type Situatie = { scenario: Scenario; text: string; sets: Lineup[] }
+/** acum: răspunsul gata scris pentru „cine cântă / cât mai durează”, fără model. */
+export type Situatie = { scenario: Scenario; text: string; sets: Lineup[]; acum: string }
 
 /** Ce trebuie să facă asistentul în fiecare criză. Cifrele tot din funcții vin. */
 const CRIZA: Partial<Record<Scenario, string>> = {
@@ -41,7 +42,8 @@ export async function situatie(now: string): Promise<Situatie> {
     `Pe scene acum (calculat, folosește exact aceste minute): ${lines.join('. ')}.`,
     `Programul serii (pentru plan_noapte folosești direct numele): ${program}.`,
   ].filter(Boolean).join('\n')
-  const v = { scenario, text, sets }
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+  const v = { scenario, text, sets, acum: lines.map(cap).join('. ') + '.' }
   cache = { at: Date.now(), now, v }
   return v
 }
