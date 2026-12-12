@@ -160,3 +160,11 @@ Kpi = { avg_wait_min, max_wait_min, worst_place_id, people_leaving_30 }
 - **Oameni reali:** aplicația face upsert în `friend_positions` cu poziția omului (cel mult o dată la 10 s, doar dacă `sharing`).
 - **Unde vă vedeți:** `POST /api/meetup` (`MeetupRequest` -> `MeetupSuggestion`): alege dintre locurile cu repere (apă, baruri, încărcare, porți) pe cel cu drumul maxim cel mai mic pentru tine și prieteni, ocolind zonele pline. Aplicația scrie rezultatul în `meetups`, iar harta îl arată cu `setMeetup`.
 - **Chat:** „unde sunt prietenii mei / unde e Ana” are răspuns exact (unde e fiecare, ce face, câte minute până la el), fără model.
+
+## 12. Festival mare + taxi (12 dec seara)
+
+- **Scara:** 3.000 de oameni simulați × `SCALE` 20 = **60.000 pe zi**. `live.json` (§10) dă deja cifrele reale (are câmpul `scale`). Tabelele `crowd` și `queues` rămân în oameni simulați (harta și motorul de cozi lucrează pe ele, minutele nu se schimbă). Ca să arăți oameni reali dintr-o celulă `crowd`, înmulțești cu 20.
+- **Taxi (parteneri Bolt și Uber):** `GET /api/taxi?dest=constanta&lng=..&lat=..` -> `TaxiResponse` (`shared/types.ts`). Destinații: `costinesti`, `gara`, `eforie`, `neptun`, `mangalia`, `constanta`, `vama`, `mamaia`, `aeroport`, `bucuresti`. Așteptarea și prețul (cu „surge”) ies din câți pleacă în 30 de minute (`live.leaving_30`): la final de concert cresc singure.
+- **Zona de taxi:** „Zona taxi Bolt / Uber (lângă Poarta A)”, `lng 28.6171, lat 43.9579` (Andrei: pin pe hartă).
+- **Chat:** „vreau un bolt spre Constanța”, „cât costă un uber până în Vama Veche”, „merită taxi acum?” au răspuns exact fără model. Informațiile fixe (program, ce ai voie să aduci, reintrare, vârstă, plată, vestiar, obiecte pierdute, fumat, accesibilitate, camping, parcare, wifi) sunt în `api/lib/info.ts`; organizatorul le schimbă acolo.
+- **Transport:** `destination` e capătul de linie real. Pentru „București” se caută opririle `otopeni` / `baneasa` (aceeași regulă ca `WANT` din sim).
