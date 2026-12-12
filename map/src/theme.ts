@@ -17,8 +17,8 @@ export const THEME = {
   glass: 'rgba(16,13,42,0.56)', glassSolid: 'rgba(16,13,42,0.94)', glassEdge: 'rgba(200,190,255,0.15)', line: 'rgba(200,190,255,0.10)',
   // accent (selecție, traseu, buton principal)
   accent: '#C9BBFF', onAccent: '#140F33',
-  // cozile (pasteluri) și poziția mea
-  ok: '#7EE8B5', mid: '#F5D27A', bad: '#F59AB0', me: '#3DA9FF',
+  // cozile: semafor clar (culorile de sistem Apple) și poziția mea
+  ok: '#34C759', mid: '#FFCC00', bad: '#FF3B30', me: '#3DA9FF',
   // mulțimea: deschisă la culoare, fără roz
   crowdCalm: '#8E8AA6', crowdDense: '#E8E4FF',
 }
