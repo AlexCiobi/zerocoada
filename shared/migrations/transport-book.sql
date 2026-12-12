@@ -3,6 +3,7 @@
 -- Ora folosită în reguli e ora festivalului (sim_state.sim_time), nu ceasul serverului.
 -- Reguli: garanție 5 lei; o singură rezervare activă per om; rezervare și anulare doar cu cel puțin 60 min înainte;
 -- aplicația dă cel mult 30% din capacitate, iar booked + expected_load nu trece de capacity.
+-- Cel mult 2 rezervări pe om pe noapte (una inițială + o schimbare); anularea după schimbare pierde garanția.
 
 -- 1. rezervările primesc stare, garanție și data anulării
 alter table transport_bookings
@@ -40,6 +41,7 @@ declare
   v_now timestamptz := festival_now();
   v_code text;
   v_id text;
+  v_used int;
 begin
   select * into t from transport where id = p_transport for update; -- blochează plecarea până la commit
   if not found then
@@ -50,6 +52,10 @@ begin
 
   if exists (select 1 from transport_bookings where user_id = p_user and status = 'active') then
     return jsonb_build_object('ok', false, 'reason', 'already_booked', 'message', 'Ai deja un loc rezervat. Anulează-l întâi.');
+  end if;
+  select count(*) into v_used from transport_bookings where user_id = p_user; -- toate rezervările nopții, și cele anulate (seed-ul golește tabela)
+  if v_used >= 2 then
+    return jsonb_build_object('ok', false, 'reason', 'no_changes', 'message', 'Ai folosit deja schimbarea', 'changes_left', 0);
   end if;
   if t.departs_at < v_now + interval '60 minutes' then
     return jsonb_build_object('ok', false, 'reason', 'too_late', 'message', 'Prea târziu pentru rezervare: pleacă în mai puțin de 60 de minute.');
@@ -73,7 +79,7 @@ begin
     values (p_user, p_transport, t.departs_at, v_code, 'active', 5) returning id into v_id;
   update transport set booked = booked + 1 where id = p_transport;
   update wallets set balance = balance - 5, held = held + 5, updated_at = now() where user_id = p_user;
-  return jsonb_build_object('ok', true, 'booking_id', v_id, 'code', v_code, 'balance', w.balance - 5, 'held', w.held + 5);
+  return jsonb_build_object('ok', true, 'booking_id', v_id, 'code', v_code, 'balance', w.balance - 5, 'held', w.held + 5, 'changes_left', 1 - v_used);
 exception when unique_violation then -- două apăsări în paralel: indexul unic oprește a doua
   return jsonb_build_object('ok', false, 'reason', 'already_booked', 'message', 'Ai deja un loc rezervat. Anulează-l întâi.');
 end $$;
@@ -83,6 +89,7 @@ declare
   b transport_bookings%rowtype;
   v_dep timestamptz;
   v_left int;
+  v_lost boolean;
   w wallets%rowtype;
 begin
   select * into b from transport_bookings where id = p_booking and user_id = p_user for update;
@@ -97,11 +104,13 @@ begin
   if v_left < 60 then
     return jsonb_build_object('ok', false, 'reason', 'too_late', 'message', format('Nu mai poți anula, pleacă în %s min.', greatest(v_left, 0)));
   end if;
+  -- a doua rezervare (după schimbare): la anulare garanția se pierde
+  v_lost := (select count(*) from transport_bookings where user_id = p_user) >= 2;
   update transport_bookings set status = 'cancelled', cancelled_at = now() where id = b.id;
   update transport set booked = greatest(booked - 1, 0) where id = b.transport_id;
-  update wallets set balance = balance + b.deposit, held = greatest(held - b.deposit, 0), updated_at = now()
+  update wallets set balance = balance + case when v_lost then 0 else b.deposit end, held = greatest(held - b.deposit, 0), updated_at = now()
     where user_id = p_user returning * into w;
-  return jsonb_build_object('ok', true, 'balance', w.balance, 'held', w.held);
+  return jsonb_build_object('ok', true, 'balance', w.balance, 'held', w.held, 'deposit_lost', v_lost, 'changes_left', case when v_lost then 0 else 1 end);
 end $$;
 
 -- La urcare (scanarea codului; în demo, butonul ascuns „Simulează urcarea”): garanția se întoarce.
