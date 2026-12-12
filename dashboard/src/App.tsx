@@ -113,6 +113,35 @@ export default function App() {
 
   return (
     <div className="app">
+      <header className="top">
+        <div className="clock" aria-label="Ora festivalului">{clock(st?.sim_time)}</div>
+        <div className={`status ${db && st?.running && !alive ? 'stale' : ''}`}>
+          <span className={`dot ${!db ? '' : alive ? 'on' : st?.running ? 'off' : ''}`} />
+          <span>{statusText}{db && st?.running && !alive && <small>Pornește-l: în folderul sim, npm run dev</small>}</span>
+        </div>
+        {ctlErr && <span className="error" style={{ margin: 0 }}>{ctlErr}</span>}
+        <div className="controls">
+          <div className="seg" role="group" aria-label="Simulator">
+            <button aria-pressed={!!st?.running} onClick={() => control({ running: true })}>Pornit</button>
+            <button aria-pressed={!st?.running} onClick={() => control({ running: false })}>Oprit</button>
+          </div>
+          <div className="seg" role="group" aria-label="Mod">
+            <button aria-pressed={st?.mode === 'no_app'} onClick={() => control({ mode: 'no_app' })}>Fără aplicație</button>
+            <button aria-pressed={st?.mode === 'app'} onClick={() => control({ mode: 'app' })}>Cu aplicația</button>
+          </div>
+          <label className="adopt">
+            Folosesc aplicația <b>{Math.round((adopt ?? st?.adoption ?? 0) * 100)}%</b>
+            <input type="range" min={0} max={1} step={0.1} value={adopt ?? st?.adoption ?? 0} disabled={st?.mode !== 'app'}
+              onChange={e => setAdopt(+e.target.value)} onPointerUp={commitAdopt} onKeyUp={commitAdopt} onBlur={commitAdopt} />
+          </label>
+          <div className="seg" role="group" aria-label="Viteză">
+            <button aria-pressed={st?.speed !== 300} onClick={() => control({ speed: 60 })}>x60</button>
+            <button aria-pressed={st?.speed === 300} onClick={() => control({ speed: 300 })}>x300</button>
+          </div>
+          <button className="btn" onClick={() => confirm('Pornește noaptea din nou de la 20:00?') && control({ reset_requested: true })}>De la capăt</button>
+        </div>
+      </header>
+
       <main className="main">
         <div className="left">
           <div className="map">
@@ -124,16 +153,10 @@ export default function App() {
               </div>
             )}
           </div>
+          <OpsPanel places={places} setPlaces={setPlaces} />
         </div>
 
         <aside className="right">
-          <div className="panel-head">
-            <h1 className="title" aria-label="Ora festivalului">Panou · {clock(st?.sim_time)}</h1>
-            <div className={`status ${db && st?.running && !alive ? 'stale' : ''}`}>
-              <span className={`dot ${!db ? '' : alive ? 'on' : st?.running ? 'off' : ''}`} />
-              <span>{statusText}{db && st?.running && !alive && <small>Pornește-l: în folderul sim, npm run dev</small>}</span>
-            </div>
-          </div>
           {!db && <span className="mock">Mod demo: cifrele sunt false până pui cheile Supabase în dashboard/.env.</span>}
           <div className="kpis">
             <div className="card"><div className="label">Coada medie</div><div className={`big ${better ? 'good' : ''}`}>{st ? Math.round(st.avg_wait_min) : '–'}<small>min</small></div></div>
@@ -144,7 +167,7 @@ export default function App() {
 
           <section className="card">
             <div className="head">
-              <h2 className="label">Fără aplicație vs cu aplicația</h2>
+              <h2 className="title">Fără vs cu aplicația</h2>
               <button className={`btn ${cmpState.busy ? 'loading' : ''}`} onClick={runCompare} disabled={cmpState.busy}>{cmpState.busy ? 'Se calculează…' : cmp ? 'Recalculează' : 'Compară'}</button>
             </div>
             {cmp ? (
@@ -165,32 +188,7 @@ export default function App() {
           </section>
 
           <section className="card">
-            <div className="label">Simulator</div>
-            <div className="controls">
-          <div className="seg" role="group" aria-label="Simulator">
-            <button aria-pressed={!!st?.running} onClick={() => control({ running: true })}>Pornit</button>
-            <button aria-pressed={!st?.running} onClick={() => control({ running: false })}>Oprit</button>
-          </div>
-          <div className="seg" role="group" aria-label="Mod">
-            <button aria-pressed={st?.mode === 'no_app'} onClick={() => control({ mode: 'no_app' })}>Fără aplicație</button>
-            <button aria-pressed={st?.mode === 'app'} onClick={() => control({ mode: 'app' })}>Cu aplicația</button>
-          </div>
-          <label className="adopt">
-            Folosesc aplicația <b>{Math.round((adopt ?? st?.adoption ?? 0) * 100)}%</b>
-            <input type="range" min={0} max={1} step={0.1} value={adopt ?? st?.adoption ?? 0} disabled={st?.mode !== 'app'}
-              onChange={e => setAdopt(+e.target.value)} onPointerUp={commitAdopt} onKeyUp={commitAdopt} onBlur={commitAdopt} />
-          </label>
-          <div className="seg" role="group" aria-label="Viteză">
-            <button aria-pressed={st?.speed !== 300} onClick={() => control({ speed: 60 })}>x60</button>
-            <button aria-pressed={st?.speed === 300} onClick={() => control({ speed: 300 })}>x300</button>
-          </div>
-          <button className="btn" onClick={() => confirm('Pornește noaptea din nou de la 20:00?') && control({ reset_requested: true })}>De la capăt</button>
-            </div>
-            {ctlErr && <p className="error">{ctlErr}</p>}
-          </section>
-
-          <section className="card">
-            <div className="head"><h2 className="label">Ce se întâmplă dacă</h2></div>
+            <div className="head"><h2 className="title">Ce se întâmplă dacă</h2></div>
             <div className="chips">
               {SCENARIOS.map(s => (
                 <button key={s.id} className={`btn ${what?.scenario === s.id ? 'hot' : ''} ${busy === s.id ? 'loading' : ''}`} onClick={() => runWhatIf(s.id)} disabled={busy !== null && busy !== s.id}>
@@ -232,7 +230,6 @@ export default function App() {
               </div>
             )}
           </section>
-          <OpsPanel places={places} setPlaces={setPlaces} />
         </aside>
       </main>
     </div>
