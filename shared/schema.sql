@@ -1,0 +1,189 @@
+-- ZeroCoadă: schema Supabase (contractul, secțiunea 3). Doar Alexandru modifică.
+-- Rulezi tot fișierul în Supabase > SQL Editor. ATENȚIE: șterge și recreează tabelele (datele se pierd, seed-ul le pune la loc).
+-- Fără chei străine, RLS oprit. Id-urile sunt text: seed-ul poate da id-uri citibile (bar-1, bar-1-cola, tr-12), restul primesc uuid.
+
+drop table if exists places, menu_items, lineup, transport, queues, crowd, users, reservations, orders,
+  transport_bookings, reports, alerts, messages, sos, sim_state, sim_runs cascade;
+
+create table places (
+  id text primary key,
+  type text not null check (type in ('bar','food','wc','water','topup','gate','medical','stage','station')),
+  name text not null,
+  lng double precision not null,
+  lat double precision not null,
+  zone text not null check (zone in ('main','stage2','food','entrance')),
+  servers int not null default 1,
+  service_sec int not null default 30,
+  covered boolean not null default false,
+  open boolean not null default true
+);
+
+create table menu_items (
+  id text primary key default gen_random_uuid()::text,
+  place_id text not null,
+  product text not null check (product in ('cola','fanta','apa','bere','pizza','burger','shaorma','hotdog','cartofi')),
+  name text not null,
+  category text not null check (category in ('drink','food')),
+  price_lei numeric not null,
+  prep_sec int not null default 0,
+  vegan boolean not null default false,
+  in_stock boolean not null default true
+);
+create index on menu_items (place_id);
+
+create table lineup (
+  id text primary key default gen_random_uuid()::text,
+  stage_id text not null,
+  artist text not null,
+  starts_at timestamptz not null,
+  ends_at timestamptz not null
+);
+
+create table transport (
+  id text primary key default gen_random_uuid()::text,
+  mode text not null check (mode in ('train','bus','shuttle')),
+  destination text not null check (destination in ('gara','constanta','mangalia','bucuresti')),
+  departs_at timestamptz not null,
+  from_place_id text not null,
+  capacity int not null,
+  booked int not null default 0,
+  expected_load int not null default 0
+);
+
+create table queues (
+  place_id text primary key,
+  people int not null default 0,
+  wait_min numeric not null default 0,
+  wait_min_15 numeric not null default 0,
+  trend text not null default 'flat' check (trend in ('up','down','flat')),
+  updated_at timestamptz not null default now()
+);
+
+create table crowd (
+  cell_id text primary key,
+  lng double precision not null,
+  lat double precision not null,
+  people int not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+create table users (
+  id text primary key default gen_random_uuid()::text,
+  name text not null,
+  squad_code text,
+  lng double precision,
+  lat double precision,
+  updated_at timestamptz not null default now()
+);
+
+create table reservations (
+  id text primary key default gen_random_uuid()::text,
+  user_id text not null,
+  place_id text not null,
+  eta timestamptz not null,
+  created_at timestamptz not null default now()
+);
+create index on reservations (place_id, eta);
+
+create table orders (
+  id text primary key default gen_random_uuid()::text,
+  user_id text not null,
+  place_id text not null,
+  items jsonb not null default '[]',          -- [{menu_item_id, qty}]
+  total_lei numeric not null default 0,
+  pickup_at timestamptz,
+  status text not null default 'new' check (status in ('new','ready','picked')),
+  code text not null,
+  created_at timestamptz not null default now()
+);
+create index on orders (place_id, status);
+
+create table transport_bookings (
+  id text primary key default gen_random_uuid()::text,
+  user_id text not null,
+  transport_id text not null,
+  slot_at timestamptz not null,
+  code text not null,
+  created_at timestamptz not null default now()
+);
+
+create table reports (
+  id text primary key default gen_random_uuid()::text,
+  user_id text,
+  place_id text not null,
+  kind text not null check (kind in ('long_queue','out_of_stock','dirty','no_water','other')),
+  text text,
+  alert_id text,
+  created_at timestamptz not null default now()  -- ora festivalului (sim_time), nu ora reală
+);
+create index on reports (place_id, kind, created_at);
+
+create table alerts (
+  id text primary key default gen_random_uuid()::text,
+  kind text not null check (kind in ('long_queue','out_of_stock','dirty','no_water','other')),
+  place_id text not null,
+  title text not null,
+  detail text,
+  count int not null default 1,
+  status text not null default 'open' check (status in ('open','team_sent','closed')),
+  created_at timestamptz not null default now()
+);
+
+create table messages (
+  id text primary key default gen_random_uuid()::text,
+  zone text,                                   -- null = toată lumea
+  title text not null,
+  body text,
+  kind text not null default 'info' check (kind in ('info','offer','warning')),
+  created_at timestamptz not null default now()
+);
+
+create table sos (
+  id text primary key default gen_random_uuid()::text,
+  user_id text,
+  lng double precision,
+  lat double precision,
+  kind text not null check (kind in ('medical','lost','other')),
+  status text not null default 'open' check (status in ('open','closed')),
+  created_at timestamptz not null default now()
+);
+
+create table sim_state (
+  id int primary key default 1 check (id = 1),
+  running boolean not null default false,
+  mode text not null default 'app' check (mode in ('no_app','app')),
+  adoption numeric not null default 0.7,
+  speed int not null default 60,
+  scenario text not null default 'none' check (scenario in ('none','rain','delay','bar_closed','finale','heat')),
+  reset_requested boolean not null default false,
+  sim_time timestamptz not null default '2027-07-10 20:00:00+03',
+  avg_wait_min numeric not null default 0,
+  redirected int not null default 0,
+  leaving_30 int not null default 0
+);
+insert into sim_state (id) values (1);
+
+create table sim_runs (
+  id text primary key default gen_random_uuid()::text,
+  kind text not null check (kind in ('forward','compare')),
+  scenario text not null default 'none',
+  minutes int not null default 60,
+  params jsonb not null default '{}',
+  status text not null default 'pending' check (status in ('pending','done')),
+  result jsonb,
+  created_at timestamptz not null default now()
+);
+
+-- RLS oprit explicit (Supabase îl poate porni singur pe tabelele noi).
+do $$
+declare t text;
+begin
+  foreach t in array array['places','menu_items','lineup','transport','queues','crowd','users','reservations','orders',
+    'transport_bookings','reports','alerts','messages','sos','sim_state','sim_runs'] loop
+    execute format('alter table %I disable row level security', t);
+    execute format('grant all on %I to anon, authenticated, service_role', t);
+  end loop;
+end $$;
+
+-- Actualizări live (contractul, secțiunea 3).
+alter publication supabase_realtime add table places, menu_items, transport, queues, crowd, orders, messages, alerts, sos, sim_state, sim_runs;

@@ -1,0 +1,141 @@
+// ZeroCoadă: tipurile comune (contractul). Doar Alexandru modifică.
+// Import doar cu `import type { ... } from '../shared/types'`.
+// Orele sunt string ISO (timestamptz din Supabase), în ora festivalului (sim_state.sim_time).
+
+// ---------- valori fixe (contract, secțiunea 2) ----------
+export type PlaceType = 'bar' | 'food' | 'wc' | 'water' | 'topup' | 'gate' | 'medical' | 'stage' | 'station'
+export type Zone = 'main' | 'stage2' | 'food' | 'entrance'
+export type Product = 'cola' | 'fanta' | 'apa' | 'bere' | 'pizza' | 'burger' | 'shaorma' | 'hotdog' | 'cartofi'
+export type Category = 'drink' | 'food'
+export type Destination = 'gara' | 'constanta' | 'mangalia' | 'bucuresti'
+export type Scenario = 'none' | 'rain' | 'delay' | 'bar_closed' | 'finale' | 'heat'
+export type ReportKind = 'long_queue' | 'out_of_stock' | 'dirty' | 'no_water' | 'other'
+/** Tipurile de loc care au rând în `queues`. */
+export const QUEUE_TYPES: readonly PlaceType[] = ['bar', 'food', 'wc', 'water', 'topup', 'gate']
+export const PRODUCTS: readonly Product[] = ['cola', 'fanta', 'apa', 'bere', 'pizza', 'burger', 'shaorma', 'hotdog', 'cartofi']
+/** Începutul nopții de festival (sim_state.sim_time la reset). */
+export const FESTIVAL_START = '2027-07-10T20:00:00+03:00'
+
+export type LngLat = { lng: number; lat: number }
+export type Coord = [number, number] // [lng, lat]
+
+// ---------- tabele (contract, secțiunea 3) ----------
+export type Place = {
+  id: string; type: PlaceType; name: string; lng: number; lat: number; zone: Zone
+  servers: number; service_sec: number; covered: boolean; open: boolean
+}
+export type MenuItem = {
+  id: string; place_id: string; product: Product; name: string; category: Category
+  price_lei: number; prep_sec: number; vegan: boolean; in_stock: boolean
+}
+export type Lineup = { id: string; stage_id: string; artist: string; starts_at: string; ends_at: string }
+export type Transport = {
+  id: string; mode: 'train' | 'bus' | 'shuttle'; destination: Destination; departs_at: string
+  from_place_id: string; capacity: number; booked: number; expected_load: number
+}
+export type Queue = {
+  place_id: string; people: number; wait_min: number; wait_min_15: number
+  trend: 'up' | 'down' | 'flat'; updated_at: string
+}
+export type CrowdCell = { cell_id: string; lng: number; lat: number; people: number; updated_at: string }
+export type User = { id: string; name: string; squad_code: string | null; lng: number | null; lat: number | null; updated_at: string }
+export type Reservation = { id: string; user_id: string; place_id: string; eta: string; created_at: string }
+export type OrderItem = { menu_item_id: string; qty: number }
+export type Order = {
+  id: string; user_id: string; place_id: string; items: OrderItem[]; total_lei: number
+  pickup_at: string | null; status: 'new' | 'ready' | 'picked'; code: string; created_at: string
+}
+export type TransportBooking = { id: string; user_id: string; transport_id: string; slot_at: string; code: string; created_at: string }
+export type Report = {
+  id: string; user_id: string | null; place_id: string; kind: ReportKind; text: string | null
+  alert_id: string | null; created_at: string
+}
+export type Alert = {
+  id: string; kind: ReportKind; place_id: string; title: string; detail: string | null; count: number
+  status: 'open' | 'team_sent' | 'closed'; created_at: string
+}
+export type Message = { id: string; zone: Zone | null; title: string; body: string | null; kind: 'info' | 'offer' | 'warning'; created_at: string }
+export type Sos = { id: string; user_id: string | null; lng: number | null; lat: number | null; kind: 'medical' | 'lost' | 'other'; status: 'open' | 'closed'; created_at: string }
+export type SimState = {
+  id: 1; running: boolean; mode: 'no_app' | 'app'; adoption: number; speed: number; scenario: Scenario
+  reset_requested: boolean; sim_time: string; avg_wait_min: number; redirected: number; leaving_30: number
+}
+export type SimRun = {
+  id: string; kind: 'forward' | 'compare'; scenario: Scenario; minutes: number
+  params: { place_id?: string; adoption?: number }; status: 'pending' | 'done'
+  result: ForwardResult | CompareResult | null; created_at: string
+}
+
+// ---------- calculul (contract, secțiunea 4) ----------
+/** Exact unul dintre products / category / place_type / place_id. */
+export type Cerere = {
+  products?: Product[]
+  category?: Category
+  place_type?: PlaceType
+  place_id?: string
+  position: LngLat
+  max_price?: number
+  vegan?: boolean
+  now: string
+}
+export type Stare = { places: Place[]; menu_items: MenuItem[]; queues: Queue[]; reservations: Reservation[] }
+export type Optiune = {
+  place_id: string; name: string; label: string; menu_item_ids: string[]
+  walk_min: number; queue_min: number; prep_min: number; total_min: number
+  price_lei: number | null; route: Coord[]
+}
+export type Engine = {
+  fastest(cerere: Cerere, stare: Stare): Optiune[]
+  route(from: LngLat, to: LngLat): Coord[]
+  walkMin(from: LngLat, to: LngLat): number
+}
+
+// ---------- API (contract, secțiunea 5) ----------
+export type FastestRequest = Omit<Cerere, 'now'> & { user_id: string }
+export type FastestResponse = { options: Optiune[] }
+export type GoRequest = { user_id: string; place_id: string; eta: string }
+export type ChatMessage = { role: 'user' | 'assistant'; content: string }
+export type ChatRequest = { messages: ChatMessage[]; user_id: string; position: LngLat }
+export type ChatResponse = { reply: string; cards: Card[] }
+export type ReportRequest = { user_id: string; place_id: string; kind: ReportKind; text?: string }
+export type ReportResponse = { ok: boolean; alert_id?: string }
+export type PlanRequest = { scenario: Scenario; result: ForwardResult }
+export type PlanResponse = { summary: string; actions: { title: string; detail: string; place_id?: string }[] }
+
+export type Card =
+  | { type: 'place'; option: Optiune }
+  | { type: 'transport'; transport_id: string; text: string }
+  | { type: 'lineup'; artist: string; starts_at: string; stage_id: string }
+  | { type: 'plan'; steps: { time: string; text: string; place_id?: string }[] }
+
+// ---------- mesajele hărții (contract, secțiunea 6) ----------
+type Msg<T extends string, P = undefined> = { source: 'zerocoada'; type: T; payload: P }
+export type ToMapMessage =
+  | Msg<'setPosition', LngLat>
+  | Msg<'showRoute', { place_id: string; route: Coord[] }>
+  | Msg<'clearRoute'>
+  | Msg<'focusPlace', { place_id: string }>
+  | Msg<'setFilter', { types: PlaceType[] }>
+export type FromMapMessage =
+  | Msg<'ready'>
+  | Msg<'positionChanged', LngLat>
+  | Msg<'placeClicked', { place_id: string }>
+  | Msg<'placeAction', { place_id: string; action: 'go' | 'order' | 'report' }>
+export type MapMessage = ToMapMessage | FromMapMessage
+
+// ---------- simulatorul (contract, secțiunea 7) ----------
+export type Kpi = { avg_wait_min: number; max_wait_min: number; worst_place_id: string; people_leaving_30: number }
+export type ForwardResult = {
+  before: Kpi; after: Kpi
+  per_place: { place_id: string; wait_before: number; wait_after: number }[]
+  transport: { transport_id: string; expected_load: number; capacity: number }[]
+}
+export type CompareResult = { no_app: { t: string; avg_wait: number }[]; app: { t: string; avg_wait: number }[]; adoption: number }
+
+// ---------- componenta de chat (contract, secțiunea 8) ----------
+export type ChatScreenProps = {
+  userId: string
+  position: LngLat
+  apiUrl: string
+  onShowOnMap: (option: Optiune) => void
+}
