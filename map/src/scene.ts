@@ -121,6 +121,8 @@ export function crowdZones(places: Place[]): Feature<Polygon>[] {
 }
 
 type XY = [number, number]
+// un obiect de decor pus de three.js (models.ts): poziție, rotație (rad), mărime și culoare opționale
+export type Spot = { lng: number; lat: number; a?: number; s?: number; sz?: number; color?: string; kind?: string }
 const rng = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
 // cadru local în metri în jurul unui punct (x spre est, y spre nord)
 const frame = (o: { lng: number; lat: number }) => {
@@ -160,7 +162,7 @@ export function fence(ring: number[][]): Feature<Polygon>[] {
 }
 
 // copaci: pâlcuri în festival, departe de locuri și alei, și o centură deasă chiar după gard
-export function trees(places: Place[], pathPts: number[][], ring: number[][], zones: Feature<Polygon>[], avoid: number[][] = []): Feature<Polygon>[] {
+export function trees(places: Place[], pathPts: number[][], ring: number[][], zones: Feature<Polygon>[], avoid: number[][] = []): Spot[] {
   const rnd = rng(11), F = frame(anchor(places)), R = ring.map(q => F.xy(q[0], q[1]))
   const P = [...places.map(p => F.xy(p.lng, p.lat)), ...avoid.map(q => F.xy(q[0], q[1]))], A = pathPts.map(q => F.xy(q[0], q[1])), Z = zones.map(z => z.geometry.coordinates[0].map(q => F.xy(q[0], q[1])))
   const far = (x: number, y: number, pts: XY[], m: number) => pts.every(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 > m * m)
@@ -172,58 +174,36 @@ export function trees(places: Place[], pathPts: number[][], ring: number[][], zo
     if (inRing(x, y, R) && far(x, y, P, 34) && far(x, y, A, 10) && !Z.some(z => inRing(x, y, z))) spots.push([x, y])
   }
   R.forEach(([x, y], i) => { if (i % 2 || x < 15) return; const L = Math.hypot(x - cx, y - cy); for (let k = 0; k < 2; k++) { const d = 6 + rnd() * 30; spots.push([x + (x - cx) / L * d + (rnd() - 0.5) * 8, y + (y - cy) / L * d + (rnd() - 0.5) * 8]) } })
-  return spots.flatMap(([x, y]) => {
-    const r = 2 + rnd() * 2.4, h = 5 + rnd() * 4, color = rnd() > 0.5 ? COL.tree : COL.tree2
-    const disc = (rr: number) => { const ring = Array.from({ length: 10 }, (_, k) => { const a = (k / 10) * Math.PI * 2 + rnd() * 0.2; return F.ll(x + Math.cos(a) * rr, y + Math.sin(a) * rr) }); return [[...ring, ring[0]]] }
-    // coroana din două trepte, ca să pară rotundă
-    return [
-      { type: 'Feature' as const, properties: { base: 1.4, h: h * 0.7, color }, geometry: { type: 'Polygon' as const, coordinates: disc(r) } },
-      { type: 'Feature' as const, properties: { base: h * 0.7, h, color }, geometry: { type: 'Polygon' as const, coordinates: disc(r * 0.62) } },
-    ]
-  })
+  // foioase rotunde, din când în când un pin; mărimi și rotații diferite ca pădurea să nu pară clonată
+  return spots.map(([x, y]) => { const [lng, lat] = F.ll(x, y), r = 2 + rnd() * 2.4, h = 5 + rnd() * 4; return { lng, lat, a: rnd() * Math.PI * 2, s: r / 2.4, sz: h / 6.5, kind: rnd() < 0.28 ? 'pine' : 'tree' } })
 }
 
 // reperul festivalului: roata mare, în planul est-vest ca s-o vezi din unghiul de pornire
 export const WHEEL_AT: XY = [425, -24] // metri față de Poarta A
-export function wheel(places: Place[]): { blocks: Feature<Polygon>[]; lights: Feature<Point>[] } {
-  const F = frame(anchor(places)), [wx, wy] = WHEEL_AT, Rw = 15, cz = 18, n = 32, chord = (2 * Math.PI * Rw) / n
-  const blocks: Feature<Polygon>[] = [], lights: Feature<Point>[] = []
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2, x = wx + Math.cos(a) * Rw, z = cz + Math.sin(a) * Rw
-    const w = Math.max(0.5, chord * Math.abs(Math.sin(a))), hh = Math.max(0.5, chord * Math.abs(Math.cos(a)))
-    blocks.push(box(F, x, wy, w, 0.6, 0, z - hh / 2, z + hh / 2, COL.steel))
-    if (i % 2 === 0) { blocks.push(box(F, x, wy, 1.7, 1.7, 0, z - 2.6, z - 0.8, COL.text)); lights.push({ type: 'Feature', properties: { color: COL.text }, geometry: { type: 'Point', coordinates: F.ll(x, wy) } }) }
-  }
-  blocks.push(box(F, wx, wy, 1.6, 1.6, 0, cz - 0.8, cz + 0.8, COL.steel))
-  for (const dx of [-5, 5]) blocks.push(box(F, wx + dx * 0.5, wy - 2.5, 0.7, 0.7, 0, 0, cz, COL.steel), box(F, wx + dx * 0.5, wy + 2.5, 0.7, 0.7, 0, 0, cz, COL.steel))
-  blocks.push(box(F, wx, wy, 12, 7, 0, 0, 0.6, COL.surface2))
-  return { blocks, lights }
-}
-
 // în afara gardului: campingul la nord și parcarea lângă gară, ca festivalul să aibă scară
-export function outskirts(places: Place[], ring: number[][]): Feature<Polygon>[] {
-  const rnd = rng(23), F = frame(anchor(places)), R = ring.map(q => F.xy(q[0], q[1])), out: Feature<Polygon>[] = []
-  const maxY = Math.max(...R.map(q => q[1])), tents = ['#2A2A3A', '#34344A', '#3B3048', '#2D3A47', '#46402F', '#2F4038']
+export function outskirts(places: Place[], ring: number[][]): Spot[] {
+  const rnd = rng(23), F = frame(anchor(places)), R = ring.map(q => F.xy(q[0], q[1])), out: Spot[] = []
+  const maxY = Math.max(...R.map(q => q[1])), tents = ['#5B6A8C', '#7A5C78', '#4F7468', '#8A7A52', '#6A6A7C', '#56708A', '#8C5A5A']
   const [ccx, ccy, rx, ry] = [270, maxY + 85, 160, 62]
   for (let x = ccx - rx; x <= ccx + rx; x += 9) for (let y = ccy - ry; y <= ccy + ry; y += 8) {
     const jx = x + (rnd() - 0.5) * 3, jy = y + (rnd() - 0.5) * 3
     if (((jx - ccx) / rx) ** 2 + ((jy - ccy) / ry) ** 2 > 1 || inRing(jx, jy, R) || rnd() < 0.18 || Math.abs(jx - ccx) < 4) continue
     const a = (rnd() - 0.5) * 0.6, c = tents[(rnd() * tents.length) | 0]
-    out.push(box(F, jx, jy, 2.8, 3.4, a, 0, 1.5, c))
+    const [lng, lat] = F.ll(jx, jy); out.push({ lng, lat, a: a + Math.PI / 2 + (rnd() < 0.5 ? Math.PI : 0), color: c, kind: 'tent' })
   }
-  const st = places.find(p => p.id === 'station'), cars = ['#2A2A3A', '#3A3A4C', '#4A4A5C', '#24242F', '#5A5868']
+  const st = places.find(p => p.id === 'station'), cars = ['#3A3F4C', '#6B6F7A', '#9A9CA3', '#2A2C33', '#5A3A3A', '#3A4A5E', '#C9C9CC']
   if (st) { const [sx, sy] = F.xy(st.lng, st.lat)
     for (let row = 0; row < 8; row++) for (let k = 0; k < 44; k++) {
       if (rnd() < 0.3) continue
       const x = sx + 70 + k * 2.7, y = sy - 70 - row * 7.5 + (row % 2) * 1.2
-      out.push(box(F, x, y, 1.9, 4.4, 0, 0, 1.3, cars[(rnd() * cars.length) | 0]))
+      const [lng, lat] = F.ll(x, y); out.push({ lng, lat, a: Math.PI / 2 + (rnd() < 0.5 ? Math.PI : 0) + (rnd() - 0.5) * 0.06, color: cars[(rnd() * cars.length) | 0], kind: 'car' })
     } }
   return out
 }
 
 // stâlpi de lumină pe marginile promenadelor (în locul bulinelor din mijlocul drumului)
-export function lamps(places: Place[], mains: number[][][]): { blocks: Feature<Polygon>[]; lights: Feature<Point>[] } {
-  const F = frame(anchor(places)), blocks: Feature<Polygon>[] = [], lights: Feature<Point>[] = []
+export function lamps(places: Place[], mains: number[][][]): { spots: Spot[]; lights: Feature<Point>[] } {
+  const F = frame(anchor(places)), spots: Spot[] = [], lights: Feature<Point>[] = []
   let side = 1
   for (const line of mains) {
     const pts = line.map(q => F.xy(q[0], q[1])); let acc = 12
@@ -231,13 +211,15 @@ export function lamps(places: Place[], mains: number[][][]): { blocks: Feature<P
       const [a, b] = [pts[i - 1], pts[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!L) continue
       for (acc += L; acc >= 26; acc -= 26) {
         const t = 1 - (acc - 26) / L, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L
-        const [px, py] = [x + nx * 8 * side, y + ny * 8 * side]; side = -side
-        blocks.push(box(F, px, py, 0.35, 0.35, 0, 0, 5.5, COL.steel))
-        lights.push({ type: 'Feature', properties: { color: '#FFC83D' }, geometry: { type: 'Point', coordinates: F.ll(px, py) } })
+        const [px, py] = [x + nx * 8 * side, y + ny * 8 * side], [lng, lat] = F.ll(px, py)
+        spots.push({ lng, lat, a: Math.atan2(-ny * side, -nx * side), kind: 'lamp' }) // brațul spre alee
+        side = -side
+        // lumina cade pe alee, sub capul lămpii
+        lights.push({ type: 'Feature', properties: { color: '#FFC83D' }, geometry: { type: 'Point', coordinates: F.ll(px - nx * 1.6 * -side, py - ny * 1.6 * -side) } })
       }
     }
   }
-  return { blocks, lights }
+  return { spots, lights }
 }
 
 // oamenii: mulțime deasă în fața scenelor, mai rară pe alei
@@ -282,14 +264,12 @@ const mix = (a: number[], b: number[], t: number) => '#' + a.map((v, i) => Math.
 const CALM = [0xcf, 0xcb, 0xe0], HOT = [0xff, 0x3d, 0x8b]
 const FRONT: Partial<Record<Place['type'], number>> = { bar: -3, food: -4, wc: -2.4, water: -3, topup: -3, gate: -1.5 }
 
-export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string, QueueInfo>, angles: Map<string, number>, pathPts: number[][]): Feature<Polygon>[] {
-  const out: Feature<Polygon>[] = []
+export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string, QueueInfo>, angles: Map<string, number>, pathPts: number[][]): Spot[] {
+  const out: Spot[] = []
   if (!places.length) return out
   const { kx, ky } = metersToLngLat(places[0].lat)
-  const hex = (lng: number, lat: number, r: number) => Array.from({ length: 9 }, (_, i) => { const a = ((i % 8) / 8) * Math.PI * 2; return [lng + Math.cos(a) * r * kx, lat + Math.sin(a) * r * ky] })
-  const figure = (lng: number, lat: number, color: string, s: number) => out.push(
-    { type: 'Feature', properties: { color, base: 0, h: 1.9 * s }, geometry: { type: 'Polygon', coordinates: [hex(lng, lat, 0.62 * s)] } },
-    { type: 'Feature', properties: { color, base: 2.1 * s, h: 2.8 * s }, geometry: { type: 'Polygon', coordinates: [hex(lng, lat, 0.45 * s)] } })
+  // a = încotro privește omul (spre tejghea / scenă), cu o abatere mică
+  const figure = (lng: number, lat: number, color: string, s: number, a = 0) => out.push({ lng, lat, color, s, a: a + (((lng * 1e7) % 7) - 3.5) * 0.08, kind: 'person' })
   const meters = (lng: number, lat: number, p: { lng: number; lat: number }) => Math.hypot((p.lng - lng) / kx, (p.lat - lat) / ky)
   const inStand = (lng: number, lat: number) => places.some(p => meters(lng, lat, p) < (p.type === 'stage' ? 26 : p.type === 'station' ? 40 : 12))
   const seeded = (key: string) => { let h = 7; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0; return rng((Math.abs(h) % 2147483646) + 1) } // fiecare grup își păstrează oamenii pe loc
@@ -305,7 +285,7 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
       const lane = i % lanes, row = Math.floor(i / lanes)
       const x = front - row * 1.25 - (rnd() - 0.5) * 0.3, y = (lane - (lanes - 1) / 2) * 2.2 + (rnd() - 0.5) * 0.4
       const X = (x * c - y * sn) * S, Y = (x * sn + y * c) * S
-      figure(p.lng + X * kx, p.lat + Y * ky, color, 0.9 + rnd() * 0.2)
+      figure(p.lng + X * kx, p.lat + Y * ky, color, 0.9 + rnd() * 0.2, a)
     }
   }
 
@@ -321,7 +301,7 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
     for (let i = 0; i < n; i++) {
       const ang = Math.PI / 2 + rnd() * Math.PI, d = (0.12 + 0.88 * Math.pow(rnd(), 1.6)) * R // aproape de scenă e mai plin
       const lng = st.lng + (x0 + Math.cos(ang) * d) * kx, lat = st.lat + Math.sin(ang) * d * 0.95 * ky
-      if (!inStand(lng, lat)) figure(lng, lat, color, 0.85 + rnd() * 0.3)
+      if (!inStand(lng, lat)) figure(lng, lat, color, 0.85 + rnd() * 0.3, Math.atan2(st.lat - lat, (st.lng - lng) * ky / kx))
     }
   }
 
@@ -335,7 +315,7 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
     const color = mix(CALM, HOT, (cl.people - 80) / 100), rnd = seeded(cl.cell_id ?? cl.lng + ',' + cl.lat)
     for (let i = 0; i < n; i++) {
       const q = pts[Math.floor(rnd() * pts.length)], lng = q[0] + (rnd() - 0.5) * 5 * kx, lat = q[1] + (rnd() - 0.5) * 5 * ky
-      if (!inStand(lng, lat)) figure(lng, lat, color, 0.85 + rnd() * 0.3)
+      if (!inStand(lng, lat)) figure(lng, lat, color, 0.85 + rnd() * 0.3, rnd() * Math.PI * 2)
     }
   }
   return out

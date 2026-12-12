@@ -6,7 +6,8 @@ import { createClient } from '@supabase/supabase-js'
 import type { Place, Queue, MenuItem, PlaceType, CrowdCell } from '../../shared/types'
 import type { Feature, FeatureCollection, LineString } from 'geojson'
 import { send, onMessage } from './bridge'
-import { crowdFigures, sceneFeatures, crowdZones, fence, trees, beams, facing, siteRing, wheel, outskirts, lamps, people, WHEEL_AT, metersToLngLat } from './scene'
+import type { placeModels } from './models'
+import { crowdFigures, sceneFeatures, crowdZones, fence, trees, beams, facing, siteRing, outskirts, lamps, people, WHEEL_AT, metersToLngLat } from './scene'
 // shortcut: aleile vin din fișierul static (ca la engine/), nu din Supabase; de confirmat cu Alexandru
 import paths from '../../shared/data/paths.json'
 // shortcut: doar ca „Du-mă aici” să meargă când harta e deschisă singură (fără aplicație); în aplicație traseul vine prin showRoute
@@ -49,6 +50,7 @@ const map = new maplibregl.Map({
   maxPitch: 72, attributionControl: { compact: true },
   pixelRatio: Math.min(devicePixelRatio, 2), // telefoanele 3x nu au nevoie de mai mult, dar plătesc de 2x mai mulți pixeli
 })
+if (import.meta.env.DEV) Object.assign(window, { __map: map }) // pentru capturi de test
 // Atribuirea compactă pornește desfăcută și acoperă etichete: o strângem la „i” (rămâne la un tap).
 map.once('idle', () => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
 
@@ -56,9 +58,11 @@ const fc = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollecti
 const qColor = (p: Place) => waitColor(queues.get(p.id)?.wait_min ?? 0)
 const src = (id: string) => map.getSource(id) as maplibregl.GeoJSONSource | undefined
 
+let models: ReturnType<typeof placeModels> | null = null
 function paint() {
   const shown = places.filter(visible)
   src('blocks')?.setData(fc(sceneFeatures(shown, qColor, angles)))
+  models?.update(shown, angles, qColor)
   src('dots')?.setData(fc(shown.filter(p => p.open && !NEUTRAL.includes(p.type)).map(p => ({ type: 'Feature', properties: { color: qColor(p) }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } }))))
   for (const p of places) {
     const el = tags.get(p.id); if (!el) continue
@@ -213,6 +217,8 @@ map.on('load', async () => {
   for (let i = 0; i < 260; i++) { cx.fillStyle = Math.random() < 0.6 ? '#16161E' : '#0D0D12'; cx.fillRect(Math.random() * 64 | 0, Math.random() * 64 | 0, 1, 1) }
   map.addImage('grass', cx.getImageData(0, 0, 64, 64))
   await load()
+  // three.js vine într-un fișier separat: harta pornește fără să-l aștepte la descărcare
+  if (places.length) models = await import('./models').then(m => m.placeModels(map, places.find(p => p.id === 'gate-a') ?? places[0]), e => { console.warn('modele 3D', e); return null })
   const site = places.filter(p => p.type !== 'station')
   const zones = crowdZones(places)
   // lățime în metri la orice zoom: m1 pe promenade, m2 pe aleile mici
@@ -222,12 +228,13 @@ map.on('load', async () => {
     const ring = siteRing(places, pathPts)
     const gate = places.find(p => p.id === 'gate-a') ?? site[0], k = metersToLngLat(gate.lat)
     const wheelLL = [gate.lng + WHEEL_AT[0] * k.kx, gate.lat + WHEEL_AT[1] * k.ky]
-    const w = wheel(places), l = lamps(places, pathFC.features.filter(f => f.properties?.main).map(f => f.geometry.coordinates))
+    const l = lamps(places, pathFC.features.filter(f => f.properties?.main).map(f => f.geometry.coordinates))
     map.addSource('ground', { type: 'geojson', data: fc([{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }]) })
     map.addLayer({ id: 'ground', type: 'fill', source: 'ground', paint: { 'fill-pattern': 'grass' } })
     map.addLayer({ id: 'ground-edge', type: 'line', source: 'ground', paint: { 'line-color': '#2A2A3A', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 18, 3], 'line-blur': 1 } })
-    map.addSource('decor', { type: 'geojson', data: fc([...trees(places, pathPts, ring, zones, [wheelLL]), ...fence(ring), ...outskirts(places, ring), ...w.blocks, ...l.blocks]) })
-    map.addSource('lamps', { type: 'geojson', data: fc([...l.lights, ...w.lights]) })
+    map.addSource('decor', { type: 'geojson', data: fc(fence(ring)) })
+    map.addSource('lamps', { type: 'geojson', data: fc(l.lights) })
+    models?.setSpots([...trees(places, pathPts, ring, zones, [wheelLL]), ...outskirts(places, ring), ...l.spots, { lng: wheelLL[0], lat: wheelLL[1], kind: 'wheel' }], ['tree', 'pine', 'car', 'tent', 'lamp', 'wheel'])
     map.addSource('people', { type: 'geojson', data: fc(people(places, pathPts)) })
   }
   map.addSource('crowd-zones', { type: 'geojson', data: fc(zones) })
@@ -262,14 +269,17 @@ map.on('load', async () => {
     drawCrowd()
   }
   // mulțimea live în 3D, sub standuri; în modul user înlocuiește puncticele statice cât timp vin date
-  map.addSource('crowd3d', { type: 'geojson', data: fc([]) })
   map.addSource('blocks', { type: 'geojson', data: fc([]) })
   map.addSource('dots', { type: 'geojson', data: fc([]) })
   map.addLayer({ id: 'glow', type: 'circle', source: 'dots', paint: { 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, 9, 17, 18, 19, 60], 'circle-blur': 1, 'circle-opacity': 0.35, 'circle-color': ['get', 'color'] } })
   const extrude = { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.92, 'fill-extrusion-vertical-gradient': true } as any
   if (map.getSource('decor')) map.addLayer({ id: 'decor', type: 'fill-extrusion', source: 'decor', paint: extrude })
-  map.addLayer({ id: 'crowd3d', type: 'fill-extrusion', source: 'crowd3d', minzoom: 15.5, paint: { ...extrude, 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': false } })
   map.addLayer({ id: 'blocks', type: 'fill-extrusion', source: 'blocks', paint: extrude })
+  // modelele 3D înlocuiesc cutiile; „blocks” rămâne invizibil doar pentru tap pe clădire (și ca rezervă dacă un model nu se încarcă)
+  if (models) {
+    map.addLayer(models.layer)
+    models.ready.then(() => { if (models!.allPlaces()) map.setPaintProperty('blocks', 'fill-extrusion-opacity', 0) })
+  }
   drawCrowd()
   addTags(); paint()
 
@@ -314,7 +324,7 @@ function drawCrowd() {
   crowdTimer = setTimeout(() => {
     crowdTimer = 0
     const cells = [...crowd.values()]
-    src('crowd3d')?.setData(fc(crowdFigures(cells, places, queues, angles, pathPts)))
+    models?.setSpots(crowdFigures(cells, places, queues, angles, pathPts), ['person'])
     if (cells.length && map.getLayer('people')) map.setLayoutProperty('people', 'visibility', 'none')
     src('crowd')?.setData(fc(cells.map(c => ({ type: 'Feature', properties: { people: c.people }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } }))))
   }, 1000)
