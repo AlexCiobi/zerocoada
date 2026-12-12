@@ -1,39 +1,37 @@
-// Toate culorile hărții, într-un singur loc. Pornesc de la tokenii aplicației (docs/design/INTERFATA.md, app/src/theme.ts).
+// Toate culorile hărții, într-un singur loc. Se potrivesc cu aplicația: negru, alb și verde, fără mov.
 // Stil Apple Maps dark: mat, aproape negru, culoarea apare doar unde înseamnă ceva (coada, locul selectat, traseul).
 export const THEME = {
-  // fundal și teren
-  bg: '#08071A',            // = ink din aplicație
-  ground: '#0D0C1F',        // terenul festivalului, abia mai deschis
-  zone: '#100F24',          // zonele cu public
-  path: '#1E1D32',          // aleile
-  water: '#0A0A22',
-  // clădiri și decor: gri mat neutru
-  // pereți mai închiși, acoperișuri deschise: volumele se citesc din contrast, nu din culoare; o nuanță rece de lila ca la fundal
-  building: '#5E5B72', building2: '#43405A', buildingLight: '#B9B6C8', canopy: '#9592A8', steel: '#34314A', closed: '#2A2838',
-  // o singură familie: pereți ardezie (aceiași peste tot), acoperișul poartă culoarea categoriei,
-  // toate nuanțele cu aceeași luminozitate și saturație mică, ca la categoriile din Apple Maps; detaliul = acoperișul mai deschis
+  // fundal și teren: gri aproape negru, neutru
+  bg: '#050605',
+  ground: '#0B0C0B',        // terenul festivalului, abia mai deschis
+  zone: '#111311',          // zonele cu public
+  path: '#1C1E1C',          // aleile
+  water: '#070908',
+  // clădiri și decor: gri mat neutru; pereți mai închiși, acoperișuri deschise, volumele se citesc din contrast
+  building: '#555855', building2: '#3A3C3A', buildingLight: '#B4B7B4', canopy: '#8A8D8A', steel: '#2E302E', closed: '#262826',
+  // pereți gri (aceiași peste tot), acoperișul poartă culoarea categoriei: pastel, aceeași luminozitate, fără mov
   kinds: {
-    'stage-main': { wall: '#2C2A3E', roof: '#4A4570', trim: '#8C85B8' },
-    'stage-small': { wall: '#2C2A3E', roof: '#4A6678', trim: '#86A3B5' },
-    bar: { wall: '#3A3850', roof: '#9A7080', trim: '#C9A6B2' },
-    food: { wall: '#3A3850', roof: '#A88A64', trim: '#D2B892' },
-    wc: { wall: '#3A3850', roof: '#6A86A4', trim: '#A3B8CE' },
-    water: { wall: '#3A3850', roof: '#5E929E', trim: '#9CC4CC' },
-    topup: { wall: '#3A3850', roof: '#837AAE', trim: '#B5AED6' },
-    gate: { wall: '#3A3850', roof: '#6E6A88', trim: '#A9A5C2' },
-    medical: { wall: '#C8C4D6', roof: '#E6E3EE', trim: '#FF3B30' },
-    station: { wall: '#3A3850', roof: '#7E7994', trim: '#B3AEC6' },
+    'stage-main': { wall: '#2E302E', roof: '#9A9D9A', trim: '#C9CCC9' },
+    'stage-small': { wall: '#2E302E', roof: '#6E8C94', trim: '#A3BCC2' },
+    bar: { wall: '#3A3C3A', roof: '#B07C7C', trim: '#D4A9A9' },
+    food: { wall: '#3A3C3A', roof: '#A88A64', trim: '#D2B892' },
+    wc: { wall: '#3A3C3A', roof: '#6A86A4', trim: '#A3B8CE' },
+    water: { wall: '#3A3C3A', roof: '#5E929E', trim: '#9CC4CC' },
+    topup: { wall: '#3A3C3A', roof: '#8E9670', trim: '#BCC29E' },
+    gate: { wall: '#3A3C3A', roof: '#6E716E', trim: '#A9ACA9' },
+    medical: { wall: '#C8CAC6', roof: '#E8EAE6', trim: '#FF3B30' },
+    station: { wall: '#3A3C3A', roof: '#7E817E', trim: '#B3B6B3' },
   } as Record<string, { wall: string; roof: string; trim: string }>,
   cars: ['#3A3F4C', '#6B6F7A', '#9A9CA3', '#2A2C33', '#5A3A3A', '#3A4A5E', '#C9C9CC'],
   tree: '#4F7A63',          // verde de brad, ușor stins
   // text și sticlă
-  text: '#F4F2FF', text2: 'rgba(232,228,255,0.66)', text3: 'rgba(232,228,255,0.55)', muted: '#6E6B85',
-  halo: 'rgba(8,7,26,0.9)',
-  glass: 'rgba(16,13,42,0.56)', glassSolid: 'rgba(16,13,42,0.94)', glassEdge: 'rgba(200,190,255,0.15)', line: 'rgba(200,190,255,0.10)',
-  // accent (selecție, traseu, buton principal)
-  accent: '#C9BBFF', onAccent: '#140F33',
+  text: '#F6F7F4', text2: 'rgba(246,247,244,0.66)', text3: 'rgba(246,247,244,0.5)', muted: '#6C706C',
+  halo: 'rgba(5,6,5,0.9)',
+  glass: 'rgba(18,20,18,0.5)', glassSolid: 'rgba(18,20,18,0.94)', glassEdge: 'rgba(255,255,255,0.12)', line: 'rgba(255,255,255,0.08)',
+  // accent (selecție, traseu, buton principal): verdele aplicației
+  accent: '#00E05A', onAccent: '#001A0A',
   // cozile: semafor clar (culorile de sistem Apple) și poziția mea
   ok: '#34C759', mid: '#FFCC00', bad: '#FF3B30', me: '#3DA9FF',
-  // mulțimea: deschisă la culoare, fără roz
-  crowdCalm: '#8E8AA6', crowdDense: '#E8E4FF',
+  // mulțimea: gri deschis spre alb
+  crowdCalm: '#9A9D9A', crowdDense: '#F2F3F0',
 }

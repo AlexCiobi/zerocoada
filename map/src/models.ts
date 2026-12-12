@@ -77,7 +77,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
   const scene = new THREE.Scene(), camera = new THREE.Camera(), world = new THREE.Group()
   scene.add(world)
   // o singură lumină moale de sus (cer + lună aproape verticală)
-  scene.add(new THREE.HemisphereLight('#E6E4F0', THEME.bg, 0.55))
+  scene.add(new THREE.HemisphereLight('#E8EAE6', THEME.bg, 0.55))
   // luna doar luminează; fără umbre reale (costă pe telefon), clădirile au doar pata de contact de dedesubt
   const moon = new THREE.DirectionalLight('#FFFFFF', 2.2)
   scene.add(moon, moon.target)
