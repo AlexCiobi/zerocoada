@@ -47,3 +47,16 @@ Totul e verificat în browser pe telefon (390×844), fără erori în consolă.
 Verificat live în browser (390×844): intrarea, Acum, Hartă, fișa lui Bar 3 peste bara de taburi și butonul de chat din bară. Consola nu dă erori. API-ul acceptă cereri de pe domeniul nou (CORS `*`).
 
 Linkurile vechi (zerocoada.vercel.app, zerocoada-map.vercel.app) rămân pe versiunea de dinainte până le republică Alexandru și Andrei.
+
+## `cb69f6d`, 12.12 la ~19:30: harta din unghi, fără tabul Comenzi, taburi gata încărcate
+
+| Fișier | Ce s-a modificat |
+|---|---|
+| `map/src/main.ts` | În aplicație festivalul se vede mereu din unghi, niciodată de sus: `minPitch` 45 (doar în modul `user`, panoul rămâne liber), intrarea pe telefon la 50° (înainte 40°), traseul la 45°. |
+| `app/src/app/(tabs)/_layout.tsx` | Tabul Comenzi a dispărut: bara are Acum · Hartă · Plecare + chat. Ecranul de comandă rămâne, dar se deschide doar din butonul „Comandă” din fișa locului de pe hartă. |
+| `app/src/app/(tabs)/_layout.tsx` | Toate taburile se montează de la pornire (`lazy: false`): la primul tap pe Plecare datele sunt deja încărcate, fără cerc de încărcare. |
+| `app/src/components/v4/CapsuleTabBar.tsx` | Am scos iconița Comenzi din bară. |
+| `app/src/components/v4/TopBar.tsx` | Am scos butonul „Comenzi” (punga) din colțul de sus. |
+| `app/src/app/(tabs)/comenzi.tsx` | Butonul de înapoi din comandă duce la Hartă (înainte: „Barurile mele”). |
+
+Verificat local și live (390×844): unghiul hărții 50°, 3 taburi + chat. Fluxul hartă → Bar 1 → Comandă → meniul barului → „Hartă” merge. Consola nu dă erori. Aplicația și harta sunt republicate pe https://zerocoada-luca.vercel.app și https://zerocoada-luca-harta.vercel.app.
