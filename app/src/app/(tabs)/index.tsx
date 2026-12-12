@@ -5,6 +5,7 @@ import { MapNotice } from '@/components/MapNotice';
 import { MapView } from '@/components/MapView';
 import { RouteBanner } from '@/components/RouteBanner';
 import { MapTopBar } from '@/components/v4/MapTopBar';
+import { SosButton } from '@/components/v4/Sos';
 import { useTabBarSpace } from '@/lib/layout';
 import { useRoute } from '@/lib/route';
 import { v4 } from '@/theme';
@@ -18,6 +19,7 @@ export default function MapTab() {
       <View style={[styles.map, { marginBottom: tabSpace }]}>
         <MapView />
         {active ? <RouteBanner /> : <MapTopBar />}
+        <SosButton />
         <MapNotice />
       </View>
     </SafeAreaView>
