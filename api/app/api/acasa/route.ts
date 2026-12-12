@@ -32,12 +32,12 @@ export async function GET(req: Request) {
     const live = sets.find((l) => l.starts_at <= now && l.ends_at > now) ?? null
     const next = sets.find((l) => l.starts_at > now) ?? null
 
-    // Pulsul: media cozilor la baruri + mâncare, raportată la 20 min = „plin”.
+    // Pulsul: media cozilor la baruri + mâncare, raportată la 10 min = „plin” (cu aplicația cozile se împart, deci media rămâne mică și la vârf).
     const typeOf = new Map(s.places.map((p) => [p.id, p.type]))
     const qs = s.queues.filter((q) => ['bar', 'food'].includes(typeOf.get(q.place_id) ?? ''))
     const avg = (f: (q: (typeof qs)[number]) => number) => (qs.length ? qs.reduce((a, q) => a + f(q), 0) / qs.length : 0)
     const nowAvg = avg((q) => q.wait_min), soonAvg = avg((q) => q.wait_min_15)
-    const level = Math.min(1, nowAvg / 20)
+    const level = Math.min(1, nowAvg / 10)
     const pulse: AcasaResponse['pulse'] = {
       level: Math.round(level * 100) / 100,
       label: level < 0.25 ? 'liniștit' : level < 0.5 ? 'animat' : level < 0.8 ? 'aglomerat' : 'plin',
