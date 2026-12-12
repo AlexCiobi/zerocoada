@@ -87,7 +87,7 @@ export function ResultCard({ option: o, first, index = 0, onGo, onOrder, busy, d
               style={{ flex: 1 }}
             />
             {canOrder && onOrder ? (
-              <PrimaryButton icon="bag-add" variant="secondary" onPress={() => onOrder(o)} accessibilityLabel={`Comandă de la ${o.name}`} />
+              <PrimaryButton icon="bag-add" variant="secondary" onPress={() => onOrder(o)} accessibilityLabel={`Anunță ${o.name} ce ai vrea`} />
             ) : null}
           </View>
         ) : null}
