@@ -68,7 +68,10 @@ export function taxiReply(q: string, live: LiveCounts | null, pos: LngLat): stri
   const s = strip(q)
   if (!/(taxi|bolt|uber|masina|ride|ma ia cineva)/.test(s)) return null
   const key = destKey(q)
-  if (!key) return `Zona de taxi Bolt și Uber e lângă Poarta A. Spune-mi unde mergi (de exemplu Constanța, Mangalia, Vama Veche, aeroport) și îți zic cât aștepți și cât costă acum.`
+  if (!key) {
+    const r = taxiQuotes('constanta', live, pos), b = r.quotes[0]
+    return `Acum ${b.partner} vine în ~${b.wait_min} min${b.surge > 1 ? `, cu preț x${b.surge}` : ', la preț normal'}, din zona de taxi de lângă Poarta A. ${r.tip} Spune-mi unde mergi (Constanța, Mangalia, Vama Veche, aeroport) și îți dau prețul exact.`
+  }
   const r = taxiQuotes(key, live, pos)
   const [a, b] = r.quotes
   const walk = a.pickup.walk_min != null ? ` Până la zona de taxi de lângă Poarta A ai ${Math.max(1, a.pickup.walk_min)} min.` : ''

@@ -54,7 +54,7 @@ export function crowdReply(q: string, l: LiveCounts): string | null {
   const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
   if (main && !two) { const x = st('stage-main'); if (x) return `${cap(stageLine(x))}. În tot festivalul sunt ${n(l.inside)}.` }
   if (two && !main) { const x = st('stage-2'); if (x) return `${cap(stageLine(x))}. În tot festivalul sunt ${n(l.inside)}.` }
-  if (/(poart|intrare|afara)/.test(s)) return `La porți stau la coadă ${om(l.at_gates)}. Încă n-au ajuns ${n(l.not_arrived)}.`
+  if (/(poart|porti|intrare|afara)/.test(s)) return `La porți stau la coadă ${om(l.at_gates)}. Încă n-au ajuns ${n(l.not_arrived)}.`
   if (/bar/.test(s)) return `Lângă baruri stau ${om(l.areas.bars)}, iar la cozi în tot festivalul sunt ${n(l.in_queues)}.`
   if (/(mancare|food)/.test(s)) return `Lângă mâncare stau ${om(l.areas.food)}.`
   return `În festival sunt acum ${om(l.inside)}. ${l.stages.map((x) => cap(stageLine(x))).join('. ')}. Lângă baruri ${n(l.areas.bars)}, la mâncare ${n(l.areas.food)}.`

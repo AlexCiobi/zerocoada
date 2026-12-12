@@ -8,6 +8,18 @@ import type { Tool } from './claude'
 import type { Card, Cerere, LngLat, Stare, Product, Category, PlaceType, ReportKind, Transport, Lineup } from '../../shared/types'
 import { PRODUCTS } from '../../shared/types'
 
+// transport v2: destination e capătul de linie real („Aeroport Otopeni”, „Constanța Gară”), nu cheia din aplicație.
+// Cheia omului -> ce căutăm în opririle plecării (aceeași regulă ca în sim/src/world.ts, WANT).
+const WANT: Record<string, string[]> = { bucuresti: ['otopeni', 'baneasa', 'bucuresti'], constanta: ['constanta'], mangalia: ['mangalia'] }
+const slug = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+async function upcomingTo(dest: string, after: string): Promise<{ rows: Transport[]; error: unknown }> {
+  const { data, error } = await db.from('transport').select('*').gte('departs_at', after).order('departs_at').limit(400)
+  const rows = ((data ?? []) as Transport[]).filter((t) => dest === 'gara'
+    ? t.destination === 'gara'
+    : (WANT[dest] ?? [dest]).some((w) => slug(t.destination).includes(w) || (t.stops ?? []).some((st) => st.slug.includes(w))))
+  return { rows, error }
+}
+
 export type Ctx = { userId: string; position: LngLat; now: string; cards: Card[]; stare?: Stare }
 
 const MODE: Record<string, string> = { train: 'Tren', bus: 'Autobuz', shuttle: 'Navetă' }
@@ -128,15 +140,15 @@ export async function runTool(name: string, input: In, ctx: Ctx): Promise<string
     }
     case 'transport': {
       const dest = String(input.destination)
-      const { data, error } = await db.from('transport').select('*').eq('destination', dest).gte('departs_at', ctx.now).order('departs_at').limit(6)
+      const { rows: all, error } = await upcomingTo(dest, ctx.now)
       if (error) return 'Eroare la citirea transportului.'
-      const rows = (data ?? []) as Transport[]
+      const rows = all.slice(0, 6)
       if (!rows.length) return `Nu mai sunt plecări spre ${dest} în noaptea asta.`
       const s = await getStare(ctx)
       const best = rows.find(roomy) ?? rows.find((t) => t.expected_load < t.capacity) ?? rows[0]
       const from = s.places.find((p) => p.id === best.from_place_id)
       const walk = from ? walkMin(ctx.position, from) : null
-      ctx.cards.push({ type: 'transport', transport_id: best.id, text: `${MODE[best.mode] ?? best.mode} ${hhmm(best.departs_at)} spre ${dest}` + (walk != null ? `, ${Math.round(walk)} min pe jos până la plecare` : '') })
+      ctx.cards.push({ type: 'transport', transport_id: best.id, text: `${MODE[best.mode] ?? best.mode} ${hhmm(best.departs_at)} spre ${best.destination === 'gara' ? 'gară' : best.destination}` + (walk != null ? `, ${Math.round(walk)} min pe jos până la plecare` : '') })
       return JSON.stringify({
         recomandat: best.id, mers_pana_la_plecare_min: walk,
         plecari: rows.map((t) => ({ id: t.id, mode: MODE[t.mode] ?? t.mode, ora: hhmm(t.departs_at), plin_procent: Math.round((t.expected_load / t.capacity) * 100) })),
@@ -178,7 +190,7 @@ export async function runTool(name: string, input: In, ctx: Ctx): Promise<string
       for (const l of sets) steps.push({ time: hhmm(l.starts_at), text: `${l.artist} la ${l.stage_id === 'stage-main' ? 'scena mare' : 'scena 2'}`, place_id: l.stage_id })
       if (input.destinatie) {
         const after = sets[sets.length - 1].ends_at
-        const { data: tr } = await db.from('transport').select('*').eq('destination', String(input.destinatie)).gte('departs_at', after).order('departs_at').limit(10)
+        const tr = (await upcomingTo(String(input.destinatie), after)).rows.slice(0, 10)
         const best = ((tr ?? []) as Transport[]).find(roomy) ?? (tr ?? [])[0] as Transport | undefined
         if (best) steps.push({ time: hhmm(best.departs_at), text: `${best.mode === 'train' ? 'Trenul' : best.mode === 'bus' ? 'Autobuzul' : 'Naveta'} spre ${input.destinatie}`, place_id: best.from_place_id })
       }
