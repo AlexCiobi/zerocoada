@@ -63,6 +63,13 @@ export type Order = {
   id: string; user_id: string; place_id: string; items: OrderItem[]; total_lei: number
   pickup_at: string | null; status: 'new' | 'ready' | 'picked'; code: string; created_at: string
 }
+/** Semnal de cerere: ce ar vrea un om de la un bar (nu e comandă). Un rând per (user_id, place_id). */
+export type DemandItem = { product: Product; qty: number }
+export type DemandSignal = { user_id: string; place_id: string; items: DemandItem[]; updated_at: string }
+/** Rând din view-ul bar_demand_5m: totalul pe produs din ultimele 5 minute. */
+export type BarDemand = { place_id: string; product: Product; qty: number; users: number; last_at: string }
+/** Ce întoarce rpc('set_demand'). */
+export type SetDemandResult = { ok: boolean; items: DemandItem[]; cleared: boolean }
 export type BookingStatus = 'active' | 'cancelled' | 'boarded' | 'no_show'
 /** deposit = garanția în lei (5), blocată din wallets.balance în wallets.held cât e active. */
 export type TransportBooking = {

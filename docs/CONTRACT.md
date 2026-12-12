@@ -49,10 +49,11 @@ Reguli pentru tabele:
   - `board_booking(p_code)`: la urcare; `status = boarded`, întoarce cei 5 lei.
   - `expire_no_shows(p_now)`: o cheamă simulatorul; rezervările `active` ale plecărilor trecute devin `no_show`, garanția se pierde (scade din `held`).
   - `booked` = rezervările făcute din aplicație și neanulate (crește la rezervare, scade doar la anulare). Nimeni nu mai scrie direct `booked` sau `wallets`.
+- Semnale de cerere pentru bar (`demand_signals`, din 12 dec; înlocuiesc comanda fermă din tabul Comenzi, fără plată, ridicare sau rezervare). Un rând per (`user_id`, `place_id`), deci o actualizare înlocuiește intenția și omul nu e numărat de două ori. Se scrie doar cu `supabase.rpc('set_demand', { p_user, p_place, p_items })`, unde `p_items` = intenția completă pentru barul acela (`[{ product, qty }]`); listă goală = retragi semnalul. Produsele care nu sunt în meniul barului sau nu sunt pe stoc se ignoră, `qty` se taie la 1..10. Întoarce `SetDemandResult`. Barul citește view-ul `bar_demand_5m` (`BarDemand`: `place_id`, `product`, `qty`, `users`, `last_at`) = totalul pe produs din semnalele actualizate în ultimele 5 minute, după ceasul real (`now()`), nu `sim_time`. View-ul nu are realtime: abonează-te la `demand_signals` și recitește view-ul. Tabela `orders` rămâne, dar nu se mai folosește în aplicație.
 - Pentru un loc și un tip de problemă există cel mult o alertă deschisă. Dacă există deja, i se crește `count`.
 - `sim_runs.params`: pentru `bar_closed` este `{ "place_id": "bar-2" }`, pentru `compare` este `{ "adoption": 0.7 }`.
 
-Actualizări live pornite pe: `places`, `menu_items`, `transport`, `queues`, `crowd`, `orders`, `messages`, `alerts`, `sos`, `sim_state`, `sim_runs`, `wallets`, `transport_bookings`.
+Actualizări live pornite pe: `places`, `menu_items`, `transport`, `queues`, `crowd`, `orders`, `messages`, `alerts`, `sos`, `sim_state`, `sim_runs`, `wallets`, `transport_bookings`, `demand_signals`.
 
 Panoul nu vorbește direct cu simulatorul. Scrie un rând `pending` în `sim_runs`, simulatorul îl vede, calculează și pune rezultatul în același rând. Așa merge și când panoul e publicat pe internet și simulatorul rulează pe un laptop.
 
