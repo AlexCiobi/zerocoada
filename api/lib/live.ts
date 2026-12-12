@@ -10,6 +10,13 @@ export async function getLive(): Promise<LiveCounts | null> {
   try {
     const { data } = await db.storage.from('config').download('live.json')
     if (data) v = JSON.parse(await data.text()) as LiveCounts
+    // simulator pornit înainte de scale (fără câmpul scale): înmulțim noi cu 20, ca cifrele să fie la scară de festival mare
+    if (v && !v.scale) {
+      const k = 20, m = (x: number) => (x ?? 0) * k
+      v = { ...v, scale: k, total: m(v.total), not_arrived: m(v.not_arrived), at_gates: m(v.at_gates), inside: m(v.inside), left: m(v.left), walking: m(v.walking),
+        in_queues: m(v.in_queues), leaving_30: m(v.leaving_30), stages: v.stages.map((x) => ({ ...x, people: m(x.people) })),
+        areas: { food: m(v.areas.food), bars: m(v.areas.bars), chill: m(v.areas.chill) }, places: v.places.map((p) => ({ ...p, queue: m(p.queue) })) }
+    }
   } catch { v = null }
   cache = { at: Date.now(), v }
   return v

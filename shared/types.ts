@@ -196,16 +196,18 @@ export type MapMessage = ToMapMessage | FromMapMessage
 export type Kpi = { avg_wait_min: number; max_wait_min: number; worst_place_id: string; people_leaving_30: number }
 
 /** Câtă lume e și unde, acum. Scris de sim/ la ~5 s în Supabase Storage: config/live.json. Citit de api/ (chat) și oricine vrea cifre pe zone.
- *  Toate cifrele sunt oameni simulați (1 om = 1 punct pe hartă). Porțile se deschid la 16:00, concertele mari de la 20:00. */
+ *  Cifrele sunt oameni reali (60.000 pe zi): 3.000 simulați × scale 20. Tabelele crowd și queues rămân în oameni simulați. Porțile se deschid la 16:00. */
 export type LiveCounts = {
   sim_time: string
-  total: number        // câți au bilet azi
+  scale: number        // 1 om simulat = scale oameni reali (20); toate numărătorile de aici sunt deja înmulțite
+  total: number        // câți au bilet azi (60.000)
   not_arrived: number  // încă n-au venit
   at_gates: number     // la coadă la porți
   inside: number       // în festival acum
   left: number         // au plecat (sau stau la transport)
   walking: number      // merg spre un bar/toaletă/mâncare
   in_queues: number    // la coadă înăuntru (bar, mâncare, toaletă, apă, încărcare)
+  leaving_30: number   // câți pleacă în următoarele 30 de minute (pentru taxi și transport)
   stages: { stage_id: string; people: number; artist: string | null }[] // publicul din fața fiecărei scene
   areas: { food: number; bars: number; chill: number }                  // cei care stau (nu la coadă) lângă mâncare, baruri, restul
   places: { place_id: string; queue: number; wait_min: number }[]
@@ -242,3 +244,15 @@ export type AcasaResponse = {
   /** Ultima plecare spre gară din noaptea asta. */
   last_ride: { departs_at: string; mode: Transport['mode']; destination: Destination } | null
 }
+
+// ---------- taxi (Bolt, Uber), contract secțiunea 12 ----------
+export type TaxiQuote = {
+  partner: 'Bolt' | 'Uber'
+  pickup: { name: string; lng: number; lat: number; walk_min: number | null } // zona de taxi, lângă Poarta A
+  destination: string        // ce a cerut omul, ex. „Constanța”
+  wait_min: number           // cât aștepți mașina acum (din cererea calculată de simulator)
+  surge: number              // 1 = preț normal
+  price_lo: number; price_hi: number // lei
+  ride_min: number           // cât durează drumul
+}
+export type TaxiResponse = { quotes: TaxiQuote[]; leaving_30: number; tip: string }

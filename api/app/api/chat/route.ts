@@ -8,6 +8,8 @@ import { guard } from '../../../lib/guard'
 import { situatie } from '../../../lib/situatie'
 import { crowdReply, getLive, liveText } from '../../../lib/live'
 import { friendsReply } from '../../../lib/prieteni'
+import { taxiReply, taxiText } from '../../../lib/taxi'
+import { INFO_TEXT, infoReply } from '../../../lib/info'
 import type { Card, ChatMessage, ChatRequest, ChatResponse } from '../../../../shared/types'
 
 export const maxDuration = 60
@@ -111,7 +113,7 @@ export async function POST(req: Request) {
   const [sit, live0] = await Promise.all([situatie(now).catch(() => null), getLive()])
   // cifrele de lume contează doar dacă sunt de la aceeași oră a festivalului (simulatorul nou rulează)
   const live = live0 && Math.abs(new Date(live0.sim_time).getTime() - new Date(now).getTime()) <= 15 * 60_000 ? live0 : null
-  const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.${sit ? '\n' + sit.text : ''}${live ? '\n' + liveText(live) : ''}`
+  const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.${sit ? '\n' + sit.text : ''}${live ? '\n' + liveText(live) : ''}\n${taxiText(live)}\n${INFO_TEXT}`
   const history = body.messages.slice(-12).map((m) => ({ role: m.role, content: String(m.content) + (m.role === 'assistant' ? cardsNote(m.cards) : '') }))
   let lastUser = history[history.length - 1]?.content ?? ''
 
@@ -142,6 +144,12 @@ export async function POST(req: Request) {
     if (single && res.cards.length) { CACHE.set(key, { res, exp: Date.now() + 60_000 }); if (CACHE.size > 2000) CACHE.clear() }
     return json(pre(res))
   }
+
+  // 2c) Taxi (Bolt, Uber): timp și preț din cererea simulată. Informații fixe (ce ai voie, plată, vestiar...): textul exact.
+  const tx = single ? taxiReply(lastUser, live, body.position) : null
+  if (tx) return json(pre({ reply: tx, cards: [], source: 'rapid' }))
+  const inf = single && lastUser.trim().split(/\s+/).length <= 12 ? infoReply(lastUser) : null
+  if (inf) return json(pre({ reply: inf, cards: [], source: 'rapid' }))
 
   // 2b) „Unde sunt prietenii mei / unde e Ana?”: poziția exactă din friend_positions, fără model.
   const fr = single ? await friendsReply(lastUser, body.user_id ?? 'anon', body.position).catch(() => null) : null

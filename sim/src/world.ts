@@ -34,6 +34,9 @@ const WANT: Record<string, string[]> = { bucuresti: ['otopeni', 'baneasa'], cons
 const goesTo = (d: Dep, dest: Destination) => (dest === 'gara' ? d.dest === 'gara' : (WANT[dest] ?? [dest]).some(w => d.stops.some(s => s.includes(w))))
 
 export const PEOPLE = 3000
+/** 1 om simulat = SCALE oameni reali: 3.000 × 20 = 60.000 pe zi, ca la un festival mare. Cozile și timpii rămân calculați pe oamenii simulați
+ *  (fiecare bar / poartă / toaletă din places e de fapt o zonă cu de SCALE ori mai multe case), deci minutele nu se schimbă; doar numărătorile din live() se înmulțesc. */
+export const SCALE = 20
 // prietenii de demo: id fix -> nume (aceleași id-uri ca în add_demo_friends din shared/migrations/prieteni.sql)
 export const SIM_FRIENDS: [string, string][] = [['sim-ana', 'Ana'], ['sim-vlad', 'Vlad'], ['sim-ioana', 'Ioana'], ['sim-tudor', 'Tudor'], ['sim-mara', 'Mara'], ['sim-radu', 'Radu'], ['sim-ela', 'Ela'], ['sim-matei', 'Matei']]
 const END_MIN = 900 // 07:00 (de la 16:00)
@@ -384,11 +387,11 @@ export class World {
     const playing = (st: string) => this.shows.find(s => s.stage === st && this.t >= s.start && this.t < s.end)
     const lineupArtist = (st: string) => playing(st)?.artist ?? null
     return {
-      sim_time: now, total: this.people.length, not_arrived: c.out, at_gates: c.gate, inside: c.inside, left: c.left,
-      walking: c.walking, in_queues: c.queue,
-      stages: (['stage-main', 'stage-2'] as const).map(id => ({ stage_id: id, people: spots[id], artist: lineupArtist(id) })),
-      areas: { food: spots.food, bars: spots.bars, chill: spots.chill },
-      places: this.places.filter(p => QUEUE_TYPES.includes(p.type)).map(p => ({ place_id: p.id, queue: this.queues[p.id].length, wait_min: r1(this.waitMin(p)) })),
+      sim_time: now, scale: SCALE, total: this.people.length * SCALE, not_arrived: c.out * SCALE, at_gates: c.gate * SCALE, inside: c.inside * SCALE, left: c.left * SCALE,
+      walking: c.walking * SCALE, in_queues: c.queue * SCALE, leaving_30: this.leaving30() * SCALE,
+      stages: (['stage-main', 'stage-2'] as const).map(id => ({ stage_id: id, people: spots[id] * SCALE, artist: lineupArtist(id) })),
+      areas: { food: spots.food * SCALE, bars: spots.bars * SCALE, chill: spots.chill * SCALE },
+      places: this.places.filter(p => QUEUE_TYPES.includes(p.type)).map(p => ({ place_id: p.id, queue: this.queues[p.id].length * SCALE, wait_min: r1(this.waitMin(p)) })),
       updated_at: new Date().toISOString(),
     }
   }
