@@ -1,9 +1,9 @@
 // Lumea simulată: stare curată, fără bază de date. Toate cifrele din demo vin de aici.
 import type {
-  CrowdCell as Crowd, Destination, ForwardResult, Kpi, Lineup, MenuItem, Place, PlaceType, Queue, Reservation,
+  CrowdCell as Crowd, Destination, ForwardResult, Kpi, Lineup, LiveCounts, MenuItem, Place, PlaceType, Queue, Reservation,
   Scenario, Stare, Transport,
 } from '../../shared/types'
-import { QUEUE_TYPES, isoToMinute, minuteToIso } from './time'
+import { EVENING, QUEUE_TYPES, isoToMinute, minuteToIso } from './time'
 import { fastest, walkMin as engineWalkMin } from '../../engine'
 
 // motorul rulează Dijkstra la fiecare apel; ținem minte drumurile pe o grilă de ~10 m (oamenii stau în aceleași câteva locuri)
@@ -17,20 +17,24 @@ const walkMin = (a: { lng: number; lat: number }, b: { lng: number; lat: number 
 
 export interface WorldData { places: Place[]; menu_items: MenuItem[]; lineup: Lineup[]; transport: Transport[] }
 
-type State = 'idle' | 'walk' | 'queue' | 'leave' | 'gone'
+// out = încă n-a venit; idle = în festival, stă la `spot`
+type State = 'out' | 'idle' | 'walk' | 'queue' | 'leave' | 'gone'
+// unde stă omul când nu are nevoie de nimic
+type Spot = 'stage-main' | 'stage-2' | 'food' | 'bars' | 'chill'
 interface Person {
   lng: number; lat: number; thirst: number; hunger: number; bladder: number
   fav: string; u: number; state: State; target: string; arriveAt: number
-  need: 'thirst' | 'hunger' | 'bladder' | null; leaveAt: number; dest: Destination; trip: string
+  need: 'thirst' | 'hunger' | 'bladder' | 'entry' | null; leaveAt: number; dest: Destination; trip: string
+  arrive: number; gate: string; spot: Spot
 }
-interface Show { stage: string; start: number; end: number }
+interface Show { stage: string; start: number; end: number; artist: string }
 interface Dep { id: string; dest: Destination; stops: string[]; min: number; from: string; capacity: number; booked: number }
 // unde vrea omul să ajungă → ce caută în opririle plecării (transport v2: capetele de linie sunt nume reale, ex. „Aeroport Otopeni”)
 const WANT: Record<string, string[]> = { bucuresti: ['otopeni', 'baneasa'], constanta: ['constanta'], mangalia: ['mangalia'] }
 const goesTo = (d: Dep, dest: Destination) => (dest === 'gara' ? d.dest === 'gara' : (WANT[dest] ?? [dest]).some(w => d.stops.some(s => s.includes(w))))
 
 export const PEOPLE = 3000
-const END_MIN = 660 // 07:00
+const END_MIN = 900 // 07:00 (de la 16:00)
 const CELL = 0.0004
 const CHOICE_TYPE: Record<'thirst' | 'hunger' | 'bladder', PlaceType[]> = { thirst: ['bar', 'bar', 'water'], hunger: ['food'], bladder: ['wc'] }
 const KPI_TYPES: PlaceType[] = ['bar', 'food', 'wc', 'water']
@@ -59,21 +63,28 @@ export class World {
     this.adoption = adoption
     this.places = data.places.map(p => ({ ...p }))
     this.menu_items = data.menu_items
-    this.shows = data.lineup.map(l => ({ stage: l.stage_id, start: isoToMinute(l.starts_at), end: isoToMinute(l.ends_at) }))
+    this.shows = data.lineup.map(l => ({ stage: l.stage_id, start: isoToMinute(l.starts_at), end: isoToMinute(l.ends_at), artist: l.artist }))
     this.deps = data.transport.map(r => ({ id: r.id, dest: r.destination, stops: (r.stops ?? []).map(s => s.slug), min: isoToMinute(r.departs_at), from: r.from_place_id, capacity: r.capacity, booked: r.booked }))
       .sort((a, b) => a.min - b.min)
     for (const p of this.places) { this.queues[p.id] = []; this.serveAcc[p.id] = 0; this.history[p.id] = [] }
-    const gate = this.place('gate-a') ?? this.places[0]
+    // porțile, alese după câte case au (Poarta A are cele mai multe)
+    const gates = this.places.filter(p => p.type === 'gate')
+    const gateW = gates.reduce((s, g) => s + g.servers, 0)
     const stages = this.places.filter(p => p.type === 'stage').map(p => p.id)
     for (let i = 0; i < PEOPLE; i++) {
       const r = this.rand()
       const dest: Destination = r < 0.45 ? 'bucuresti' : r < 0.7 ? 'constanta' : r < 0.85 ? 'mangalia' : 'gara'
+      const arrive = this.arrivalMin()
+      let gx = this.rand() * gateW, gate = gates[0] ?? this.places[0]
+      for (const g of gates) { gx -= g.servers; if (gx <= 0) { gate = g; break } }
       const early = this.rand() < 0.12
+      // cine vine devreme pleacă și devreme; cei mai mulți rămân până după ultimul concert (00:00-04:30)
+      const leaveAt = early ? Math.max(arrive + 150, EVENING + 240 + Math.floor(this.rand() * 240)) : EVENING + 480 + Math.floor(this.rand() ** 2 * 150)
       this.people.push({
-        lng: gate.lng + this.jitter(), lat: gate.lat + this.jitter(),
-        thirst: this.rand(), hunger: this.rand() * 0.6, bladder: this.rand() * 0.7,
-        fav: stages[this.rand() < 0.65 ? 0 : 1] ?? 'stage-main', u: this.rand(), state: 'idle', target: '', arriveAt: 0,
-        need: null, leaveAt: early ? 240 + Math.floor(this.rand() * 240) : 480 + Math.floor(this.rand() ** 2 * 150), dest, trip: '',
+        lng: gate.lng - 0.0006 + this.jitter(0.0002), lat: gate.lat + this.jitter(0.0002),
+        thirst: this.rand() * 0.5, hunger: this.rand() * 0.4, bladder: this.rand() * 0.5,
+        fav: stages[this.rand() < 0.65 ? 0 : 1] ?? 'stage-main', u: this.rand(), state: 'out', target: '', arriveAt: 0,
+        need: null, leaveAt, dest, trip: '', arrive, gate: gate.id, spot: 'chill',
       })
     }
   }
@@ -87,6 +98,39 @@ export class World {
   }
   jitter(s = 0.0006) { return (this.rand() - 0.5) * 2 * s }
   place(id: string) { return this.places.find(p => p.id === id) }
+
+  /** minutul la care ajunge omul la poartă: puțini la deschidere (16:00), vârf între 19:00 și 21:00, ultimii pe la 23:30 */
+  arrivalMin(): number {
+    const r = this.rand()
+    const tri = (a: number, m: number, b: number) => { const u = this.rand(), f = (m - a) / (b - a); return u < f ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)) }
+    if (r < 0.12) return Math.floor(this.rand() * 120)        // 16:00-18:00, cei care vin la deschidere
+    if (r < 0.82) return Math.floor(tri(90, 210, 330))         // 17:30-21:30, vârf la 19:30
+    return Math.floor(tri(300, 330, 450))                      // 21:00-23:30, întârziații pentru headlineri
+  }
+
+  /** unde stă omul acum: la scena lui dacă cântă cineva, altfel la cealaltă scenă, la mâncare, lângă baruri sau la chill */
+  pickSpot(p: Person, t: number): Spot {
+    const other = p.fav === 'stage-main' ? 'stage-2' : 'stage-main'
+    const r = this.rand()
+    if (this.playing(p.fav, t) && r < 0.8) return p.fav as Spot
+    if (this.playing(other, t) && r < 0.55) return other as Spot
+    const h = this.rand()
+    return h < 0.35 ? 'food' : h < 0.7 ? 'bars' : 'chill'
+  }
+
+  /** o poziție în zona respectivă: publicul stă în fața scenei, restul lângă barurile și tarabele din zonă */
+  spotPos(p: Person): { lng: number; lat: number } {
+    const s = p.spot
+    if (s === 'stage-main' || s === 'stage-2') {
+      const st = this.place(s)!
+      const w = s === 'stage-main' ? 0.0007 : 0.00045
+      return { lng: st.lng + this.jitter(w), lat: st.lat - 0.00045 + this.jitter(w * 0.6) }
+    }
+    const pool = s === 'food' ? this.places.filter(x => x.type === 'food') : s === 'bars' ? this.places.filter(x => x.type === 'bar') : this.places.filter(x => x.type === 'water')
+    const a = pool[Math.floor(this.rand() * pool.length)] ?? this.places[0]
+    return { lng: a.lng + this.jitter(0.00025), lat: a.lat + this.jitter(0.00025) }
+  }
+  private moveTo(p: Person, s: Spot) { p.spot = s; const q = this.spotPos(p); p.lng = q.lng; p.lat = q.lat }
   clone(): World { const w = Object.create(World.prototype) as World; Object.assign(w, structuredClone({ ...this })); return w }
   get now() { return minuteToIso(this.t) }
 
@@ -141,6 +185,15 @@ export class World {
       const p = this.people[i]
       if (p.state === 'gone') continue
       if (p.state === 'leave') { if (t >= this.depMin(p.trip)) p.state = 'gone'; continue }
+      if (p.state === 'out') {
+        // a ajuns: intră la coadă la poarta lui (servirea porților face controlul, 20 s de om)
+        if (t >= p.arrive) {
+          const g = this.place(p.gate)!
+          p.lng = g.lng - 0.0002 + this.jitter(0.00008); p.lat = g.lat + this.jitter(0.00012)
+          p.need = 'entry'; p.target = g.id; p.state = 'queue'; this.queues[g.id].push(i)
+        }
+        continue
+      }
 
       const brk = delayBreak || !this.playing(p.fav, t)
       const boost = delayBreak ? 1.3 : 1
@@ -161,7 +214,11 @@ export class World {
       const need = p.bladder > 1 ? 'bladder' : p.thirst > 1 ? 'thirst' : p.hunger > 1 ? 'hunger' : null
       if (need) { this.choose(p, need, stare); continue }
 
-      if (!brk && this.rand() < 0.1) { const s = stagePos.get(p.fav); if (s) { p.lng = s.lng + this.jitter(); p.lat = s.lat - 0.0004 + this.jitter() } }
+      // se mută între zone: când începe sau se termină un concert, sau din când în când
+      const atStage = p.spot === 'stage-main' || p.spot === 'stage-2'
+      const showChanged = (atStage && !this.playing(p.spot, t)) || (!atStage && this.playing(p.fav, t) && this.rand() < 0.25)
+      if (showChanged || this.rand() < 0.03) this.moveTo(p, this.pickSpot(p, t))
+      else if (atStage && this.rand() < 0.15 && stagePos.has(p.spot)) { const q = this.spotPos(p); p.lng = q.lng; p.lat = q.lat }
     }
 
     // servire: `servers` oameni în paralel, fiecare în `service_sec`
@@ -172,6 +229,7 @@ export class World {
       while (this.serveAcc[pl.id] >= 1 && q.length) {
         this.serveAcc[pl.id] -= 1
         const p = this.people[q.shift()!]
+        if (p.need === 'entry') { p.need = null; p.state = 'idle'; this.moveTo(p, this.pickSpot(p, this.t)); continue }
         if (p.need) (p as any)[p.need] = this.rand() * 0.2
         p.need = null; p.state = 'idle'
       }
@@ -263,7 +321,7 @@ export class World {
     const cells = new Map<string, Crowd>()
     const now = new Date().toISOString()
     for (const p of this.people) {
-      if (p.state === 'gone') continue
+      if (p.state === 'gone' || p.state === 'out') continue
       const i = Math.floor(p.lng / CELL), j = Math.floor(p.lat / CELL)
       const id = `${i}_${j}`
       const c = cells.get(id) ?? { cell_id: id, lng: r6((i + 0.5) * CELL), lat: r6((j + 0.5) * CELL), people: 0, updated_at: now }
@@ -289,6 +347,32 @@ export class World {
   leaving30(load = this.transportLoad()) {
     const soon = new Set(this.deps.filter(d => d.min > this.t && d.min <= this.t + 30).map(d => d.id))
     return load.filter(l => soon.has(l.transport_id)).reduce((a, l) => a + l.expected_load, 0)
+  }
+
+  /** Câtă lume e și unde, ACUM. Asta citește AI-ul (config/live.json) ca să răspundă la „câtă lume e la scena mare”. */
+  live(): LiveCounts {
+    const c = { out: 0, gate: 0, inside: 0, left: 0, walking: 0, queue: 0 }
+    const spots: Record<string, number> = { 'stage-main': 0, 'stage-2': 0, food: 0, bars: 0, chill: 0 }
+    for (const p of this.people) {
+      if (p.state === 'out') { c.out++; continue }
+      if (p.state === 'gone' || p.state === 'leave') { c.left++; continue }
+      if (p.state === 'queue' && p.need === 'entry') { c.gate++; continue }
+      c.inside++
+      if (p.state === 'walk') c.walking++
+      else if (p.state === 'queue') c.queue++
+      else spots[p.spot]++
+    }
+    const now = this.now
+    const playing = (st: string) => this.shows.find(s => s.stage === st && this.t >= s.start && this.t < s.end)
+    const lineupArtist = (st: string) => playing(st)?.artist ?? null
+    return {
+      sim_time: now, total: this.people.length, not_arrived: c.out, at_gates: c.gate, inside: c.inside, left: c.left,
+      walking: c.walking, in_queues: c.queue,
+      stages: (['stage-main', 'stage-2'] as const).map(id => ({ stage_id: id, people: spots[id], artist: lineupArtist(id) })),
+      areas: { food: spots.food, bars: spots.bars, chill: spots.chill },
+      places: this.places.filter(p => QUEUE_TYPES.includes(p.type)).map(p => ({ place_id: p.id, queue: this.queues[p.id].length, wait_min: r1(this.waitMin(p)) })),
+      updated_at: new Date().toISOString(),
+    }
   }
 
   // coada medie = media ponderată cu oamenii care stau la coadă (ce simte omul)

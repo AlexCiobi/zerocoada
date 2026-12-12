@@ -39,6 +39,9 @@ async function writeOut(st: SimState) {
     jobs.push(db.from('crowd').upsert([...crowd, ...gone])) // o singură cerere, cu celulele golite la 0
   }
   if (tick % 5 === 0) {
+    // câtă lume e și unde (LiveCounts din shared/types.ts): un fișier mic în Storage, fără tabel nou
+    const live = new Blob([JSON.stringify(world.live())], { type: 'application/json' })
+    jobs.push(db.storage.from('config').upload('live.json', live, { upsert: true, contentType: 'application/json', cacheControl: '0' }))
     for (const l of load) jobs.push(db.from('transport').update({ expected_load: l.expected_load }).eq('id', l.transport_id))
     jobs.push(alerts(queues))
   }
@@ -81,7 +84,7 @@ async function handleRuns() {
 async function main() {
   data = await loadFromDb()
   world = new World(data, SEED, 0)
-  // continuăm de la ora din sim_state, nu de la 20:00
+  // continuăm de la ora din sim_state, nu de la 16:00
   const st0 = await must(db.from('sim_state').select('*').eq('id', 1).single(), 'sim_state') as SimState
   world.setAdoption(st0.mode === 'app' ? st0.adoption : 0)
   world.run(Math.max(0, isoToMinute(st0.sim_time)))
@@ -95,7 +98,7 @@ async function main() {
         data = await loadFromDb()
         world = new World(data, SEED, 0)
         await must(db.from('sim_state').update({ reset_requested: false }).eq('id', 1), 'reset')
-        console.log('de la capăt, 20:00')
+        console.log('de la capăt, 16:00 (se deschid porțile)')
         fresh = true
       }
       const places = await must(db.from('places').select('id,open,servers'), 'places')

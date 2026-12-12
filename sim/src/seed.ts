@@ -20,7 +20,7 @@ async function main() {
   await must(db.from('transport').insert(d.transport), 'transport')
   await must(db.from('sim_state').insert({
     id: 1, running: false, mode: 'no_app', adoption: 0.7, speed: 60, scenario: 'none', reset_requested: false,
-    sim_time: '2027-07-10T20:00:00+03:00', avg_wait_min: 0, redirected: 0, leaving_30: 0,
+    sim_time: '2027-07-10T16:00:00+03:00', avg_wait_min: 0, redirected: 0, leaving_30: 0,
   }), 'sim_state')
   console.log(`gata: ${places.length} locuri, ${d.menu_items.length} produse, ${d.lineup.length} concerte, ${d.transport.length} plecări`)
 }

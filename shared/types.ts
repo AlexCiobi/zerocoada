@@ -167,6 +167,23 @@ export type MapMessage = ToMapMessage | FromMapMessage
 
 // ---------- simulatorul (contract, secțiunea 7) ----------
 export type Kpi = { avg_wait_min: number; max_wait_min: number; worst_place_id: string; people_leaving_30: number }
+
+/** Câtă lume e și unde, acum. Scris de sim/ la ~5 s în Supabase Storage: config/live.json. Citit de api/ (chat) și oricine vrea cifre pe zone.
+ *  Toate cifrele sunt oameni simulați (1 om = 1 punct pe hartă). Porțile se deschid la 16:00, concertele mari de la 20:00. */
+export type LiveCounts = {
+  sim_time: string
+  total: number        // câți au bilet azi
+  not_arrived: number  // încă n-au venit
+  at_gates: number     // la coadă la porți
+  inside: number       // în festival acum
+  left: number         // au plecat (sau stau la transport)
+  walking: number      // merg spre un bar/toaletă/mâncare
+  in_queues: number    // la coadă înăuntru (bar, mâncare, toaletă, apă, încărcare)
+  stages: { stage_id: string; people: number; artist: string | null }[] // publicul din fața fiecărei scene
+  areas: { food: number; bars: number; chill: number }                  // cei care stau (nu la coadă) lângă mâncare, baruri, restul
+  places: { place_id: string; queue: number; wait_min: number }[]
+  updated_at: string
+}
 export type ForwardResult = {
   before: Kpi; after: Kpi
   per_place: { place_id: string; wait_before: number; wait_after: number }[]

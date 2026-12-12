@@ -1,5 +1,26 @@
 [
   {
+    "id": "stage-2-0",
+    "stage_id": "stage-2",
+    "artist": "Sunset Tapes (DJ)",
+    "starts_at": "2027-07-10T17:00:00+03:00",
+    "ends_at": "2027-07-10T18:45:00+03:00"
+  },
+  {
+    "id": "stage-main-0",
+    "stage_id": "stage-main",
+    "artist": "Golden Hour Club",
+    "starts_at": "2027-07-10T18:45:00+03:00",
+    "ends_at": "2027-07-10T19:45:00+03:00"
+  },
+  {
+    "id": "stage-2-01",
+    "stage_id": "stage-2",
+    "artist": "Low Tide Collective",
+    "starts_at": "2027-07-10T19:00:00+03:00",
+    "ends_at": "2027-07-10T20:15:00+03:00"
+  },
+  {
     "id": "stage-main-1",
     "stage_id": "stage-main",
     "artist": "Neon Tide",

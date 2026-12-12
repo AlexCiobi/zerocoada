@@ -6,6 +6,7 @@ import { simNow, json, bad } from '../../../lib/db'
 import { chatFallback } from '../../../lib/fallback'
 import { guard } from '../../../lib/guard'
 import { situatie } from '../../../lib/situatie'
+import { crowdReply, getLive, liveText } from '../../../lib/live'
 import type { Card, ChatMessage, ChatRequest, ChatResponse } from '../../../../shared/types'
 
 export const maxDuration = 60
@@ -106,8 +107,8 @@ export async function POST(req: Request) {
   if (!Array.isArray(body.messages) || !body.messages.length || !body.position) return bad('lipsesc messages sau position')
 
   const now = await simNow()
-  const sit = await situatie(now).catch(() => null)
-  const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.${sit ? '\n' + sit.text : ''}`
+  const [sit, live] = await Promise.all([situatie(now).catch(() => null), getLive()])
+  const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.${sit ? '\n' + sit.text : ''}${live ? '\n' + liveText(live) : ''}`
   const history = body.messages.slice(-12).map((m) => ({ role: m.role, content: String(m.content) + (m.role === 'assistant' ? cardsNote(m.cards) : '') }))
   let lastUser = history[history.length - 1]?.content ?? ''
 
@@ -138,6 +139,10 @@ export async function POST(req: Request) {
     if (single && res.cards.length) { CACHE.set(key, { res, exp: Date.now() + 60_000 }); if (CACHE.size > 2000) CACHE.clear() }
     return json(pre(res))
   }
+
+  // 2a) „Câtă lume e la scena mare?”: cifra exactă din simulare, fără model.
+  const cr = live && single ? crowdReply(lastUser, live) : null
+  if (cr) return json(pre({ reply: cr, cards: [], source: 'rapid' }))
 
   // 2) Calea rapidă: întrebări scurte și clare se rezolvă fără model, în milisecunde.
   const fb = chatFallback(lastUser, sit?.scenario)
