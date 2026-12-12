@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# harta construită din map/ (npm run build:map)
+public/harta

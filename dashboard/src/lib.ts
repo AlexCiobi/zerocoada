@@ -8,7 +8,7 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 // Fără chei panoul merge în modul MOCK, cu date false care respectă contractul.
 export const db: SupabaseClient | null = url && key ? createClient(url, key) : null
-export const MAP_URL = (import.meta.env.VITE_MAP_URL as string | undefined) ?? 'https://zerocoada-map.vercel.app'
+export const MAP_URL = (import.meta.env.VITE_MAP_URL as string | undefined) ?? '/harta/index.html' // construită din map/ de npm run build:map
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'https://zerocoada-api.vercel.app'
 
 export const SCENARIOS: { id: Scenario; label: string }[] = [
