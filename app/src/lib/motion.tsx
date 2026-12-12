@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Modal, Platform, Pressable, StyleSheet, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Dimensions, Modal, Platform, Pressable, StyleSheet, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 
 // Arcurile din SwiftUI (response = cât durează, dampingFraction = cât sare), traduse pentru Animated.spring.
 const spring = (response: number, dampingFraction: number) => ({
@@ -37,11 +37,14 @@ export function animate(v: Animated.Value, toValue: number, preset: Spring = 'op
   return Animated.spring(v, { toValue, delay, useNativeDriver: native, ...springs[preset] });
 }
 
-// ---------- morph: lucrul apăsat devine foaia (ca tranziția zoom din iOS) ----------
+// ---------- morph: lucrul apăsat se deschide în foaie, pe loc (ca Liquid Glass din iOS 26) ----------
+// Apple (WWDC25, „Meet Liquid Glass”): „the bubble simply pops open to reveal the content… right where you just tapped”.
+// Deci: meniul stă lângă buton, forma lui crește din forma butonului și dezvăluie conținutul care e deja la locul lui.
+// Conținutul NU se scalează de la mărimea butonului (asta arăta ca o miniatură care crește).
 type Rect = { x: number; y: number; w: number; h: number };
 type Source = Rect & { r: number; el: HTMLElement };
 let last: { t: number; el: HTMLElement | null } | null = null;
-/** Pe telefon (nativ) nu avem forma butonului: foaia doar apare. Păstrat ca API pentru apelanți. */
+/** Pe nativ nu avem forma butonului: foaia doar apare. Păstrat ca API pentru apelanți. */
 export const rememberPress = (_e: GestureResponderEvent) => {};
 const WEB = Platform.OS === 'web' && typeof document !== 'undefined';
 if (WEB) {
@@ -68,11 +71,10 @@ function sourceOf(el: HTMLElement): Source | null {
 function takeSource(): Source | null {
   const l = last;
   last = null;
-  // deschis din cod (nu dintr-o apăsare de acum): fără morph
-  return l?.el?.isConnected && Date.now() - l.t < 1500 ? sourceOf(l.el) : null;
+  return l?.el?.isConnected && Date.now() - l.t < 1500 ? sourceOf(l.el) : null; // deschis din cod: fără morph
 }
 
-/** Arc pentru Web Animations: același arc ca în SwiftUI, eșantionat în linear(). */
+/** Arcul din SwiftUI (response, dampingFraction), eșantionat în linear() pentru Web Animations. */
 function springEasing(response: number, dampingFraction: number) {
   const w = (2 * Math.PI) / response;
   const f = (t: number) => {
@@ -86,38 +88,36 @@ function springEasing(response: number, dampingFraction: number) {
   pts[60] = 1;
   return { easing: `linear(${pts.join(', ')})`, ms: Math.round(T * 1000) };
 }
-// deschidere: arc cu o urmă de sărire (ca .snappy din iOS); închidere: fără sărire, mai scurtă
-const OPEN = springEasing(0.5, 0.86);
-const CLOSE = springEasing(0.38, 1);
+const REVEAL = springEasing(0.42, 0.9); // forma se desface: rapid, aproape fără sărire
+const POP = springEasing(0.5, 0.68); // bula „pops open”: o sărire mică, vizibilă
+const SHUT = springEasing(0.32, 1); // închiderea: fără sărire
 
-/**
- * Cadrele morph-ului: foaia reală (cu tot conținutul) e scalată uniform ca să acopere butonul și e decupată
- * (clip-path) la exact forma lui: dreptunghiul și colțurile butonului. Spre final: fără scalare, decupată la colțurile foii.
- * `b` = cât mută deja transformul propriu al elementului (harta: translate(-50%)), ca să-l compunem corect.
- */
-function morphFrames(S: Source, D: Rect, endRadius: string) {
-  const s = Math.max(S.w / D.w, S.h / D.h);
-  const vw = S.w / s, vh = S.h / s;
-  const L = (D.w - vw) / 2;
-  return [
-    { translate: `${S.x - D.x - s * L}px ${S.y - D.y}px`, scale: `${s}`, clipPath: `inset(0px ${D.w - L - vw}px ${D.h - vh}px ${L}px round ${S.r / s}px)` },
-    { translate: '0px 0px', scale: '1', clipPath: `inset(0px 0px 0px 0px round ${endRadius})` },
-  ];
+// Dreptunghiul butonului, mutat în interiorul foii (dacă butonul e chiar lângă ea, nu sub ea): de acolo crește forma.
+function startRect(s: Source, D: Rect) {
+  const w = Math.min(s.w, D.w), h = Math.min(s.h, D.h);
+  const x = Math.min(Math.max(s.x, D.x), D.x + D.w - w), y = Math.min(Math.max(s.y, D.y), D.y + D.h - h);
+  return { x, y, w, h, r: Math.min(s.r, h / 2, w / 2) };
+}
+const insetOf = (S: Rect & { r: number }, D: Rect) =>
+  `inset(${S.y - D.y}px ${D.x + D.w - S.x - S.w}px ${D.y + D.h - S.y - S.h}px ${S.x - D.x}px round ${S.r}px)`;
+function radiusOf(el: HTMLElement) {
+  const face = parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0 ? el : ((el.firstElementChild as HTMLElement | null) ?? el);
+  const fs = getComputedStyle(face);
+  return `${fs.borderTopLeftRadius} ${fs.borderTopRightRadius} ${fs.borderBottomRightRadius} ${fs.borderBottomLeftRadius}`;
 }
 
 /**
- * Morph pe web: foaia (`zoomRef`, cu conținutul ei) crește din butonul apăsat și se strânge înapoi în el,
- * butonul și foaia trec una în alta (cross-fade) cât sunt de aceeași mărime. Pe nativ și fără apăsare: foaia urcă / apare.
- * Returnează și `fade` pentru fundalul întunecat.
+ * kind 'zoom' / 'sheet': foaia stă unde e (jos / pe tot ecranul), forma ei crește din butonul apăsat.
+ * kind 'popover': foaia se pune lângă butonul apăsat (meniu), `anchor` = poziția ei.
+ * Fără apăsare, pe nativ sau cu „Reducere mișcare”: foaia urcă de jos (sheet) sau apare.
  */
-export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' } = {}) {
+export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'popover' } = {}) {
   const { kind = 'zoom' } = opts;
-  const p = useRef(new Animated.Value(0)).current; // fundalul și varianta fără morph
+  const p = useRef(new Animated.Value(0)).current; // fundalul întunecat și varianta fără morph
   const zoomRef = useRef<ComponentRef<typeof View>>(null);
-  const box = zoomRef; // compat
-  const stage = useRef<ComponentRef<typeof View>>(null);
   const [mounted, setMounted] = useState(visible);
-  const [morph, setMorph] = useState<'none' | 'hidden' | 'on'>('none'); // hidden = primul cadru, înainte de animație
+  const [morph, setMorph] = useState<'none' | 'hidden' | 'on'>('none');
+  const [anchor, setAnchor] = useState<{ top: number; left: number; width: number } | null>(null);
   const [h, setH] = useState(900);
   const src = useRef<Source | null>(null);
   const running = useRef<Animation[]>([]);
@@ -132,9 +132,18 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' } = {}
       setMounted(true);
       const s = WEB && !reduce ? takeSource() : null;
       src.current = s;
+      if (kind === 'popover') {
+        const W = Dimensions.get('window').width;
+        const width = Math.min(W - 16, 414);
+        const ref = s ?? { x: W - 60, y: 100, w: 44, h: 44 };
+        // meniul se lipește de butonul apăsat: de marginea lui din stânga sau din dreapta, după partea ecranului
+        const left = ref.x + ref.w / 2 < W / 2 ? ref.x - 4 : ref.x + ref.w + 4 - width;
+        setAnchor({ top: Math.max(8, ref.y - 4), left: Math.min(Math.max(8, left), W - width - 8), width });
+      }
       if (s) setMorph('hidden');
-      Animated.timing(p, { toValue: 1, duration: 280, useNativeDriver: false }).start();
-      requestAnimationFrame(() => {
+      Animated.timing(p, { toValue: 1, duration: 260, useNativeDriver: false }).start();
+      // două cadre: foaia e montată și pusă la locul ei (și lângă buton, la popover) înainte s-o măsurăm
+      requestAnimationFrame(() => requestAnimationFrame(() => {
         const el = node();
         if (!s || !el) {
           setMorph('none');
@@ -143,51 +152,51 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' } = {}
           return;
         }
         stop();
-        // cutia părinte nu e transformată (foaia însăși poate avea încă stilul de pornire): de acolo luăm locul final
+        el.style.visibility = '';
         const r = ((el.parentElement as HTMLElement | null) ?? el).getBoundingClientRect();
         const D = { x: r.left, y: r.top, w: r.width, h: r.height };
-        const face = parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0 ? el : ((el.firstElementChild as HTMLElement | null) ?? el);
-        const fs = getComputedStyle(face);
-        const R = `${fs.borderTopLeftRadius} ${fs.borderTopRightRadius} ${fs.borderBottomRightRadius} ${fs.borderBottomLeftRadius}`;
-        el.style.transformOrigin = '0 0';
-        const geo = el.animate(morphFrames(s, D, R), { duration: OPEN.ms, easing: OPEN.easing, fill: 'both' });
-        const inF = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out', fill: 'both' });
-        const outF = s.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' });
-        running.current = [geo, inF, outF];
+        const S = startRect(s, D);
+        el.style.transformOrigin = `${S.x + S.w / 2 - D.x}px ${S.y + S.h / 2 - D.y}px`;
+        running.current = [
+          el.animate([{ clipPath: insetOf(S, D) }, { clipPath: `inset(0px round ${radiusOf(el)})` }], { duration: REVEAL.ms, easing: REVEAL.easing, fill: 'both' }),
+          el.animate([{ scale: '0.92' }, { scale: '1' }], { duration: POP.ms, easing: POP.easing, fill: 'both' }),
+        ];
+        const done = running.current;
         setMorph('on');
-        geo.finished.then(() => { geo.cancel(); inF.cancel(); }, () => {});
-      });
+        Promise.all(done.map((a) => a.finished)).then(() => done.forEach((a) => a.cancel()), () => {});
+      }));
     } else {
       const s = src.current;
       const el = node();
-      const end = () => { stop(); setMorph('none'); setMounted(false); };
-      Animated.timing(p, { toValue: 0, duration: 260, useNativeDriver: false }).start();
+      Animated.timing(p, { toValue: 0, duration: 240, useNativeDriver: false }).start();
+      const end = () => {
+        // ascundem foaia ÎNAINTE să scoatem animațiile: altfel apare un cadru întreagă (clipirea de la final)
+        if (el) el.style.visibility = 'hidden';
+        stop();
+        src.current = null;
+        setMorph('none');
+        setMounted(false);
+      };
       if (WEB && s && el && s.el.isConnected && !reduce) {
-        // butonul s-ar fi putut muta (scroll): ne întoarcem unde e el acum
-        const now = sourceOf(s.el) ?? s;
-        // cutia părinte nu e transformată (foaia însăși poate avea încă stilul de pornire): de acolo luăm locul final
+        stop();
         const r = ((el.parentElement as HTMLElement | null) ?? el).getBoundingClientRect();
         const D = { x: r.left, y: r.top, w: r.width, h: r.height };
-        const face = parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0 ? el : ((el.firstElementChild as HTMLElement | null) ?? el);
-        const fs = getComputedStyle(face);
-        const R = `${fs.borderTopLeftRadius} ${fs.borderTopRightRadius} ${fs.borderBottomRightRadius} ${fs.borderBottomLeftRadius}`;
-        running.current.forEach((a) => a !== running.current[2] && a.cancel());
-        const back = running.current[2];
-        el.style.transformOrigin = '0 0';
-        const geo = el.animate(morphFrames(now, D, R).reverse(), { duration: CLOSE.ms, easing: CLOSE.easing, fill: 'forwards' });
-        const fadeT = Math.max(0, CLOSE.ms - 170);
-        const outF = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, delay: fadeT, easing: 'ease-in', fill: 'forwards' });
-        const inF = s.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, delay: fadeT, easing: 'ease-out', fill: 'backwards' });
-        back?.cancel();
-        running.current = [geo, outF, inF];
-        geo.finished.then(() => { src.current = null; end(); }, () => {});
+        const S = startRect(sourceOf(s.el) ?? s, D); // butonul s-ar fi putut muta (scroll)
+        el.style.transformOrigin = `${S.x + S.w / 2 - D.x}px ${S.y + S.h / 2 - D.y}px`;
+        const geo = el.animate([{ clipPath: `inset(0px round ${radiusOf(el)})` }, { clipPath: insetOf(S, D) }], { duration: SHUT.ms, easing: SHUT.easing, fill: 'forwards' });
+        running.current = [
+          geo,
+          el.animate([{ scale: '1' }, { scale: '0.94' }], { duration: SHUT.ms, easing: SHUT.easing, fill: 'forwards' }),
+          // la capăt bula se topește în butonul de sub ea
+          el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, delay: Math.max(0, SHUT.ms - 140), easing: 'ease-in', fill: 'forwards' }),
+        ];
+        geo.finished.then(end, () => {});
       } else {
-        animate(p, 0, 'close', 0, false).start(({ finished }) => { if (finished) { src.current = null; end(); } });
+        animate(p, 0, 'close', 0, false).start(({ finished }) => finished && end());
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
-  // demontat în mijlocul animației: butonul nu rămâne ascuns
   useEffect(() => () => stop(), []);
 
   const fade = p.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' });
@@ -199,14 +208,17 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' } = {}
         : kind === 'sheet'
           ? { transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 0 : h + 40, 0] }) }], opacity: reduce ? fade : 1 }
           : { opacity: fade, transform: [{ scale: p.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 1 : 0.94, 1] }) }] };
-  return { p, box, zoomRef, stage, mounted, fade, zoom, ghost: null as ReactNode };
+  return { p, zoomRef, mounted, fade, zoom, anchor };
 }
 
-/** Modal cu fundal care se întunecă și foaia care se naște din butonul apăsat (vezi useZoom). Rămâne montat cât se închide. */
+/**
+ * Modal cu foaia care se deschide din butonul apăsat (vezi useZoom). Rămâne montat cât se închide.
+ * popover = meniu lângă buton, fundal abia întunecat (ca meniurile iOS); sheet / zoom = foaie, fundal întunecat.
+ */
 export function ZoomModal({ visible, onClose, kind = 'zoom', style, children, closeLabel = 'Închide' }: {
   visible: boolean;
   onClose: () => void;
-  kind?: 'zoom' | 'sheet';
+  kind?: 'zoom' | 'sheet' | 'popover';
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
   closeLabel?: string;
@@ -217,19 +229,24 @@ export function ZoomModal({ visible, onClose, kind = 'zoom', style, children, cl
 }) {
   const z = useZoom(visible, { kind });
   if (!visible && !z.mounted) return null;
+  const pos = kind === 'popover' ? [styles.pop, z.anchor ?? { top: 100, left: 8, right: 8 }] : style;
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.shade, { opacity: z.fade }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, kind === 'popover' ? styles.shadeLight : styles.shade, { opacity: z.fade }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />
       </Animated.View>
-      <View style={style} pointerEvents={visible ? 'box-none' : 'none'} accessibilityViewIsModal>
+      <View style={[pos, kind === 'popover' ? style : null]} pointerEvents={visible ? 'box-none' : 'none'} accessibilityViewIsModal>
         <Animated.View ref={z.zoomRef} style={z.zoom}>{children}</Animated.View>
       </View>
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({ shade: { backgroundColor: 'rgba(2,3,2,0.6)' } });
+const styles = StyleSheet.create({
+  shade: { backgroundColor: 'rgba(2,3,2,0.6)' },
+  shadeLight: { backgroundColor: 'rgba(2,3,2,0.28)' },
+  pop: { position: 'absolute' },
+});
 
 /**
  * Morph: cutia își schimbă înălțimea cu arc când se schimbă conținutul (pas nou în SOS, rezervare → bilet, se încarcă → răspuns),

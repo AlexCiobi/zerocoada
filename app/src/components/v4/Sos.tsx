@@ -91,7 +91,7 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
 
   return (
     // se deschide din butonul SOS și se strânge înapoi în el
-    <ZoomModal visible={visible} onClose={close} bg="#222422" radius={32} style={[styles.sheetWrap, { paddingBottom: bottom + 16 }]}>
+    <ZoomModal visible={visible} onClose={close} kind="popover">
         <Glass style={styles.sheet}>
         <Morph>
           <View style={styles.head}>

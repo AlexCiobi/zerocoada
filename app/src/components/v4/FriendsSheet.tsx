@@ -55,9 +55,8 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
   };
 
   return (
-    <ZoomModal visible={visible} onClose={onClose} kind="sheet" radius={32} closeLabel="Închide lista de prieteni" style={styles.sheetBox}>
-      <View style={[styles.sheet, { paddingBottom: Math.max(bottom, 16) + 12 }]}>
-        <View style={styles.grabber} />
+    <ZoomModal visible={visible} onClose={onClose} kind="popover" closeLabel="Închide lista de prieteni">
+      <View style={styles.sheet}>
         <View style={styles.head}>
           <Text style={styles.title} accessibilityRole="header">
             Prieteni demo
@@ -144,7 +143,8 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
 
 const styles = StyleSheet.create({
   sheetBox: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '86%', width: '100%', maxWidth: 430, alignSelf: 'center' },
-  sheet: { backgroundColor: '#1A1C1A', borderTopLeftRadius: 32, borderTopRightRadius: 32, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 16, paddingTop: 10 },
+  // meniu lângă butonul Prieteni (popover), nu foaie de jos: colțuri peste tot, fără mâner
+  sheet: { backgroundColor: '#1A1C1A', borderRadius: 30, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16, maxHeight: 640 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)', marginBottom: 8 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   title: { fontFamily: v4fonts.display, fontSize: 32, lineHeight: 35, letterSpacing: -0.8, color: v4.text },
