@@ -213,8 +213,8 @@ map.on('load', async () => {
   map.setLight({ anchor: 'map', position: [1.3, 210, 35], intensity: 0.45, color: '#F5F3EE' })
   // iarba câmpului: zgomot fin în două tonuri închise, ca terenul să nu fie o pată plată
   const cv = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), cx = cv.getContext('2d')!
-  cx.fillStyle = '#111117'; cx.fillRect(0, 0, 64, 64)
-  for (let i = 0; i < 260; i++) { cx.fillStyle = Math.random() < 0.6 ? '#16161E' : '#0D0D12'; cx.fillRect(Math.random() * 64 | 0, Math.random() * 64 | 0, 1, 1) }
+  cx.fillStyle = '#18181F'; cx.fillRect(0, 0, 64, 64)
+  for (let i = 0; i < 260; i++) { cx.fillStyle = Math.random() < 0.6 ? '#1C1C25' : '#131319'; cx.fillRect(Math.random() * 64 | 0, Math.random() * 64 | 0, 1, 1) }
   map.addImage('grass', cx.getImageData(0, 0, 64, 64))
   await load()
   // three.js vine într-un fișier separat: harta pornește fără să-l aștepte la descărcare
