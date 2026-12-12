@@ -43,12 +43,15 @@ const median=a=>{const s=[...a].sort((p,q)=>p-q);return s[Math.floor(s.length/2)
 const tile=document.createElement('canvas'),tx=tile.getContext('2d');let crowd=true;
 async function detectAll(W,H){
   const out=(await model.detect(v,100,.35)).filter(p=>p.class==='person').map(p=>({b:p.bbox,s:p.score}));
-  if(crowd){const C=3,R=2,ov=.2,tw=W/C,th=H/R;
-    for(let r=0;r<R;r++)for(let k=0;k<C;k++){
-      const sx=Math.max(0,k*tw-tw*ov),sy=Math.max(0,r*th-th*ov),sw=Math.min(W-sx,tw*(1+2*ov)),sh=Math.min(H-sy,th*(1+2*ov));
-      tile.width=Math.round(sw*1.6);tile.height=Math.round(sh*1.6);tx.drawImage(v,sx,sy,sw,sh,0,0,tile.width,tile.height);
-      const f=sw/tile.width;
-      for(const p of await model.detect(tile,100,.3))if(p.class==='person'){const[a,b2,c2,d]=p.bbox;out.push({b:[sx+a*f,sy+b2*f,c2*f,d*f],s:p.score})}}}
+  if(crowd){
+    // Piramidă: oamenii din spate sunt mici, deci partea de sus a imaginii e tăiată în bucăți mai mici și mărite mai tare.
+    const grids=[{C:3,R:2,y0:0,y1:1,z:1.6,t:.3},{C:4,R:2,y0:0,y1:.6,z:2.4,t:.25}];
+    for(const g of grids){const tw=W/g.C,th=H*(g.y1-g.y0)/g.R,ov=.2;
+      for(let r=0;r<g.R;r++)for(let k=0;k<g.C;k++){
+        const sx=Math.max(0,k*tw-tw*ov),sy=Math.max(0,H*g.y0+r*th-th*ov),sw=Math.min(W-sx,tw*(1+2*ov)),sh=Math.min(H-sy,th*(1+2*ov));
+        tile.width=Math.round(sw*g.z);tile.height=Math.round(sh*g.z);tx.drawImage(v,sx,sy,sw,sh,0,0,tile.width,tile.height);
+        const f=sw/tile.width;
+        for(const p of await model.detect(tile,100,g.t))if(p.class==='person'){const[a,b2,c2,d]=p.bbox;out.push({b:[sx+a*f,sy+b2*f,c2*f,d*f],s:p.score})}}}}
   // Eliminăm dublurile: aceeași persoană văzută în imaginea mare și într-o bucată.
   out.sort((a,b)=>b.s-a.s);const keep=[];
   for(const p of out){if(!keep.some(q=>{const[x1,y1,w1,h1]=p.b,[x2,y2,w2,h2]=q.b,iw=Math.max(0,Math.min(x1+w1,x2+w2)-Math.max(x1,x2)),ih=Math.max(0,Math.min(y1+h1,y2+h2)-Math.max(y1,y2)),i=iw*ih;return i/(w1*h1+w2*h2-i)>.4||i/Math.min(w1*h1,w2*h2)>.65}))keep.push(p)}
