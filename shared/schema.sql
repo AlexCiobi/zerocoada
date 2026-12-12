@@ -3,7 +3,7 @@
 -- Fără chei străine, RLS oprit. Id-urile sunt text: seed-ul poate da id-uri citibile (bar-1, bar-1-cola, tr-12), restul primesc uuid.
 
 drop table if exists places, menu_items, lineup, transport, queues, crowd, users, reservations, orders,
-  transport_bookings, reports, alerts, messages, sos, sim_state, sim_runs, sensor_readings cascade;
+  transport_bookings, wallets, reports, alerts, messages, sos, sim_state, sim_runs, sensor_readings cascade;
 
 create table places (
   id text primary key,
@@ -113,7 +113,20 @@ create table transport_bookings (
   transport_id text not null,
   slot_at timestamptz not null,
   code text not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  status text not null default 'active' check (status in ('active','cancelled','boarded','no_show')),
+  deposit int not null default 5,
+  cancelled_at timestamptz
+);
+create unique index transport_bookings_one_active on transport_bookings (user_id) where status = 'active';
+
+-- Sold demo (bani simulați). Funcțiile book_transport / cancel_booking / board_booking / expire_no_shows
+-- sunt în shared/migrations/transport-book.sql (rulează-l după acest fișier).
+create table wallets (
+  user_id text primary key,
+  balance int not null default 100 check (balance >= 0),
+  held int not null default 0 check (held >= 0),
+  updated_at timestamptz not null default now()
 );
 
 create table reports (
@@ -188,14 +201,14 @@ do $$
 declare t text;
 begin
   foreach t in array array['places','menu_items','lineup','transport','queues','crowd','users','reservations','orders',
-    'transport_bookings','reports','alerts','messages','sos','sim_state','sim_runs'] loop
+    'transport_bookings','wallets','reports','alerts','messages','sos','sim_state','sim_runs'] loop
     execute format('alter table %I disable row level security', t);
     execute format('grant all on %I to anon, authenticated, service_role', t);
   end loop;
 end $$;
 
 -- Actualizări live (contractul, secțiunea 3).
-alter publication supabase_realtime add table places, menu_items, transport, queues, crowd, orders, messages, alerts, sos, sim_state, sim_runs;
+alter publication supabase_realtime add table places, menu_items, transport, queues, crowd, orders, messages, alerts, sos, sim_state, sim_runs, wallets, transport_bookings;
 alter table queues add column if not exists source text not null default 'sim';
 create table if not exists sensor_readings (
   id text primary key default gen_random_uuid()::text,
