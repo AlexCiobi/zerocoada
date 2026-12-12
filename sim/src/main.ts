@@ -97,7 +97,7 @@ async function main() {
   // continuăm de la ora din sim_state, nu de la 16:00
   const st0 = await must(db.from('sim_state').select('*').eq('id', 1).single(), 'sim_state') as SimState
   world.setAdoption(st0.mode === 'app' ? st0.adoption : 0)
-  world.run(Math.max(0, isoToMinute(st0.sim_time)))
+  world.run(Math.max(0, isoToMinute(st0.sim_time) || 0)) // NaN la sim_time lipsă -> 0
   console.log(`simulator pornit: ${data.places.length} locuri, ${data.transport.length} plecări`)
   for (;;) {
     const started = Date.now()
@@ -136,4 +136,4 @@ async function main() {
     await sleep(Math.max(0, 1000 - (Date.now() - started)))
   }
 }
-main()
+main().catch(e => { console.error(e.message); process.exit(1) })

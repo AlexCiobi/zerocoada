@@ -318,7 +318,12 @@ map.on('load', async () => {
   map.addLayer({ id: 'paths', type: 'line', source: 'paths', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': THEME.path, 'line-width': metres(11, 5) } })
   map.addSource('route', { type: 'geojson', data: fc([]) })
   const round = { 'line-cap': 'round', 'line-join': 'round' } as const
-  map.addLayer({ id: 'route', type: 'line', source: 'route', layout: round, paint: { 'line-color': THEME.accent, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 5, 19, 9] } })
+  // ca în Google Maps: banda verde are contur închis ca să se vadă peste alei, iar capătul e un punct clar
+  const isLine: maplibregl.FilterSpecification = ['==', ['geometry-type'], 'LineString'], isEnd: maplibregl.FilterSpecification = ['==', ['geometry-type'], 'Point']
+  map.addLayer({ id: 'route-casing', type: 'line', source: 'route', filter: isLine, layout: round, paint: { 'line-color': THEME.onAccent, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 8, 19, 14] } })
+  map.addLayer({ id: 'route', type: 'line', source: 'route', filter: isLine, layout: round, paint: { 'line-color': THEME.accent, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 5, 19, 9] } })
+  map.addLayer({ id: 'route-end', type: 'circle', source: 'route', filter: isEnd, paint: { 'circle-color': THEME.accent, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 6, 19, 10],
+    'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 3, 'circle-pitch-alignment': 'map' } })
   if (map.getSource('people')) map.addLayer({ id: 'people', type: 'circle', source: 'people', paint: {
     'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, 0.5, 18, 1.5, 20, 4],
     'circle-color': THEME.crowdDense, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 15, 0.12, 17.5, 0.3] } })
@@ -431,7 +436,8 @@ navEl.setAttribute('role', 'status'); document.body.append(navEl)
 const navText = document.createElement('span'), navEnd = Object.assign(document.createElement('button'), { type: 'button', className: 'end', textContent: 'Gata' })
 navEnd.addEventListener('click', () => clearRoute()); navEl.append(navText, navEnd)
 const metersBetween = (a: Coord, b: Coord) => Math.hypot((b[0] - a[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180), (b[1] - a[1]) * 111320)
-const drawRoute = (coords: Coord[]) => src('route')?.setData(fc([{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }]))
+const drawRoute = (coords: Coord[]) => src('route')?.setData(fc([{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } },
+  { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: coords[coords.length - 1] } }]))
 function updateNav() {
   if (!nav || !me) return
   const { lng, lat } = me.getLngLat(), here: Coord = [lng, lat]
@@ -450,10 +456,29 @@ function showRoute(coords: Coord[], placeId?: string, label?: string) {
   drawRoute(coords)
   // în aplicație banda e a lui Radu (INTERFATA.md): harta doar scurtează traseul
   if (mode === 'user') { if (placeId) tags.get(placeId)?.classList.add('on'); nav = { coords, name: label ?? places.find(p => p.id === placeId)?.name ?? 'destinație' }; navEl.hidden = embedded() && !label; updateNav() }
-  const b = new maplibregl.LngLatBounds(coords[0], coords[0]); coords.forEach(c => b.extend(c))
-  const desktop = innerWidth >= 900, pad = 60
-  map.fitBounds(b, { padding: desktop && openId ? { left: 460 + pad, top: INSET.top + pad, right: pad, bottom: INSET.bottom + pad } : { left: pad, right: pad, top: INSET.top + 90, bottom: INSET.bottom + (openId ? sheet.offsetHeight : 0) + pad },
-    pitch: map.getPitch(), bearing: map.getBearing(), maxZoom: 18, duration: calm ? 0 : 1000, easing: ease })
+  frameRoute(coords)
+}
+/** încadrează tot traseul (de la tine la destinație) în zona liberă dintre benzile aplicației, ca prezentarea traseului din Google Maps.
+ *  fitBounds aduna marginile aplicației de două ori (sunt deja în map.setPadding) și nu ținea cont de înclinare: de aici zoom-ul foarte departe */
+function frameRoute(coords: Coord[]) {
+  const c = map.getContainer(), side = Math.min(48, c.clientWidth * 0.12)
+  // +56 sus: eticheta destinației stă ridicată deasupra punctului
+  const box = { l: side, t: INSET.top + (navEl.hidden ? 24 : 76) + 56, r: c.clientWidth - side, b: c.clientHeight - INSET.bottom - 56 }
+  if (box.r - box.l < 50 || box.b - box.t < 50) return
+  const start = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }
+  // puțin înclinat: se văd clădirile 3D, dar drumul rămâne citeț de la un capăt la altul
+  map.jumpTo({ center: coords[coords.length - 1], zoom: 17, pitch: 35, bearing: start.bearing })
+  for (let i = 0; i < 6; i++) {
+    const xy = coords.map(q => map.project(q)), xs = xy.map(p => p.x), ys = xy.map(p => p.y)
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+    const mid = map.project(map.getCenter())
+    const center = map.unproject([mid.x + (x0 + x1) / 2 - (box.l + box.r) / 2, mid.y + (y0 + y1) / 2 - (box.t + box.b) / 2])
+    const k = Math.min((box.r - box.l) / Math.max(1, x1 - x0), (box.b - box.t) / Math.max(1, y1 - y0))
+    map.jumpTo({ center, zoom: Math.min(18.5, map.getZoom() + Math.log2(k)) })
+  }
+  const end = { center: map.getCenter(), zoom: map.getZoom(), pitch: 35, bearing: start.bearing }
+  if (calm) return
+  map.jumpTo(start); map.easeTo({ ...end, duration: 1000, easing: ease })
 }
 const clearRoute = () => { src('route')?.setData(fc([])); nav = null; navEl.hidden = true; tags.forEach((el, id) => id !== openId && el.classList.remove('on')) }
 
