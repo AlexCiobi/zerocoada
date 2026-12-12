@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   API_URL, MAP_URL, SCENARIOS, clock, db, requestRun,
-  type Alert, type CompareResult, type ForwardResult, type Plan, type Scenario, type SimState,
+  type CompareResult, type ForwardResult, type Plan, type Scenario, type SimState,
 } from './lib'
-import { MessageForm, PlacesControl, SimReports, SosList, TransportPanel, usePlaces } from './Ops'
+import { OpsPanel, usePlaces } from './Ops'
 
 const MOCK_STATE: SimState = {
   id: 1, running: true, mode: 'app', adoption: 0.7, speed: 60, scenario: 'none', reset_requested: false,
@@ -14,190 +14,222 @@ const mockCurve = (k: number) => Array.from({ length: 49 }, (_, i) => ({
   t: new Date(Date.parse('2027-07-10T20:00:00+03:00') + i * 600_000).toISOString(),
   avg_wait: +Math.max(0, k * (Math.sin(i / 4) + 1.2) * (i / 48 + 0.2)).toFixed(1),
 }))
+const NO_SIM = 'Simulatorul nu a răspuns. Pornește-l pe laptop: în folderul sim, npm run dev.'
+type Control = Partial<Pick<SimState, 'running' | 'mode' | 'adoption' | 'speed' | 'scenario' | 'reset_requested'>>
 
 export default function App() {
   const [st, setSt] = useState<SimState | null>(db ? null : MOCK_STATE)
   const [orders, setOrders] = useState(db ? 0 : 57)
-  const [alerts, setAlerts] = useState<Alert[]>(db ? [] : [
-    { id: 'm1', kind: 'long_queue', place_id: 'bar-1', title: 'Coadă lungă la Bar 1', detail: '18 min de așteptare', count: 1, status: 'open', created_at: '' },
-  ])
-  const [flash, setFlash] = useState<string | null>(null)
-  const [cmp, setCmp] = useState<CompareResult | null>(null)
-  const [busy, setBusy] = useState('')
-  const [what, setWhat] = useState<{ scenario: Scenario; fwd: ForwardResult; plan: Plan | null } | null>(null)
-  const [err, setErr] = useState('')
+  const [places, setPlaces] = usePlaces()
+  const [adopt, setAdopt] = useState<number | null>(null)
+  const [ctlErr, setCtlErr] = useState('')
+
+  // simulatorul e „viu” dacă ceasul a avansat în ultimele 4 secunde
+  const lastTick = useRef(0)
+  const [, setNow] = useState(0)
+  useEffect(() => { const iv = setInterval(() => setNow(n => n + 1), 1000); return () => clearInterval(iv) }, [])
+  useEffect(() => { lastTick.current = Date.now() }, [st?.sim_time])
+  const alive = !db || (!!st?.running && Date.now() - lastTick.current < 5000)
+
+  // harta trimite `ready` când s-a încărcat (contract, secțiunea 6); până atunci arătăm de ce lipsește
+  const [mapReady, setMapReady] = useState(false)
+  useEffect(() => {
+    const on = (e: MessageEvent) => { if (e.data?.source === 'zerocoada' && e.data?.type === 'ready') setMapReady(true) }
+    window.addEventListener('message', on)
+    return () => window.removeEventListener('message', on)
+  }, [])
+
   const prevAvg = useRef<number | null>(null)
   const [better, setBetter] = useState(false)
-  const [places, setPlaces] = usePlaces()
-  const bars = places.filter(p => p.type === 'bar').sort((a, b) => a.id.localeCompare(b.id, 'ro', { numeric: true }))
-  const [barId, setBarId] = useState('bar-2')
+  useEffect(() => {
+    if (!st) return
+    if (prevAvg.current != null && st.avg_wait_min !== prevAvg.current) setBetter(st.avg_wait_min < prevAvg.current)
+    prevAvg.current = st.avg_wait_min
+  }, [st?.avg_wait_min])
 
-  // date live
   useEffect(() => {
     if (!db) return
     const c = db
-    c.from('sim_state').select('*').eq('id', 1).single().then(r => r.data && setSt(r.data))
-    c.from('alerts').select('*').neq('status', 'closed').order('created_at', { ascending: false }).then(r => r.data && setAlerts(r.data))
-    const ch = c.channel('panou')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'sim_state' }, p => setSt(p.new as SimState))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'alerts' }, p => {
-        const a = p.new as Alert
-        setAlerts(list => [a, ...list.filter(x => x.id !== a.id)].filter(x => x.status !== 'closed'))
-        if (p.eventType === 'INSERT') { setFlash(a.id); setTimeout(() => setFlash(null), 900) }
-      })
-      .subscribe()
+    c.from('sim_state').select('*').eq('id', 1).single().then(r => { if (r.data) { setSt(r.data); lastTick.current = 0 } })
+    const ch = c.channel('panou-sim').on('postgres_changes', { event: '*', schema: 'public', table: 'sim_state' }, p => setSt(p.new as SimState)).subscribe()
     const countOrders = () => c.from('orders').select('id', { count: 'exact', head: true }).then(r => setOrders(r.count ?? 0))
     countOrders()
     const iv = setInterval(countOrders, 5000)
     return () => { c.removeChannel(ch); clearInterval(iv) }
   }, [])
 
-  useEffect(() => {
-    if (!st) return
-    if (prevAvg.current != null) setBetter(st.avg_wait_min < prevAvg.current)
-    prevAvg.current = st.avg_wait_min
-  }, [st?.avg_wait_min])
-
   // panoul scrie în sim_state doar coloanele lui
-  const control = async (patch: Partial<Pick<SimState, 'running' | 'mode' | 'adoption' | 'speed' | 'scenario' | 'reset_requested'>>) => {
+  const control = async (patch: Control) => {
+    setCtlErr('')
+    if (patch.running || patch.reset_requested) lastTick.current = Date.now() // îi dăm timp simulatorului să răspundă
     setSt(s => (s ? { ...s, ...patch } : s))
-    if (db) { const r = await db.from('sim_state').update(patch).eq('id', 1); if (r.error) setErr(r.error.message) }
+    if (db) { const r = await db.from('sim_state').update(patch).eq('id', 1); if (r.error) setCtlErr(`Comanda nu a ajuns: ${r.error.message}`) }
   }
+  const commitAdopt = () => { if (adopt != null) { control({ adoption: adopt }); setAdopt(null) } }
 
+  // ---------- fără vs cu aplicația ----------
+  const [cmp, setCmp] = useState<CompareResult | null>(null)
+  const [cmpState, setCmpState] = useState<{ busy?: boolean; err?: string }>({})
   const runCompare = async () => {
-    setBusy('compare'); setErr('')
+    setCmpState({ busy: true })
     try {
-      setCmp(db
-        ? await requestRun<CompareResult>({ kind: 'compare', scenario: 'none', minutes: 480, params: { adoption: st?.adoption ?? 0.7 } })
-        : { no_app: mockCurve(14), app: mockCurve(4), adoption: 0.7 })
-    } catch (e: any) { setErr(e.message) } finally { setBusy('') }
+      setCmp(db ? await requestRun<CompareResult>({ kind: 'compare', scenario: 'none', minutes: 480, params: { adoption: st?.adoption ?? 0.7 } }) : { no_app: mockCurve(14), app: mockCurve(4), adoption: 0.7 })
+      setCmpState({})
+    } catch (e: any) { setCmpState({ err: e.message === 'simulatorul nu a răspuns' ? NO_SIM : e.message }) }
   }
+  const chart = cmp ? cmp.no_app.map((p, i) => ({ t: clock(p.t), fara: p.avg_wait, cu: cmp.app[i]?.avg_wait })) : []
 
+  // ---------- ce se întâmplă dacă ----------
+  const bars = places.filter(p => p.type === 'bar').sort((a, b) => a.id.localeCompare(b.id, 'ro', { numeric: true }))
+  const [barId, setBarId] = useState('bar-2')
+  const [busy, setBusy] = useState<Scenario | null>(null)
+  const [what, setWhat] = useState<{ scenario: Scenario; fwd?: ForwardResult; plan?: Plan; err?: string; planErr?: string } | null>(null)
+  const placeName = (id: string) => places.find(p => p.id === id)?.name ?? id
   const runWhatIf = async (scenario: Scenario) => {
-    setBusy(scenario); setErr(''); setWhat(null)
+    setBusy(scenario); setWhat({ scenario })
+    let fwd: ForwardResult
     try {
-      const params = scenario === 'bar_closed' ? { place_id: barId } : {}
-      const fwd = db
-        ? await requestRun<ForwardResult>({ kind: 'forward', scenario, minutes: 30, params })
+      fwd = db
+        ? await requestRun<ForwardResult>({ kind: 'forward', scenario, minutes: 30, params: scenario === 'bar_closed' ? { place_id: barId } : {} })
         : { before: { avg_wait_min: 8.8, max_wait_min: 15, worst_place_id: 'food-4', people_leaving_30: 0 }, after: { avg_wait_min: 21, max_wait_min: 43, worst_place_id: 'food-1', people_leaving_30: 0 }, per_place: [], transport: [] }
-      setWhat({ scenario, fwd, plan: null })
+    } catch (e: any) { setWhat({ scenario, err: e.message === 'simulatorul nu a răspuns' ? NO_SIM : e.message }); setBusy(null); return }
+    setWhat({ scenario, fwd })
+    setBusy(null)
+    try {
       let plan: Plan
       if (db) {
         const r = await fetch(`${API_URL}/api/plan`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scenario, result: fwd }) })
-        if (!r.ok) throw new Error(`/api/plan: ${r.status}`)
+        if (!r.ok) throw new Error(String(r.status))
         plan = await r.json()
-      } else plan = { summary: 'Plan demo (MOCK).', actions: [{ title: 'Deschide 2 case la Mâncare 3', detail: 'E acoperit și are coadă mică.', place_id: 'food-3' }] }
+      } else plan = { summary: 'Mod demo: planul vine de la API când e conectat.', actions: [{ title: 'Deschide 2 case la Mâncare 3', detail: 'E acoperit și are coadă mică.', place_id: 'food-3' }] }
       setWhat({ scenario, fwd, plan })
-    } catch (e: any) { setErr(e.message) } finally { setBusy('') }
+    } catch {
+      setWhat({ scenario, fwd, planErr: `Planul nu a venit: API-ul nu răspunde la ${API_URL}/api/plan. Cifrele de mai sus sunt corecte.` })
+    }
   }
+  const label = (s: Scenario) => SCENARIOS.find(x => x.id === s)?.label ?? s
 
-  const sendTeam = async (a: Alert) => {
-    setAlerts(l => l.map(x => (x.id === a.id ? { ...x, status: 'team_sent' } : x)))
-    if (db) await db.from('alerts').update({ status: 'team_sent' }).eq('id', a.id)
-  }
-
-  const chart = cmp ? cmp.no_app.map((p, i) => ({ t: clock(p.t), fara: p.avg_wait, cu: cmp.app[i]?.avg_wait })) : []
+  const statusText = !db ? 'Mod demo, fără bază' : !st ? 'Mă conectez…' : !st.running ? 'Simulator oprit' : alive ? 'Simulator activ' : 'Simulatorul nu răspunde'
 
   return (
-    <div className="grid">
-      <div className="map"><iframe src={`${MAP_URL}?mode=admin`} title="Harta" /></div>
-      <div className="side">
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <h1 className="title">Panou · {clock(st?.sim_time)}</h1>
-          {!db && <span className="mock">Mock: fără chei Supabase</span>}
-        </div>
-
-        <div className="kpis">
-          <div className="card"><div className="label">Coada medie</div><div className={`big ${better ? 'good' : ''}`}>{st ? Math.round(st.avg_wait_min) : '-'}<small style={{ fontSize: 24 }}> MIN</small></div></div>
-          <div className="card"><div className="label">Redirecționați</div><div className="big">{st?.redirected ?? '-'}</div></div>
-          <div className="card"><div className="label">Pleacă în 30 min</div><div className="big">{st?.leaving_30 ?? '-'}</div></div>
-          <div className="card"><div className="label">Comenzi</div><div className="big">{orders}</div></div>
-        </div>
-
-        <div className="card">
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <div className="label">Fără aplicație vs cu aplicația</div>
-            <button className="pill" onClick={runCompare} disabled={!!busy}>{busy === 'compare' ? 'Calculez…' : 'Compară'}</button>
+    <div className="app">
+      <header className="top">
+        <div className="clock" aria-label="Ora festivalului">{clock(st?.sim_time)}</div>
+        <div className="status"><span className={`dot ${!db ? '' : alive ? 'on' : st?.running ? 'off' : ''}`} />{statusText}</div>
+        {db && st?.running && !alive && <span className="error" style={{ margin: 0 }}>{NO_SIM}</span>}
+        {ctlErr && <span className="error" style={{ margin: 0 }}>{ctlErr}</span>}
+        <div className="controls">
+          <div className="seg" role="group" aria-label="Simulator">
+            <button aria-pressed={!!st?.running} onClick={() => control({ running: true })}>Pornit</button>
+            <button aria-pressed={!st?.running} onClick={() => control({ running: false })}>Oprit</button>
           </div>
-          <div style={{ height: 180 }}>
-            {cmp && (
-              <ResponsiveContainer>
-                <LineChart data={chart}>
-                  <XAxis dataKey="t" stroke="#9A98A8" tick={{ fontSize: 11 }} interval={5} />
-                  <YAxis stroke="#9A98A8" tick={{ fontSize: 11 }} width={30} />
-                  <Tooltip contentStyle={{ background: '#15151E', border: '1px solid #2A2A3A' }} />
-                  <Line dataKey="fara" name="fără aplicație" stroke="#9A98A8" strokeDasharray="4 4" dot={false} />
-                  <Line dataKey="cu" name="cu aplicația" stroke="#D4FF3A" strokeWidth={3} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
+          <div className="seg" role="group" aria-label="Mod">
+            <button aria-pressed={st?.mode === 'no_app'} onClick={() => control({ mode: 'no_app' })}>Fără aplicație</button>
+            <button aria-pressed={st?.mode === 'app'} onClick={() => control({ mode: 'app' })}>Cu aplicația</button>
+          </div>
+          <label className="adopt">
+            Folosesc aplicația <b>{Math.round((adopt ?? st?.adoption ?? 0) * 100)}%</b>
+            <input type="range" min={0} max={1} step={0.1} value={adopt ?? st?.adoption ?? 0} disabled={st?.mode !== 'app'}
+              onChange={e => setAdopt(+e.target.value)} onPointerUp={commitAdopt} onKeyUp={commitAdopt} onBlur={commitAdopt} />
+          </label>
+          <div className="seg" role="group" aria-label="Viteză">
+            <button aria-pressed={st?.speed !== 300} onClick={() => control({ speed: 60 })}>x60</button>
+            <button aria-pressed={st?.speed === 300} onClick={() => control({ speed: 300 })}>x300</button>
+          </div>
+          <button className="btn" onClick={() => confirm('Pornește noaptea din nou de la 20:00?') && control({ reset_requested: true })}>De la capăt</button>
+        </div>
+      </header>
+
+      <main className="main">
+        <div className="left">
+          <div className="map">
+            <iframe src={`${MAP_URL}?mode=admin`} title="Harta festivalului" style={{ visibility: mapReady ? 'visible' : 'hidden' }} />
+            {!mapReady && (
+              <div className="map-wait">
+                <div className="title">Harta</div>
+                <p className="hint">Apare aici când se încarcă de la {MAP_URL}. Dacă nu apare, harta nu e publicată încă.</p>
+              </div>
             )}
           </div>
+          <OpsPanel places={places} setPlaces={setPlaces} />
         </div>
 
-        <div className="card">
-          <div className="label">Simulator</div>
-          <div className="row" style={{ marginTop: 8 }}>
-            <button className={`pill ${st?.running ? 'active' : ''}`} onClick={() => control({ running: !st?.running })}>{st?.running ? 'Pornit' : 'Oprit'}</button>
-            <button className={`pill ${st?.mode === 'app' ? 'active' : ''}`} onClick={() => control({ mode: st?.mode === 'app' ? 'no_app' : 'app' })}>{st?.mode === 'app' ? 'Cu aplicația' : 'Fără aplicație'}</button>
-            <button className={`pill ${st?.speed === 300 ? 'active' : ''}`} onClick={() => control({ speed: st?.speed === 300 ? 60 : 300 })}>x{st?.speed ?? 60}</button>
-            <button className="pill" onClick={() => control({ reset_requested: true })}>De la capăt</button>
+        <aside className="right">
+          {!db && <span className="mock">Mod demo: cifrele sunt false până pui cheile Supabase în dashboard/.env.</span>}
+          <div className="kpis">
+            <div className="card"><div className="label">Coada medie</div><div className={`big ${better ? 'good' : ''}`}>{st ? Math.round(st.avg_wait_min) : '–'}<small>min</small></div></div>
+            <div className="card"><div className="label">Redirecționați</div><div className="big">{st?.redirected ?? '–'}</div></div>
+            <div className="card"><div className="label">Pleacă în 30 min</div><div className="big">{st?.leaving_30 ?? '–'}</div></div>
+            <div className="card"><div className="label">Comenzi</div><div className="big">{orders}</div></div>
           </div>
-          <div className="row" style={{ marginTop: 12 }}>
-            <span className="label">Folosesc aplicația: {Math.round((st?.adoption ?? 0) * 100)}%</span>
-            <input type="range" min={0} max={1} step={0.1} value={st?.adoption ?? 0} onChange={e => control({ adoption: +e.target.value })} />
-          </div>
-        </div>
 
-        <div className="card">
-          <div className="label">Ce se întâmplă dacă</div>
-          <div className="row" style={{ marginTop: 8 }}>
-            {SCENARIOS.map(s => (
-              <button key={s.id} className={`pill ${what?.scenario === s.id || busy === s.id ? 'hot' : ''}`} onClick={() => runWhatIf(s.id)} disabled={!!busy}>{s.label}</button>
-            ))}
-          </div>
-          <div className="row" style={{ marginTop: 8 }}>
-            <span className="label">Barul închis:</span>
-            <select className="field" value={barId} onChange={e => setBarId(e.target.value)}>
-              {bars.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
-          </div>
-          {what && (
-            <div style={{ marginTop: 12 }}>
-              <div className="row" style={{ gap: 24 }}>
-                <div><div className="label">Acum</div><div className="big" style={{ fontSize: 40 }}>{Math.round(what.fwd.before.avg_wait_min)} MIN</div></div>
-                <div><div className="label">Peste 30 min</div><div className="big" style={{ fontSize: 40, color: 'var(--hot)' }}>{Math.round(what.fwd.after.avg_wait_min)} MIN</div></div>
-              </div>
-              {what.plan ? (
-                <>
-                  <p>{what.plan.summary}</p>
-                  {what.plan.actions.map((a, i) => <div key={i} className="alert" style={{ marginTop: 8, borderLeftColor: 'var(--accent)' }}><b>{a.title}</b><br />{a.detail}</div>)}
-                </>
-              ) : <p className="label">Scriu planul…</p>}
+          <section className="card">
+            <div className="head">
+              <h2 className="title">Fără vs cu aplicația</h2>
+              <button className={`btn ${cmpState.busy ? 'loading' : ''}`} onClick={runCompare} disabled={cmpState.busy}>{cmpState.busy ? 'Se calculează…' : cmp ? 'Recalculează' : 'Compară'}</button>
             </div>
-          )}
-        </div>
-
-        <SosList />
-
-        <div className="card">
-          <div className="label">Alerte</div>
-          {alerts.length === 0 && <p className="label">Nicio alertă</p>}
-          {alerts.map(a => (
-            <div key={a.id} className={`alert ${flash === a.id ? 'flash' : ''}`} style={{ marginTop: 8 }}>
-              <div className="row" style={{ justifyContent: 'space-between' }}>
-                <b>{a.title}{a.count > 1 ? ` · ${a.count} raportări` : ''}</b>
-                {a.status === 'open' ? <button className="pill" onClick={() => sendTeam(a)}>Trimite echipă</button> : <span className="label">Echipă trimisă</span>}
+            {cmp ? (
+              <div style={{ height: 180 }}>
+                <ResponsiveContainer>
+                  <LineChart data={chart} margin={{ top: 8, right: 20, left: 0, bottom: 0 }}>
+                    <XAxis dataKey="t" stroke="#9A98A8" tick={{ fontSize: 11 }} interval={11} tickLine={false} />
+                    <YAxis stroke="#9A98A8" tick={{ fontSize: 11 }} width={28} tickLine={false} axisLine={false} unit="" />
+                    <Tooltip contentStyle={{ background: '#15151E', border: '1px solid #2A2A3A', borderRadius: 14 }} formatter={(v) => `${v} min`} />
+                    <Line dataKey="fara" name="fără aplicație" stroke="#9A98A8" strokeDasharray="4 4" dot={false} isAnimationActive={false} />
+                    <Line dataKey="cu" name={`cu aplicația (${Math.round(cmp.adoption * 100)}%)`} stroke="#D4FF3A" strokeWidth={3} dot={false} isAnimationActive={false} />
+                  </LineChart>
+                </ResponsiveContainer>
               </div>
-              <div style={{ color: 'var(--muted)' }}>{a.detail}</div>
+            ) : <p className="hint">Rulează aceeași noapte de două ori, o dată fără aplicație și o dată cu ea, și arată coada medie în minute.</p>}
+            {cmp && <p className="hint">Linia punctată: fără aplicație. Linia verde: cu aplicația.</p>}
+            {cmpState.err && <p className="error">{cmpState.err}</p>}
+          </section>
+
+          <section className="card">
+            <div className="head"><h2 className="title">Ce se întâmplă dacă</h2></div>
+            <div className="chips">
+              {SCENARIOS.map(s => (
+                <button key={s.id} className={`btn ${what?.scenario === s.id ? 'hot' : ''} ${busy === s.id ? 'loading' : ''}`} onClick={() => runWhatIf(s.id)} disabled={busy !== null && busy !== s.id}>
+                  {busy === s.id ? 'Se simulează…' : s.label}
+                </button>
+              ))}
             </div>
-          ))}
-        </div>
-        <TransportPanel />
-        <PlacesControl places={places} setPlaces={setPlaces} />
-        <MessageForm />
-        <SimReports places={places} />
-        {err && <div className="alert">{err}</div>}
-      </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
+              <span className="hint" style={{ margin: 0 }}>Pentru „Bar închis”:</span>
+              <select className="field" value={barId} onChange={e => setBarId(e.target.value)} aria-label="Barul care se închide">
+                {bars.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </div>
+            {what && (
+              <div className="result">
+                <div className="head" style={{ marginBottom: 8 }}>
+                  <span className="label">{label(what.scenario)}{what.scenario === 'bar_closed' ? `: ${placeName(barId)}` : ''}, peste 30 de minute</span>
+                  <button className="btn icon" onClick={() => setWhat(null)} aria-label="Închide rezultatul">×</button>
+                </div>
+                {what.err && <p className="error">{what.err}</p>}
+                {!what.fwd && !what.err && <p className="hint">Simulatorul rulează 30 de minute înainte…</p>}
+                {what.fwd && (
+                  <>
+                    <div className="compare">
+                      <div><div className="label">Coada medie acum</div><div className="big">{Math.round(what.fwd.before.avg_wait_min)}<small>min</small></div></div>
+                      <div><div className="label">Peste 30 min</div><div className="big" style={{ color: what.fwd.after.avg_wait_min > what.fwd.before.avg_wait_min ? 'var(--hot)' : 'var(--ok)' }}>{Math.round(what.fwd.after.avg_wait_min)}<small>min</small></div></div>
+                    </div>
+                    <p className="hint">Cel mai rău: {placeName(what.fwd.after.worst_place_id)}, {Math.round(what.fwd.after.max_wait_min)} min.</p>
+                    {what.plan && (
+                      <div style={{ marginTop: 12 }}>
+                        <p style={{ margin: '0 0 4px' }}>{what.plan.summary}</p>
+                        {what.plan.actions.map((a, i) => <div key={i} className="action"><b>{a.title}</b><span>{a.detail}</span></div>)}
+                      </div>
+                    )}
+                    {!what.plan && !what.planErr && <p className="hint">Se scrie planul de acțiuni…</p>}
+                    {what.planErr && <p className="error">{what.planErr}</p>}
+                  </>
+                )}
+              </div>
+            )}
+          </section>
+        </aside>
+      </main>
     </div>
   )
 }

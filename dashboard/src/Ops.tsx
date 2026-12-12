@@ -1,7 +1,8 @@
-// Panourile de operare (P1): SOS, mesaje pe zone, case deschise/închise, transport, raportări simulate.
-import { useEffect, useState } from 'react'
+// Operarea de sub hartă: alerte + SOS, locuri și case, transport, mesaj, raportări simulate.
+import { useEffect, useRef, useState } from 'react'
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { API_URL, REPORT_KINDS, ZONES, clock, db, type Message, type Place, type ReportKind, type Sos, type Transport, type Zone } from './lib'
+import type { Queue } from '../../shared/types'
+import { API_URL, REPORT_KINDS, ZONES, clock, db, type Alert, type Message, type Place, type ReportKind, type Sos, type Transport, type Zone } from './lib'
 import { MOCK_PLACES, MOCK_SOS, MOCK_TRANSPORT } from './mock'
 
 // rândurile unui tabel, live (actualizări pornite în contract), sau mock fără chei
@@ -22,93 +23,119 @@ export function useLive<T extends Record<string, any>>(table: string, mock: T[],
   return [rows, setRows]
 }
 
-export const usePlaces = () => useLive<Place>('places', MOCK_PLACES)
+const MOCK_ALERTS: Alert[] = [{ id: 'm1', kind: 'long_queue', place_id: 'bar-1', title: 'Coadă lungă la Bar 1', detail: '18 min de așteptare', count: 1, status: 'open', created_at: '2027-07-10T22:31:00+03:00' }]
+const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id, 'ro', { numeric: true })
+const SERVICE: Place['type'][] = ['bar', 'food', 'wc', 'water', 'topup']
+const qColor = (m: number) => (m < 5 ? 'var(--ok)' : m <= 12 ? 'var(--mid)' : 'var(--bad)')
 
-// ---------- SOS: roșu, deasupra alertelor ----------
-export function SosList() {
+type Tab = 'alerts' | 'places' | 'transport' | 'message' | 'reports'
+
+export function OpsPanel({ places, setPlaces }: { places: Place[]; setPlaces: (f: (l: Place[]) => Place[]) => void }) {
+  const [tab, setTab] = useState<Tab>('alerts')
+  const [alerts, setAlerts] = useLive<Alert>('alerts', MOCK_ALERTS)
   const [sos, setSos] = useLive<Sos>('sos', MOCK_SOS)
-  const open = sos.filter(s => s.status === 'open').sort((a, b) => b.created_at.localeCompare(a.created_at))
-  const done = async (s: Sos) => {
-    setSos(l => l.map(x => (x.id === s.id ? { ...x, status: 'closed' } : x)))
-    if (db) await db.from('sos').update({ status: 'closed' }).eq('id', s.id)
-  }
-  const label = { medical: 'Medical', lost: 'Pierdut', other: 'Altceva' } as const
-  if (!open.length) return null
+  const open = alerts.filter(a => a.status === 'open').length + sos.filter(s => s.status === 'open').length
+  const tabs: [Tab, string][] = [['alerts', 'Alerte'], ['places', 'Locuri și case'], ['transport', 'Transport'], ['message', 'Mesaj'], ['reports', 'Raportări simulate']]
   return (
-    <div className="card" style={{ borderColor: 'var(--hot)' }}>
-      <div className="label" style={{ color: 'var(--hot)' }}>SOS · {open.length}</div>
-      {open.map(s => (
-        <div key={s.id} className="alert" style={{ marginTop: 8, background: 'var(--hot)', color: 'var(--text)' }}>
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <b>{label[s.kind]} · {clock(s.created_at)}</b>
-            <button className="pill" onClick={() => done(s)}>Rezolvat</button>
-          </div>
-          {s.lat != null && <div>{s.lat.toFixed(5)}, {s.lng?.toFixed(5)}</div>}
+    <section className="card ops">
+      <div className="tabs" role="tablist">
+        {tabs.map(([id, name]) => (
+          <button key={id} role="tab" className="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+            {name}{id === 'alerts' && open > 0 && <span className="count">{open}</span>}
+          </button>
+        ))}
+      </div>
+      <div className="pane">
+        {tab === 'alerts' && <AlertsPane alerts={alerts} setAlerts={setAlerts} sos={sos} setSos={setSos} places={places} />}
+        {tab === 'places' && <PlacesPane places={places} setPlaces={setPlaces} />}
+        {tab === 'transport' && <TransportPane />}
+        {tab === 'message' && <MessagePane />}
+        {tab === 'reports' && <ReportsPane places={places} />}
+      </div>
+    </section>
+  )
+}
+
+// ---------- alerte, cu SOS deasupra, în roșu ----------
+function AlertsPane({ alerts, setAlerts, sos, setSos, places }: {
+  alerts: Alert[]; setAlerts: (f: (l: Alert[]) => Alert[]) => void; sos: Sos[]; setSos: (f: (l: Sos[]) => Sos[]) => void; places: Place[]
+}) {
+  const seen = useRef<Set<string> | null>(null)
+  const [flash, setFlash] = useState<string | null>(null)
+  useEffect(() => {
+    if (seen.current) { const fresh = alerts.find(a => !seen.current!.has(a.id)); if (fresh) { setFlash(fresh.id); setTimeout(() => setFlash(null), 1000) } }
+    if (alerts.length || !db) seen.current = new Set(alerts.map(a => a.id))
+  }, [alerts])
+  const name = (id: string) => places.find(p => p.id === id)?.name ?? id
+  const openSos = sos.filter(s => s.status === 'open').sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const list = alerts.filter(a => a.status !== 'closed').sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const sosLabel = { medical: 'Urgență medicală', lost: 'Om pierdut', other: 'Cerere de ajutor' } as const
+
+  const closeSos = async (s: Sos) => { setSos(l => l.map(x => (x.id === s.id ? { ...x, status: 'closed' } : x))); if (db) await db.from('sos').update({ status: 'closed' }).eq('id', s.id) }
+  const sendTeam = async (a: Alert) => { setAlerts(l => l.map(x => (x.id === a.id ? { ...x, status: 'team_sent' } : x))); if (db) await db.from('alerts').update({ status: 'team_sent' }).eq('id', a.id) }
+
+  if (!openSos.length && !list.length) return <p className="empty">Nicio problemă deschisă. Alertele apar aici singure când o coadă trece de 15 minute sau când oamenii raportează ceva.</p>
+  return (
+    <>
+      {openSos.map(s => (
+        <div key={s.id} className="sos">
+          <div style={{ flex: 1 }}><b>{sosLabel[s.kind]}</b> la {clock(s.created_at)}{s.lat != null && <> · {s.lat.toFixed(5)}, {s.lng?.toFixed(5)}</>}</div>
+          <button className="btn" onClick={() => closeSos(s)}>Rezolvat</button>
         </div>
       ))}
-    </div>
+      <div style={{ marginTop: openSos.length ? 8 : 0 }}>
+        {list.map(a => (
+          <div key={a.id} className={`row alert-row ${flash === a.id ? 'flash' : ''}`}>
+            <div className="grow">
+              <div className="name">{a.title}{a.count > 1 && <span className="sub"> · de {a.count} ori</span>}</div>
+              <div className="sub">{name(a.place_id)} · {a.detail ?? ''} · {clock(a.created_at)}</div>
+            </div>
+            {a.status === 'open'
+              ? <button className="btn primary" onClick={() => sendTeam(a)}>Trimite echipă</button>
+              : <span className="sub">Echipă trimisă</span>}
+          </div>
+        ))}
+      </div>
+    </>
   )
 }
 
-// ---------- mesaj pe zonă (scrie în messages) ----------
-export function MessageForm() {
-  const [zone, setZone] = useState<Zone | null>(null)
-  const [kind, setKind] = useState<Message['kind']>('info')
-  const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
-  const [sent, setSent] = useState('')
-  const send = async () => {
-    if (!title.trim()) return
-    const row = { zone, title: title.trim(), body: body.trim() || null, kind }
-    if (db) { const r = await db.from('messages').insert(row); if (r.error) { setSent(r.error.message); return } }
-    setSent(`Trimis: ${row.title}`); setTitle(''); setBody('')
-  }
-  return (
-    <div className="card">
-      <div className="label">Mesaj</div>
-      <div className="row" style={{ marginTop: 8 }}>
-        {ZONES.map(z => <button key={z.label} className={`pill ${zone === z.id ? 'active' : ''}`} onClick={() => setZone(z.id)}>{z.label}</button>)}
-      </div>
-      <div className="row" style={{ marginTop: 8 }}>
-        {(['info', 'offer', 'warning'] as const).map(k => <button key={k} className={`pill ${kind === k ? 'active' : ''}`} onClick={() => setKind(k)}>{{ info: 'Info', offer: 'Ofertă', warning: 'Avertizare' }[k]}</button>)}
-      </div>
-      <input className="field" placeholder="Titlu" value={title} onChange={e => setTitle(e.target.value)} />
-      <textarea className="field" placeholder="Text (opțional)" value={body} onChange={e => setBody(e.target.value)} rows={2} />
-      <div className="row" style={{ marginTop: 8, justifyContent: 'space-between' }}>
-        <span className="label">{sent}</span>
-        <button className="pill primary" onClick={send}>Trimite</button>
-      </div>
-    </div>
-  )
-}
-
-// ---------- deschis/închis și numărul de case (panoul scrie doar open și servers) ----------
-export function PlacesControl({ places, setPlaces }: { places: Place[]; setPlaces: (f: (l: Place[]) => Place[]) => void }) {
-  const list = places.filter(p => ['bar', 'food', 'wc', 'water', 'topup'].includes(p.type)).sort((a, b) => a.id.localeCompare(b.id, 'ro', { numeric: true }))
+// ---------- locuri: coada acum, deschis/închis, case (panoul scrie doar open și servers) ----------
+function PlacesPane({ places, setPlaces }: { places: Place[]; setPlaces: (f: (l: Place[]) => Place[]) => void }) {
+  const [queues] = useLive<Queue>('queues', [], 'place_id')
+  const wait = new Map(queues.map(q => [q.place_id, q.wait_min]))
+  const list = places.filter(p => SERVICE.includes(p.type)).sort(byId)
   const patch = async (p: Place, ch: Partial<Pick<Place, 'open' | 'servers'>>) => {
     setPlaces(l => l.map(x => (x.id === p.id ? { ...x, ...ch } : x)))
     if (db) await db.from('places').update(ch).eq('id', p.id)
   }
+  if (!list.length) return <p className="empty">Nu sunt locuri în bază. Rulează seed-ul din sim/.</p>
   return (
-    <div className="card">
-      <div className="label">Locuri și case</div>
-      {list.map(p => (
-        <div key={p.id} className="row" style={{ justifyContent: 'space-between', marginTop: 8 }}>
-          <span style={{ opacity: p.open ? 1 : 0.5 }}>{p.name}</span>
-          <div className="row">
-            <button className="pill small" onClick={() => patch(p, { servers: Math.max(1, p.servers - 1) })}>−</button>
-            <span className="label" style={{ minWidth: 56, textAlign: 'center' }}>{p.servers} case</span>
-            <button className="pill small" onClick={() => patch(p, { servers: p.servers + 1 })}>+</button>
-            <button className={`pill small ${p.open ? 'active' : 'hot'}`} onClick={() => patch(p, { open: !p.open })}>{p.open ? 'Deschis' : 'Închis'}</button>
+    <>
+      {list.map(p => {
+        const w = wait.get(p.id) ?? 0
+        return (
+          <div key={p.id} className={`row ${p.open ? '' : 'closed'}`}>
+            <div className="grow name">{p.name}</div>
+            <span className="queue">{p.open ? <><i style={{ background: qColor(w) }} />{Math.round(w)} min</> : <span className="sub">închis</span>}</span>
+            <div className="stepper" aria-label={`Case la ${p.name}`}>
+              <button onClick={() => patch(p, { servers: Math.max(1, p.servers - 1) })} aria-label="O casă mai puțin">−</button>
+              <span>{p.servers} {p.servers === 1 ? 'casă' : 'case'}</span>
+              <button onClick={() => patch(p, { servers: p.servers + 1 })} aria-label="O casă în plus">+</button>
+            </div>
+            <div className="seg danger" style={{ height: 40 }}>
+              <button aria-pressed={p.open} onClick={() => !p.open && patch(p, { open: true })} style={p.open ? { background: 'var(--accent)', color: 'var(--accentText)' } : undefined}>Deschis</button>
+              <button aria-pressed={!p.open} onClick={() => p.open && patch(p, { open: false })}>Închis</button>
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
+        )
+      })}
+    </>
   )
 }
 
-// ---------- transport: plecări față de locuri, pe sferturi de oră ----------
-export function TransportPanel() {
+// ---------- transport: câți vor să plece față de locuri, pe sfert de oră ----------
+function TransportPane() {
   const [rows] = useLive<Transport>('transport', MOCK_TRANSPORT)
   const slots = new Map<string, { t: string; plecari: number; locuri: number }>()
   for (const r of [...rows].sort((a, b) => a.departs_at.localeCompare(b.departs_at))) {
@@ -120,60 +147,95 @@ export function TransportPanel() {
     slots.set(k, s)
   }
   const data = [...slots.values()]
+  const short = data.filter(d => d.plecari > d.locuri)
+  if (!data.length) return <p className="empty">Nu sunt plecări în bază. Rulează seed-ul din sim/.</p>
   return (
-    <div className="card">
-      <div className="label">Plecări față de locuri, pe sfert de oră</div>
-      <div style={{ height: 180 }}>
+    <>
+      <p className="hint" style={{ marginTop: 0 }}>
+        {short.length ? <>Nu ajung locurile la {short.map(s => s.t).join(', ')}.</> : 'Locurile ajung la toate plecările.'}
+        {' '}Gri = locuri, verde = câți vor să plece, roșu = mai mulți decât locurile.
+      </p>
+      <div style={{ height: 200 }}>
         <ResponsiveContainer>
-          <BarChart data={data}>
-            <XAxis dataKey="t" stroke="#9A98A8" tick={{ fontSize: 11 }} interval={1} />
-            <YAxis stroke="#9A98A8" tick={{ fontSize: 11 }} width={36} />
-            <Tooltip contentStyle={{ background: '#15151E', border: '1px solid #2A2A3A' }} />
-            <Bar dataKey="locuri" name="locuri" fill="#1F1F2B" />
-            <Bar dataKey="plecari" name="vor să plece">
+          <BarChart data={data} barGap={-14}>
+            <XAxis dataKey="t" stroke="#9A98A8" tick={{ fontSize: 11 }} interval={1} tickLine={false} />
+            <YAxis stroke="#9A98A8" tick={{ fontSize: 11 }} width={40} tickLine={false} axisLine={false} />
+            <Tooltip cursor={{ fill: '#1F1F2B' }} contentStyle={{ background: '#15151E', border: '1px solid #2A2A3A', borderRadius: 14 }} />
+            <Bar dataKey="locuri" name="locuri" fill="#2A2A3A" barSize={14} radius={[4, 4, 0, 0]} />
+            <Bar dataKey="plecari" name="vor să plece" barSize={14} radius={[4, 4, 0, 0]}>
               {data.map((d, i) => <Cell key={i} fill={d.plecari > d.locuri ? '#FF4D4D' : '#D4FF3A'} />)}
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+      </div>
+    </>
+  )
+}
+
+// ---------- mesaj pe zonă (scrie în messages) ----------
+function MessagePane() {
+  const [zone, setZone] = useState<Zone | null>(null)
+  const [kind, setKind] = useState<Message['kind']>('info')
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [state, setState] = useState<{ ok?: string; err?: string; busy?: boolean }>({})
+  const send = async () => {
+    const row = { zone, title: title.trim(), body: body.trim() || null, kind }
+    setState({ busy: true })
+    if (db) { const r = await db.from('messages').insert(row); if (r.error) { setState({ err: `Mesajul nu a plecat: ${r.error.message}` }); return } }
+    setState({ ok: `Trimis către ${ZONES.find(z => z.id === zone)?.label.toLowerCase()}: „${row.title}”` }); setTitle(''); setBody('')
+  }
+  return (
+    <div className="form">
+      <div className="chips">
+        {ZONES.map(z => <button key={z.label} className={`btn ${zone === z.id ? 'primary' : ''}`} onClick={() => setZone(z.id)}>{z.label}</button>)}
+      </div>
+      <div className="seg" style={{ width: 'fit-content' }}>
+        {(['info', 'offer', 'warning'] as const).map(k => <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{{ info: 'Info', offer: 'Ofertă', warning: 'Avertizare' }[k]}</button>)}
+      </div>
+      <input className="field" placeholder="Titlu, de exemplu: Apă gratuită la Bar 3" value={title} onChange={e => setTitle(e.target.value)} />
+      <textarea className="field" placeholder="Detalii (opțional)" value={body} onChange={e => setBody(e.target.value)} rows={2} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <button className="btn primary" onClick={send} disabled={!title.trim() || state.busy}>{state.busy ? 'Se trimite…' : 'Trimite mesajul'}</button>
+        {state.ok && <span className="hint" style={{ margin: 0 }}>{state.ok}</span>}
+        {state.err && <span className="error" style={{ margin: 0 }}>{state.err}</span>}
       </div>
     </div>
   )
 }
 
 // ---------- raportări simulate: 40 de apeluri /api/report ----------
-export function SimReports({ places }: { places: Place[] }) {
-  const choices = places.filter(p => ['bar', 'food', 'wc', 'water', 'topup'].includes(p.type)).sort((a, b) => a.id.localeCompare(b.id, 'ro', { numeric: true }))
+function ReportsPane({ places }: { places: Place[] }) {
+  const choices = places.filter(p => SERVICE.includes(p.type)).sort(byId)
   const [placeId, setPlaceId] = useState('')
   const [kind, setKind] = useState<ReportKind>('out_of_stock')
-  const [status, setStatus] = useState('')
+  const [state, setState] = useState<{ msg?: string; err?: boolean; busy?: boolean }>({})
   const pid = placeId || choices[0]?.id || ''
   const go = async () => {
-    if (!pid) return
-    if (!db) { setStatus('MOCK: 40 de raportări (fără API)'); return }
-    setStatus('Trimit…')
+    if (!db) { setState({ msg: 'Mod demo: fără bază nu se trimite nimic.' }); return }
+    setState({ busy: true })
     let ok = 0
     await Promise.all(Array.from({ length: 40 }, async () => {
-      const r = await fetch(`${API_URL}/api/report`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: crypto.randomUUID(), place_id: pid, kind }),
-      }).catch(() => null)
+      const r = await fetch(`${API_URL}/api/report`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: crypto.randomUUID(), place_id: pid, kind }) }).catch(() => null)
       if (r?.ok) ok++
     }))
-    setStatus(`${ok}/40 raportări trimise`)
+    setState(ok ? { msg: `${ok} din 40 de raportări au ajuns. Alerta grupată apare în Alerte.` } : { msg: `Nicio raportare nu a ajuns: API-ul nu răspunde la ${API_URL}/api/report.`, err: true })
   }
   return (
-    <div className="card">
-      <div className="label">Raportări simulate</div>
-      <div className="row" style={{ marginTop: 8 }}>
-        <select className="field" value={pid} onChange={e => setPlaceId(e.target.value)}>
+    <div className="form">
+      <p className="hint" style={{ marginTop: 0 }}>Trimite 40 de raportări de la oameni diferiți pentru același loc, ca să vezi cum se grupează într-o singură alertă.</p>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+        <select className="field" value={pid} onChange={e => setPlaceId(e.target.value)} aria-label="Locul">
           {choices.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <select className="field" value={kind} onChange={e => setKind(e.target.value as ReportKind)}>
+        <select className="field" value={kind} onChange={e => setKind(e.target.value as ReportKind)} aria-label="Problema">
           {REPORT_KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
         </select>
-        <button className="pill" onClick={go}>Trimite 40</button>
+        <button className="btn primary" onClick={go} disabled={!pid || state.busy}>{state.busy ? 'Se trimit…' : 'Trimite 40 de raportări'}</button>
       </div>
-      {status && <div className="label" style={{ marginTop: 8 }}>{status}</div>}
+      {state.msg && <p className={state.err ? 'error' : 'hint'}>{state.msg}</p>}
     </div>
   )
 }
+
+export const usePlaces = () => useLive<Place>('places', MOCK_PLACES)

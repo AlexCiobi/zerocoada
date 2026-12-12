@@ -2,6 +2,7 @@
 import { db, must } from './db'
 import type { Scenario, SimRun, SimState } from '../../shared/types'
 import { World, type WorldData } from './world'
+import { isoToMinute } from './time'
 
 const SEED = 42
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
@@ -77,6 +78,10 @@ async function handleRuns() {
 async function main() {
   data = await loadFromDb()
   world = new World(data, SEED, 0)
+  // continuăm de la ora din sim_state, nu de la 20:00
+  const st0 = await must(db.from('sim_state').select('*').eq('id', 1).single(), 'sim_state') as SimState
+  world.setAdoption(st0.mode === 'app' ? st0.adoption : 0)
+  world.run(Math.max(0, isoToMinute(st0.sim_time)))
   console.log(`simulator pornit: ${data.places.length} locuri, ${data.transport.length} plecări`)
   for (;;) {
     const started = Date.now()
