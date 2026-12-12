@@ -123,7 +123,9 @@ export function crowdZones(places: Place[]): Feature<Polygon>[] {
 
 type XY = [number, number]
 // un obiect de decor pus de three.js (models.ts): poziție, rotație (rad), mărime și culoare opționale
-export type Spot = { lng: number; lat: number; a?: number; s?: number; sz?: number; color?: string; kind?: string }
+/** walk: omul merge pe linia aleii (lng/lat), pornind de la s0 metri, cu v m/s (semnul = sensul), la off metri lateral de mijloc */
+export type Walk = { line: number[][]; s0: number; v: number; off: number }
+export type Spot = { lng: number; lat: number; a?: number; s?: number; sz?: number; color?: string; kind?: string; id?: string; walk?: Walk }
 const rng = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
 // cadru local în metri în jurul unui punct (x spre est, y spre nord)
 const frame = (o: { lng: number; lat: number }) => {
@@ -258,12 +260,13 @@ const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
 const CALM = rgb(THEME.crowdCalm), HOT = rgb(THEME.crowdDense)
 const FRONT: Partial<Record<Place['type'], number>> = { bar: -3, food: -4, wc: -2.4, water: -3, topup: -3, gate: -1.5 }
 
-export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string, QueueInfo>, angles: Map<string, number>, pathPts: number[][]): Spot[] {
+export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string, QueueInfo>, angles: Map<string, number>, lines: number[][][]): Spot[] {
   const out: Spot[] = []
   if (!places.length) return out
   const { kx, ky } = metersToLngLat(places[0].lat)
   // a = încotro privește omul (spre tejghea / scenă), cu o abatere mică
-  const figure = (lng: number, lat: number, color: string, s: number, a = 0) => out.push({ lng, lat, color, s, a: a + (((lng * 1e7) % 7) - 3.5) * 0.08, kind: 'person' })
+  // id stabil (grup:index): același om rămâne același între actualizări, deci apare/dispare treptat, nu sare
+  const figure = (id: string, lng: number, lat: number, color: string, s: number, a = 0, walk?: Walk) => out.push({ id, lng, lat, color, s, a: a + (((lng * 1e7) % 7) - 3.5) * 0.08, kind: 'person', walk })
   const meters = (lng: number, lat: number, p: { lng: number; lat: number }) => Math.hypot((p.lng - lng) / kx, (p.lat - lat) / ky)
   const inStand = (lng: number, lat: number) => places.some(p => meters(lng, lat, p) < (p.type === 'stage' ? 26 : p.type === 'station' ? 40 : 12))
   const seeded = (key: string) => { let h = 7; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0; return rng((Math.abs(h) % 2147483646) + 1) } // fiecare grup își păstrează oamenii pe loc
@@ -279,7 +282,7 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
       const lane = i % lanes, row = Math.floor(i / lanes)
       const x = front - row * 1.25 - (rnd() - 0.5) * 0.3, y = (lane - (lanes - 1) / 2) * 2.2 + (rnd() - 0.5) * 0.4
       const X = (x * c - y * sn) * S, Y = (x * sn + y * c) * S
-      figure(p.lng + X * kx, p.lat + Y * ky, color, 0.9 + rnd() * 0.2, a)
+      figure(p.id + ':' + i, p.lng + X * kx, p.lat + Y * ky, color, 0.9 + rnd() * 0.2, a)
     }
   }
 
@@ -295,21 +298,26 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
     for (let i = 0; i < n; i++) {
       const ang = Math.PI / 2 + rnd() * Math.PI, d = (0.12 + 0.88 * Math.pow(rnd(), 1.6)) * R // aproape de scenă e mai plin
       const lng = st.lng + (x0 + Math.cos(ang) * d) * kx, lat = st.lat + Math.sin(ang) * d * 0.95 * ky
-      if (!inStand(lng, lat)) figure(lng, lat, color, 0.85 + rnd() * 0.3, Math.atan2(st.lat - lat, (st.lng - lng) * ky / kx))
+      if (!inStand(lng, lat)) figure(st.id + ':' + i, lng, lat, color, 0.85 + rnd() * 0.3, Math.atan2(st.lat - lat, (st.lng - lng) * ky / kx))
     }
   }
 
-  // 3) restul: pe alei, lângă celulă (oameni care merg), mai rari
+  // 3) restul: oameni care merg pe aleile de lângă celulă, în ambele sensuri, cu viteze puțin diferite
+  const cums = new Map<number[][], number[]>()
+  const cum = (l: number[][]) => { let c = cums.get(l); if (!c) { c = [0]; for (let i = 1; i < l.length; i++) c.push(c[i - 1] + meters(l[i][0], l[i][1], { lng: l[i - 1][0], lat: l[i - 1][1] })); cums.set(l, c) } return c }
   for (const cl of cells) {
     if (used.has(cl)) continue
     const n = Math.min(14, Math.round(cl.people / (PER_FIG * 2)))
     if (!n) continue
-    const pts = pathPts.filter(q => Math.hypot((q[0] - cl.lng) / kx, (q[1] - cl.lat) / ky) < 20)
-    if (!pts.length) continue
-    const color = mix(CALM, HOT, (cl.people - 80) / 100), rnd = seeded(cl.cell_id ?? cl.lng + ',' + cl.lat)
+    const near = lines.filter(l => l.some(q => meters(q[0], q[1], cl) < 20))
+    if (!near.length) continue
+    const key = cl.cell_id ?? cl.lng + ',' + cl.lat
+    const color = mix(CALM, HOT, (cl.people - 80) / 100), rnd = seeded(key)
     for (let i = 0; i < n; i++) {
-      const q = pts[Math.floor(rnd() * pts.length)], lng = q[0] + (rnd() - 0.5) * 5 * kx, lat = q[1] + (rnd() - 0.5) * 5 * ky
-      if (!inStand(lng, lat)) figure(lng, lat, color, 0.85 + rnd() * 0.3, rnd() * Math.PI * 2)
+      const l = near[Math.floor(rnd() * near.length)], c = cum(l)
+      let j = 0; l.forEach((q, k) => { if (meters(q[0], q[1], cl) < meters(l[j][0], l[j][1], cl)) j = k })
+      const walk: Walk = { line: l, s0: c[j] + (rnd() - 0.5) * 16, v: (1 + rnd() * 0.5) * (rnd() < 0.5 ? -1 : 1), off: (rnd() - 0.5) * 3 }
+      figure(key + ':' + i, l[j][0], l[j][1], color, 0.85 + rnd() * 0.3, 0, walk)
     }
   }
   return out

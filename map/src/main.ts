@@ -54,6 +54,7 @@ const ICON: Record<PlaceType, string> = {
 const glyph = (t: PlaceType) => t === 'wc' ? '<b>WC</b>' : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[t]}"/></svg>`
 
 const pathFC = paths as FeatureCollection<LineString>
+const pathLines = pathFC.features.map(f => f.geometry.coordinates)
 const pathPts = pathFC.features.filter(f => !f.properties?.spur).flatMap(f => f.geometry.coordinates)
 let places: Place[] = []
 const angles = new Map<string, number>()
@@ -347,7 +348,7 @@ function drawCrowd() {
   crowdTimer = setTimeout(() => {
     crowdTimer = 0
     const cells = [...crowd.values()]
-    models?.setSpots(crowdFigures(cells, places, queues, angles, pathPts), ['person'])
+    models?.setSpots(crowdFigures(cells, places, queues, angles, pathLines), ['person'])
     if (cells.length && map.getLayer('people')) map.setLayoutProperty('people', 'visibility', 'none')
     src('crowd')?.setData(fc(cells.map(c => ({ type: 'Feature', properties: { people: c.people }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } }))))
   }, 1000)

@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import * as maplibregl from 'maplibre-gl'
 import type { Place } from '../../shared/types'
-import type { Spot } from './scene'
+import type { Spot, Walk } from './scene'
 import { THEME } from './theme'
 
 // aceeași mărire ca vechiul decor din scene.ts (să se vadă de pe telefon)
@@ -135,6 +135,53 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
   }
 
   const tmp = new THREE.Object3D(), tint = new THREE.Color()
+
+  // mulțimea: fiecare om (după id) răsare treptat, dispare treptat, iar cei de pe alei merg continuu
+  type Fig = { x: number; y: number; a: number; s: number; k: number; alive: boolean; color: THREE.Color; walk?: Walk }
+  const figs = new Map<string, Fig>(), lines = new WeakMap<number[][], { pts: (readonly [number, number])[]; cum: number[] }>()
+  function along(w: Walk, t: number): [number, number, number] {
+    let c = lines.get(w.line)
+    if (!c) { const pts = w.line.map(q => xy(q[0], q[1])), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); c = { pts, cum }; lines.set(w.line, c) }
+    const L = c.cum[c.cum.length - 1]
+    if (L < 1) return [c.pts[0][0], c.pts[0][1], 0]
+    // dus-întors pe alee: la capăt omul se întoarce
+    const m = (((w.s0 + w.v * t) % (2 * L)) + 2 * L) % (2 * L), back = m > L, u = back ? 2 * L - m : m
+    let i = 1; while (i < c.cum.length - 1 && c.cum[i] < u) i++
+    const a = c.pts[i - 1], b = c.pts[i], seg = c.cum[i] - c.cum[i - 1] || 1, f = (u - c.cum[i - 1]) / seg
+    const dx = (b[0] - a[0]) / seg, dy = (b[1] - a[1]) / seg, dir = Math.sign(w.v || 1) * (back ? -1 : 1)
+    return [a[0] + (b[0] - a[0]) * f - dy * w.off, a[1] + (b[1] - a[1]) * f + dx * w.off, Math.atan2(dy * dir, dx * dir)]
+  }
+  function setCrowd(list: Spot[]) {
+    for (const f of figs.values()) f.alive = false
+    for (const sp of list) {
+      const id = sp.id ?? sp.lng + ',' + sp.lat, [x, y] = xy(sp.lng, sp.lat), f = figs.get(id)
+      if (f) Object.assign(f, { x, y, a: sp.a ?? 0, s: sp.s ?? 1, alive: true, walk: sp.walk }), f.color.set(sp.color ?? THEME.crowdCalm)
+      else figs.set(id, { x, y, a: sp.a ?? 0, s: sp.s ?? 1, k: 0, alive: true, color: new THREE.Color(sp.color ?? THEME.crowdCalm), walk: sp.walk })
+    }
+    if (!decor.has('person')) { spots.person = []; syncDecor('person') } // creează mesh-urile (dacă modelul s-a încărcat)
+  }
+  let lastT = 0
+  /** true cât timp ceva se mișcă (atunci cerem încă un cadru) */
+  function animateCrowd(now: number): boolean {
+    const meshes = decor.get('person'); if (!meshes) return figs.size > 0
+    const dt = Math.min(0.1, (now - (lastT || now)) / 1000), t = now / 1000, max = DECOR.person.max, sc0 = DECOR.person.scale
+    lastT = now
+    let n = 0, moving = false
+    for (const [id, f] of figs) {
+      const goal = f.alive ? 1 : 0
+      if (f.k !== goal) { f.k = Math.max(0, Math.min(1, f.k + (f.alive ? dt : -dt) * 2.5)); moving = true }
+      if (!f.alive && f.k === 0) { figs.delete(id); continue }
+      if (n >= max) continue
+      if (f.walk) { [f.x, f.y, f.a] = along(f.walk, t); moving = true }
+      const sc = f.s * sc0, k = 1 - (1 - f.k) ** 3 // răsare din pământ, cu încetinire la final
+      tmp.position.set(f.x, f.y, 0); tmp.rotation.set(0, 0, f.a - Math.PI / 2); tmp.scale.set(sc, sc, sc * k); tmp.updateMatrix()
+      for (const im of meshes) { im.setMatrixAt(n, tmp.matrix); if (im.userData.tinted) im.setColorAt(n, im.userData.leaf ? tint.setScalar(1) : f.color) }
+      n++
+    }
+    for (const im of meshes) { im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true }
+    return moving
+  }
+  let queued = false
   function syncDecor(kind: string) {
     const list = spots[kind] ?? [], cfg = DECOR[kind]
     if (!parts.has(kind)) return
@@ -174,6 +221,8 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     },
     render(gl, args) {
       if (!renderer) return
+      // shortcut: mulțimea animată cere ~30 cadre/s cât timp se vede (zoom ≥ 15.5); dacă telefonul se încinge, crește 33 ms
+      if (animateCrowd(performance.now()) && !queued && map.getZoom() >= 15.5) { queued = true; setTimeout(() => { queued = false; map.triggerRepaint() }, 33) }
       // M = proiecția hărții × metrii noștri; ochiul camerei e punctul pe care M îl trimite la infinit (0,0,1,0)
       mvp.fromArray(args.defaultProjectionData.mainMatrix as unknown as number[]).multiply(base)
       eye.set(0, 0, 1, 0).applyMatrix4(inv.copy(mvp).invert())
@@ -198,6 +247,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     update(places: Place[], angles: Map<string, number>, color: (p: Place) => string) { want = { places, angles, color }; syncPlaces(); map.triggerRepaint() },
     /** decor static sau oameni: înlocuiește toate obiectele de tipurile din listă */
     setSpots(list: Spot[], kinds: string[]) {
+      if (kinds.includes('person')) { setCrowd(list.filter(sp => sp.kind === 'person')); kinds = kinds.filter(k => k !== 'person'); list = list.filter(sp => sp.kind !== 'person') }
       for (const kd of kinds) spots[kd] = []
       for (const sp of list) (spots[sp.kind ?? ''] ??= []).push(sp)
       kinds.forEach(syncDecor); map.triggerRepaint()
