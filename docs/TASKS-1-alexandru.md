@@ -11,7 +11,7 @@ Gata în cod (nu încă testat cu baza reală): `shared/schema.sql`, `shared/typ
 - `api/lib/db.ts` clientul Supabase, `simNow()`, `loadStare()`. `api/lib/engine.ts` calculul fals (linie dreaptă + `queues`), singurul loc de schimbat când vine engine-ul lui Andrei.
 - `api/lib/claude.ts` apelul Claude (model din `ANTHROPIC_MODEL`, implicit `claude-opus-5-5`, effort low). `api/lib/tools.ts` funcțiile chatului. `api/lib/report.ts` raportare + alerte. `api/lib/fallback.ts` răspunsuri salvate (goale).
 - Rute: `/api/fastest`, `/api/go`, `/api/chat`, `/api/report`, `/api/plan`. CORS în `api/middleware.ts`.
-Căsuțele bifate mai jos sunt scrise. Ce rămâne, în ordine (Sonnet urmează pașii exact, fără să rescrie ce e gata):
+Căsuțele bifate mai jos sunt scrise. ACTUALIZARE ~11:30: pașii 1, 2, 3, 5, 7 sunt făcuți. API live: https://zerocoada-api.vercel.app (Qwen de pe PC prin tunel de pe Mac, LLM_URL în Vercel; Claude rezervă doar cu ANTHROPIC_API_KEY). Rămân 4 (când engine-ul lui Andrei e adevărat, nu varianta falsă), 6, 8.
 
 1. **Supabase (Alexandru, de mână):** proiect nou, regiunea Frankfurt. SQL Editor → lipești tot `shared/schema.sql` → Run. Settings → API: URL, anon key, service_role key în grupul privat. Invită-i pe Andrei, Radu, Luca. Faci `api/.env.local` cu `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`.
 2. **Pornești local:** `cd api && npm run dev` (port 3001). Test: `curl -s localhost:3001/api/fastest -H 'content-type: application/json' -d '{"user_id":"t","position":{"lng":28.641,"lat":43.948},"products":["cola"]}'`. Cu baza goală întoarce 3 opțiuni fixe.
@@ -23,20 +23,20 @@ Căsuțele bifate mai jos sunt scrise. Ce rămâne, în ordine (Sonnet urmează 
 8. **Fallback:** copiezi răspunsurile bune de la pasul 6 în `CHAT` și planurile celor 5 scenarii în `PLAN` din `api/lib/fallback.ts`.
 
 **10:00-10:45 Contractul (toți așteaptă după tine)**
-- [ ] Creezi proiectul Supabase și îi inviți pe ceilalți 3. Pui cheile în grupul privat. Gata când toți au `.env` completat.
+- [x] Creezi proiectul Supabase și îi inviți pe ceilalți 3. Pui cheile în grupul privat. Gata când toți au `.env` completat.
 - [x] Scrii `shared/schema.sql` după secțiunea 3 din contract, fără chei străine și cu RLS oprit, și îl rulezi în Supabase. Pornești actualizările live pe tabelele din listă. Gata când tabelele apar în Supabase.
 - [x] Scrii `shared/types.ts` cu câte un tip pentru fiecare tabel din secțiunea 3, plus `Cerere`, `Stare`, `Optiune`, `Card`, `MapMessage`, `Kpi`, `ForwardResult` și `CompareResult`. Gata când e urcat pe `main` și anunți echipa.
 
 **10:45-12:00 Varianta falsă**
-- [ ] Creezi aplicația Next.js în `api/` și pornești `experimental.externalDir` în `next.config`, altfel nu poate importa `../engine` și `../shared`. O publici din rădăcina repo-ului, nu din `api/`: proiectul Vercel se numește `zerocoada-api` și are Root Directory = `api`, apoi rulezi `npx vercel --prod` din rădăcină. Pui cele 3 chei în setările proiectului. Gata când `https://zerocoada-api.vercel.app` răspunde.
+- [x] Creezi aplicația Next.js în `api/` și pornești `experimental.externalDir` în `next.config`, altfel nu poate importa `../engine` și `../shared`. O publici din rădăcina repo-ului, nu din `api/`: proiectul Vercel se numește `zerocoada-api` și are Root Directory = `api`, apoi rulezi `npx vercel --prod` din rădăcină. Pui cele 3 chei în setările proiectului. Gata când `https://zerocoada-api.vercel.app` răspunde.
 - [x] Faci `/api/fastest`. Până urcă Andrei varianta falsă din `engine/`, întorci 3 opțiuni fixe direct din endpoint, ca Radu să nu aștepte. Apoi citești din Supabase `places`, `menu_items`, `queues` și `reservations`, iei `now` din `sim_state.sim_time` și chemi `engine.fastest`. Gata când un `curl` întoarce 3 opțiuni.
 - [x] Faci `/api/chat` care întoarce un text fix și o fișă fixă. Gata când Radu îl poate chema din aplicație.
-- [ ] După ce Radu a urcat proiectul Expo, faci componenta `app/src/chat/ChatScreen.tsx` cu lista de mesaje, câmpul de text și o fișă de loc. Primește `userId`, `position`, `apiUrl` și `onShowOnMap` (secțiunea 8 din contract) și cheamă singură `/api/chat`. Gata când Radu o afișează în tabul Chat.
+- [x] După ce Radu a urcat proiectul Expo, faci componenta `app/src/chat/ChatScreen.tsx` cu lista de mesaje, câmpul de text și o fișă de loc. Primește `userId`, `position`, `apiUrl` și `onShowOnMap` (secțiunea 8 din contract) și cheamă singură `/api/chat`. Gata când Radu o afișează în tabul Chat.
 
 **12:00-16:00 Chatul adevărat (P0)**
 - [x] Legi Claude în `/api/chat` cu funcții pe care le poate apela: `cauta_cel_mai_rapid(products, category, place_type, max_price, vegan)`, `meniu(place_id)`, `program_artisti()`, `transport(destination)`. Fiecare funcție citește din Supabase sau cheamă `engine`. Gata când „vreau ceva rece sub 15 lei” întoarce 3 fișe corecte.
 - [x] Scrii instrucțiunile modelului: răspunde scurt, în română, nu inventează cifre, folosește mereu funcțiile pentru timpi și prețuri, iar răspunsul util stă în fișe. Gata când 10 întrebări de test dau răspunsuri corecte.
-- [ ] Faci fișele din chat: nume, timp total cu cele 3 bucăți, preț, butonul „arată pe hartă”, care cheamă `onShowOnMap(option)` primită de la Radu. Gata când butonul desenează traseul pe hartă.
+- [x] Faci fișele din chat: nume, timp total cu cele 3 bucăți, preț, butonul „arată pe hartă”, care cheamă `onShowOnMap(option)` primită de la Radu. Gata când butonul desenează traseul pe hartă.
 - [x] Faci `/api/go`, care scrie rezervarea când omul apasă „Pornește”. Îl cheamă aplicația lui Radu. Gata când rândul apare în `reservations`.
 - [x] Tratezi cererile combinate („o bere și un hotdog în același loc”): modelul trimite ambele produse în `products`, iar `engine` caută locurile care le au pe amândouă. Pentru „ceva rece” sau „ceva de mâncare” modelul trimite `category`. Gata când întoarce un loc cu ambele produse.
 
