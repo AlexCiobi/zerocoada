@@ -9,7 +9,7 @@ import type { ChatMessage, ChatRequest, ChatResponse } from '../../../../shared/
 export const maxDuration = 60
 
 const SYSTEM = `Ești asistentul ZeroCoadă dintr-un festival mare de pe litoral, noaptea.
-Răspunzi în română, scurt: maximum 2 propoziții. Detaliile (timpi, prețuri, trasee) apar oricum în fișele de sub mesaj, nu le înșira pe toate.
+Răspunzi în română, text simplu fără markdown (fără ** sau liste), scurt: maximum 2 propoziții. Detaliile (timpi, prețuri, trasee) apar oricum în fișele de sub mesaj, nu le înșira pe toate.
 Pentru orice timp, coadă, preț, meniu, artist sau plecare chemi o funcție. Nu inventa cifre și nu ghici.
 Id-uri de locuri: bar-1..bar-6, food-1..food-4, wc-1..wc-4, water-1..water-3, topup-1..topup-2, gate-a..gate-c, med-1, stage-main, stage-2, station.
 „Ceva rece / de băut” = category drink. „Ceva de mâncare” = category food. Mai multe produse în același loc = products cu toate.
@@ -18,6 +18,8 @@ Dacă omul spune o problemă (nu curge apa, s-a terminat ceva, e murdar), folose
 Dacă cineva e rănit sau pierdut, îi spui să apese butonul SOS din aplicație și îi dai cel mai apropiat punct medical.`
 
 const MAX_STEPS = 4
+/** Aplicația afișează text simplu: scoatem markdown-ul scăpat de model. */
+const clean = (t: string) => t.replace(/\*\*|__|^#+\s*/gm, '').replace(/ — /g, ', ').trim()
 const OAI_TOOLS = toOaiTools(TOOLS)
 
 async function exec(name: string, input: unknown, ctx: Ctx) {
@@ -70,14 +72,14 @@ export async function POST(req: Request) {
   if (hasLocal()) {
     try {
       const reply = await viaLocal(history, system, ctx)
-      return json({ reply: reply || 'Uite ce am găsit.', cards: ctx.cards } satisfies ChatResponse)
+      return json({ reply: clean(reply) || 'Uite ce am găsit.', cards: ctx.cards } satisfies ChatResponse)
     } catch (e) { console.error('chat local', e) }
   }
   if (process.env.ANTHROPIC_API_KEY) {
     ctx = newCtx() // fără fișe duplicate de la încercarea locală
     try {
       const reply = await viaClaude(history, system, ctx)
-      return json({ reply: reply || 'Uite ce am găsit.', cards: ctx.cards } satisfies ChatResponse)
+      return json({ reply: clean(reply) || 'Uite ce am găsit.', cards: ctx.cards } satisfies ChatResponse)
     } catch (e) { console.error('chat claude', e) }
   }
   return json(chatFallback(lastUser, ctx.cards))
