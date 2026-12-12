@@ -12,7 +12,7 @@ export function useLive<T extends Record<string, any>>(table: string, mock: T[],
     if (!db) return
     const c = db
     c.from(table).select('*').then(r => r.data && setRows(r.data as T[]))
-    const ch = c.channel(`live-${table}`)
+    const ch = c.channel(`live-${table}-${crypto.randomUUID()}`) // nume unic: același tabel poate fi ascultat din mai multe locuri
       .on('postgres_changes', { event: '*', schema: 'public', table }, p => {
         if (p.eventType === 'DELETE') setRows(l => l.filter(x => x[key] !== (p.old as T)[key]))
         else setRows(l => [...l.filter(x => x[key] !== (p.new as T)[key]), p.new as T])

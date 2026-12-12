@@ -4,7 +4,16 @@ import {
   API_URL, MAP_URL, SCENARIOS, clock, db, requestRun,
   type CompareResult, type ForwardResult, type Plan, type Scenario, type SimState,
 } from './lib'
-import { OpsPanel, usePlaces } from './Ops'
+import { OpsPanel, useLive, usePlaces } from './Ops'
+import { NightBand } from './Night'
+import { MOCK_TRANSPORT } from './mock'
+import type { Transport } from './lib'
+
+// ce schimbă fiecare scenariu în simulator (sim/src/world.ts)
+const WHAT: Record<Scenario, string> = {
+  none: '', rain: 'Oamenii caută locuri acoperite', delay: 'Publicul așteaptă și se plimbă',
+  bar_closed: 'Coada lui se mută la celelalte', finale: 'Toată lumea pleacă deodată', heat: 'Le e sete mai des',
+}
 
 const MOCK_STATE: SimState = {
   id: 1, running: true, mode: 'app', adoption: 0.7, speed: 60, scenario: 'none', reset_requested: false,
@@ -21,6 +30,7 @@ export default function App() {
   const [st, setSt] = useState<SimState | null>(db ? null : MOCK_STATE)
   const [orders, setOrders] = useState(db ? 0 : 57)
   const [places, setPlaces] = usePlaces()
+  const [transport] = useLive<Transport>('transport', MOCK_TRANSPORT)
   const [adopt, setAdopt] = useState<number | null>(null)
   const [ctlErr, setCtlErr] = useState('')
 
@@ -128,7 +138,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="top">
-        <div className="clock" aria-label="Ora festivalului">{clock(st?.sim_time)}</div>
+        <div className="brand"><b>ZeroCoadă</b><span>Panou</span></div>
         <div className={`status ${db && st?.running && !alive ? 'stale' : ''}`}>
           <span className={`dot ${!db ? '' : alive ? 'on' : st?.running ? 'off' : ''}`} />
           <span>{statusText}{db && st?.running && !alive && <small>Pornește-l: în folderul sim, npm run dev</small>}</span>
@@ -144,8 +154,8 @@ export default function App() {
             <button aria-pressed={st?.mode === 'app'} onClick={() => control({ mode: 'app' })}>Cu aplicația</button>
           </div>
           <label className="adopt">
-            Folosesc aplicația <b>{Math.round((adopt ?? st?.adoption ?? 0) * 100)}%</b>
-            <input type="range" min={0} max={1} step={0.1} value={adopt ?? st?.adoption ?? 0} disabled={st?.mode !== 'app'}
+            <span className="adopt-l">Folosesc aplicația</span> <b>{Math.round((adopt ?? st?.adoption ?? 0) * 100)}%</b>
+            <input type="range" aria-label="Câți folosesc aplicația" min={0} max={1} step={0.1} value={adopt ?? st?.adoption ?? 0} disabled={st?.mode !== 'app'}
               onChange={e => setAdopt(+e.target.value)} onPointerUp={commitAdopt} onKeyUp={commitAdopt} onBlur={commitAdopt} />
           </label>
           <div className="seg" role="group" aria-label="Viteză">
@@ -155,6 +165,20 @@ export default function App() {
           <button className="btn" onClick={() => control({ reset_requested: true })}>De la capăt</button>
         </div>
       </header>
+
+      <section className="board">
+        <div className="board-clock">
+          <div className="clock" aria-label="Ora festivalului">{clock(st?.sim_time)}</div>
+          <span className="label">{st?.mode === 'app' ? `Cu aplicația · ${Math.round((st.adoption ?? 0) * 100)}%` : 'Fără aplicație'}</span>
+        </div>
+        <NightBand now={st?.sim_time} transport={transport} />
+        <div className="score">
+          <div><div className="label">Coada medie</div><div className={`big ${better ? 'good' : ''}`}>{st ? Math.round(st.avg_wait_min) : '–'}<small>min</small></div></div>
+          <div><div className="label">Redirecționați</div><div className="big">{st?.redirected ?? '–'}</div></div>
+          <div><div className="label">Pleacă în 30 min</div><div className="big">{st?.leaving_30 ?? '–'}</div></div>
+          <div><div className="label">Comenzi</div><div className="big">{orders}</div></div>
+        </div>
+      </section>
 
       <main className="main">
         <div className="left">
@@ -172,41 +196,13 @@ export default function App() {
 
         <aside className="right">
           {!db && <span className="mock">Mod demo: cifrele sunt false până pui cheile Supabase în dashboard/.env.</span>}
-          <div className="kpis">
-            <div className="card"><div className="label">Coada medie</div><div className={`big ${better ? 'good' : ''}`}>{st ? Math.round(st.avg_wait_min) : '–'}<small>min</small></div></div>
-            <div className="card"><div className="label">Redirecționați</div><div className="big">{st?.redirected ?? '–'}</div></div>
-            <div className="card"><div className="label">Pleacă în 30 min</div><div className="big">{st?.leaving_30 ?? '–'}</div></div>
-            <div className="card"><div className="label">Comenzi</div><div className="big">{orders}</div></div>
-          </div>
-
-          <section className="card">
-            <div className="head">
-              <h2 className="title">Fără vs cu aplicația</h2>
-              <button className={`btn ${cmpState.busy ? 'loading' : ''}`} onClick={runCompare} disabled={cmpState.busy}>{cmpState.busy ? 'Se calculează…' : cmp ? 'Recalculează' : 'Compară'}</button>
-            </div>
-            {cmp ? (
-              <div style={{ height: 180 }}>
-                <ResponsiveContainer>
-                  <LineChart data={chart} margin={{ top: 8, right: 20, left: 0, bottom: 0 }}>
-                    <XAxis dataKey="t" stroke="#9A98A8" tick={{ fontSize: 11 }} interval={11} tickLine={false} />
-                    <YAxis stroke="#9A98A8" tick={{ fontSize: 11 }} width={28} tickLine={false} axisLine={false} unit="" />
-                    <Tooltip contentStyle={{ background: '#15151E', border: '1px solid #2A2A3A', borderRadius: 14 }} formatter={(v) => `${v} min`} />
-                    <Line dataKey="fara" name="fără aplicație" stroke="#9A98A8" strokeDasharray="4 4" dot={false} isAnimationActive={false} />
-                    <Line dataKey="cu" name={`cu aplicația (${Math.round(cmp.adoption * 100)}%)`} stroke="#D4FF3A" strokeWidth={3} dot={false} isAnimationActive={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            ) : <p className="hint">Rulează aceeași noapte de două ori, o dată fără aplicație și o dată cu ea, și arată coada medie în minute.</p>}
-            {cmp && <p className="hint">Linia punctată: fără aplicație. Linia verde: cu aplicația.</p>}
-            {cmpState.err && <p className="error">{cmpState.err}</p>}
-          </section>
-
           <section className="card">
             <div className="head"><h2 className="title">Ce se întâmplă dacă</h2></div>
-            <div className="chips">
+            <div className="tiles">
               {SCENARIOS.map(s => (
-                <button key={s.id} className={`btn ${what?.scenario === s.id ? 'hot' : ''} ${busy === s.id ? 'loading' : ''}`} onClick={() => runWhatIf(s.id)} disabled={busy !== null && busy !== s.id}>
-                  {busy === s.id ? 'Se simulează…' : s.label}
+                <button key={s.id} className={`tile ${what?.scenario === s.id ? 'on' : ''} ${busy === s.id ? 'loading' : ''}`} onClick={() => runWhatIf(s.id)} disabled={busy !== null && busy !== s.id}>
+                  <b>{s.label}</b>
+                  <span>{busy === s.id ? 'Se simulează 30 de minute…' : WHAT[s.id]}</span>
                 </button>
               ))}
             </div>
@@ -244,6 +240,28 @@ export default function App() {
               </div>
             )}
           </section>
+          <section className="card">
+            <div className="head">
+              <h2 className="title">Fără vs cu aplicația</h2>
+              <button className={`btn ${cmpState.busy ? 'loading' : ''}`} onClick={runCompare} disabled={cmpState.busy}>{cmpState.busy ? 'Se calculează…' : cmp ? 'Recalculează' : 'Compară'}</button>
+            </div>
+            {cmp ? (
+              <div style={{ height: 180 }}>
+                <ResponsiveContainer>
+                  <LineChart data={chart} margin={{ top: 8, right: 20, left: 0, bottom: 0 }}>
+                    <XAxis dataKey="t" stroke="#9A98A8" tick={{ fontSize: 11 }} interval={11} tickLine={false} />
+                    <YAxis stroke="#9A98A8" tick={{ fontSize: 11 }} width={28} tickLine={false} axisLine={false} unit="" />
+                    <Tooltip contentStyle={{ background: '#15151E', border: '1px solid #2A2A3A', borderRadius: 14 }} formatter={(v) => `${v} min`} />
+                    <Line dataKey="fara" name="fără aplicație" stroke="#9A98A8" strokeDasharray="4 4" dot={false} isAnimationActive={false} />
+                    <Line dataKey="cu" name={`cu aplicația (${Math.round(cmp.adoption * 100)}%)`} stroke="#D4FF3A" strokeWidth={3} dot={false} isAnimationActive={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            ) : <p className="hint">Rulează aceeași noapte de două ori, o dată fără aplicație și o dată cu ea, și arată coada medie în minute.</p>}
+            {cmp && <p className="hint">Linia punctată: fără aplicație. Linia verde: cu aplicația.</p>}
+            {cmpState.err && <p className="error">{cmpState.err}</p>}
+          </section>
+
         </aside>
       </main>
     </div>
