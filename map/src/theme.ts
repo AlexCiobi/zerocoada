@@ -1,12 +1,14 @@
 // Toate culorile hărții, într-un singur loc. Se potrivesc cu aplicația: negru, alb și verde, fără mov.
-// Stil Apple Maps dark: mat, aproape negru, culoarea apare doar unde înseamnă ceva (coada, locul selectat, traseul).
+// Stil Apple Maps dark: gri cărbune (nu negru), straturi care se despart prin luminozitate, culoarea apare doar unde înseamnă ceva.
 export const THEME = {
-  // fundal și teren: gri aproape negru, neutru
-  bg: '#050605',
-  ground: '#0B0C0B',        // terenul festivalului, abia mai deschis
-  zone: '#111311',          // zonele cu public
-  path: '#1C1E1C',          // aleile
-  water: '#070908',
+  // fundal și teren: gri cărbune, ca uscatul din Apple Maps pe întuneric; festivalul e o „zonă” abia mai deschisă, aleile pietonale deschise
+  bg: '#1C1E1C',
+  ground: '#252725',        // terenul festivalului
+  zone: '#2C2E2C',          // zonele cu public
+  path: '#474A47',          // aleile
+  water: '#0E2438',         // marea și lacurile: albastru închis, ca la Apple
+  // harta orașului de dedesubt
+  base: { landuse: '#202220', park: '#1B2A20', building: '#2A2C2A', buildingTop: '#313331', minor: '#343634', major: '#454845', highway: '#555855', rail: '#3A3C3A' },
   // clădiri și decor: gri mat neutru; pereți mai închiși, acoperișuri deschise, volumele se citesc din contrast
   building: '#555855', building2: '#3A3C3A', buildingLight: '#B4B7B4', canopy: '#8A8D8A', steel: '#2E302E', closed: '#262826',
   // pereți gri (aceiași peste tot), acoperișul poartă culoarea categoriei: pastel, aceeași luminozitate, fără mov
@@ -25,13 +27,13 @@ export const THEME = {
   cars: ['#3A3F4C', '#6B6F7A', '#9A9CA3', '#2A2C33', '#5A3A3A', '#3A4A5E', '#C9C9CC'],
   tree: '#4F7A63',          // verde de brad, ușor stins
   // text și sticlă
-  text: '#F6F7F4', text2: 'rgba(246,247,244,0.66)', text3: 'rgba(246,247,244,0.5)', muted: '#6C706C',
-  halo: 'rgba(5,6,5,0.9)',
+  text: '#F6F7F4', text2: 'rgba(246,247,244,0.64)', text3: 'rgba(246,247,244,0.40)', muted: '#6C706C',
+  halo: 'rgba(20,22,20,0.9)',
   glass: 'rgba(18,20,18,0.5)', glassSolid: 'rgba(18,20,18,0.94)', glassEdge: 'rgba(255,255,255,0.12)', line: 'rgba(255,255,255,0.08)',
   // accent (selecție, traseu, buton principal): verdele aplicației
   accent: '#00E05A', onAccent: '#001A0A',
-  // cozile: semafor clar (culorile de sistem Apple) și poziția mea
-  ok: '#34C759', mid: '#FFCC00', bad: '#FF3B30', me: '#3DA9FF',
+  // cozile și poziția mea: aceleași valori ca în aplicație (docs/design/INTERFATA.md, v6)
+  ok: '#00E05A', mid: '#F2D16B', bad: '#FF7A6E', me: '#3DA9FF',
   // mulțimea: gri deschis spre alb
   crowdCalm: '#9A9D9A', crowdDense: '#F2F3F0',
   // prietenii: aceeași luminozitate, departe de albastrul meu, de verdele accentului și de semaforul cozilor

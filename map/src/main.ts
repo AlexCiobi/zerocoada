@@ -275,12 +275,18 @@ async function load() {
 
 map.on('load', async () => {
   // harta noastră, nu o hartă de oraș: fără numele de străzi și localități de sub festival
+  // fundalul de oraș ca Apple Maps pe întuneric: uscat gri cărbune, apă albastru închis, parcuri verzi stinse, drumuri gri mai deschise, fără contururi
+  const B = THEME.base
+  const hide = (id: string) => map.setLayoutProperty(id, 'visibility', 'none')
   for (const l of map.getStyle().layers) {
-    if (l.type === 'symbol') map.setLayoutProperty(l.id, 'visibility', 'none')
-    // fundalul de oraș în tonurile noastre: totul ink, apa abia diferită, drumurile reale stinse
-    else if (l.type === 'background') map.setPaintProperty(l.id, 'background-color', THEME.bg)
-    else if (l.type === 'fill') map.setPaintProperty(l.id, 'fill-color', /water/.test(l.id) ? THEME.water : THEME.bg)
-    else if (l.type === 'line') { map.setPaintProperty(l.id, 'line-color', THEME.path); map.setPaintProperty(l.id, 'line-opacity', 0.35) }
+    const id = l.id
+    if (l.type === 'symbol' || /case|boundary/.test(id)) hide(id)
+    else if (l.type === 'background') map.setPaintProperty(id, 'background-color', THEME.bg)
+    else if (l.type === 'fill') map.setPaintProperty(id, 'fill-color', /water/.test(id) ? THEME.water : /park|landcover/.test(id) ? B.park : id === 'building-top' ? B.buildingTop : id === 'building' ? B.building : B.landuse)
+    else if (l.type === 'line') {
+      const c = /waterway/.test(id) ? THEME.water : /rail/.test(id) ? B.rail : /mot|trunk/.test(id) ? B.highway : /pri|sec/.test(id) ? B.major : B.minor
+      map.setPaintProperty(id, 'line-color', c); map.setPaintProperty(id, 'line-opacity', /path/.test(id) ? 0.6 : 1)
+    }
   }
   map.setSky({ 'sky-color': THEME.bg, 'horizon-color': THEME.bg, 'fog-color': THEME.bg, 'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 })
   map.setLight({ anchor: 'map', position: [1.3, 180, 70], intensity: 0.35, color: '#FFFFFF' })

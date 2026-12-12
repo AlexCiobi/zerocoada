@@ -135,6 +135,9 @@ html, body, #map { margin: 0; height: 100%; background: var(--bg); color: var(--
 .fr .lb { display: grid; gap: 1px; padding-bottom: 12px; }
 .fr .lb span { color: var(--text2); font-weight: 500; font-size: 11px; }
 .fr.nolb .lb, .fr.compact .lb { display: none; }
+/* de departe avatarele se micșorează, ca să nu acopere festivalul */
+.fr .av { transition: transform .3s var(--ease); transform-origin: 50% calc(100% + 8px); }
+.fr.tiny .av { transform: scale(.68); }
 .fr.stale .av { filter: saturate(.15) brightness(.8); box-shadow: 0 0 0 2.5px var(--muted), 0 3px 10px rgba(0,0,0,.5); }
 .fr.stale .av::after { background: var(--muted); }
 .av.sm { width: 26px; height: 26px; font-size: 10px; box-shadow: 0 0 0 2px var(--glassSolid); }

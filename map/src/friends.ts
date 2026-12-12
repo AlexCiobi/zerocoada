@@ -142,7 +142,7 @@ export function createFriends(ctx: Ctx) {
       })
     }
   }
-  const zoomed = () => { const z = map.getZoom(); for (const k of marks.values()) k.el.classList.toggle('compact', z < 16.2) }
+  const zoomed = () => { const z = map.getZoom(); for (const k of marks.values()) { k.el.classList.toggle('compact', z < 16.2); k.el.classList.toggle('tiny', z < 15.3) } }
   map.on('zoom', zoomed)
 
   // ---------- întâlnirea ----------
