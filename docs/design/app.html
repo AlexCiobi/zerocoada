@@ -9,7 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
 <script type="module" src="https://unpkg.com/ionicons@7.4.0/dist/ionicons/ionicons.esm.js"></script>
 <style>
-/* ZeroCoadă v3 (12 dec): energie de festival, identitate proprie. Poză de mulțime virată în indigo cu granulație în spate,
+/* ZeroCoadă v4 + Acum (12 dec seara): prima pagină Acum, căutare care răspunde, chat în buton rotund dreapta jos.
+   ZeroCoadă v3 (12 dec): energie de festival, identitate proprie. Poză de mulțime virată în indigo cu granulație în spate,
    titluri Anton condensate, sticlă indigo pe meniuri și panouri, butoane-pastilă lime.
    Reguli + port în Expo: docs/design/INTERFATA.md */
 :root{
@@ -179,10 +180,10 @@ ion-icon{display:block}
 
 /* ---------- chat ---------- */
 #chat .bg{background-image:url(img/crowd-stage.jpg)}
-#msgs{position:relative;z-index:2;flex:1;overflow-y:auto;padding:122px 16px 0;display:flex;flex-direction:column;gap:8px;scrollbar-width:none}
-#msgs:after{content:"";flex:none;height:170px}
+#msgs{position:relative;z-index:2;flex:1;overflow-y:auto;padding:20px 16px 0;display:flex;flex-direction:column;gap:8px;scrollbar-width:none}
+#msgs:after{content:"";flex:none;height:130px}
 #msgs::-webkit-scrollbar{display:none}
-#msgs{-webkit-mask-image:linear-gradient(180deg,transparent 0,transparent 96px,#000 140px);mask-image:linear-gradient(180deg,transparent 0,transparent 96px,#000 140px)}
+#msgs{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 24px);mask-image:linear-gradient(180deg,transparent 0,#000 24px)}
 .m{max-width:82%;padding:11px 15px;border-radius:22px;font-size:16px;line-height:1.4;animation:rise .35s var(--spring)}
 .m.u{align-self:flex-end;background:var(--acc);color:var(--on-acc);font-weight:500;border-bottom-right-radius:6px}
 .m.a{align-self:flex-start;border-bottom-left-radius:6px}
@@ -204,7 +205,7 @@ ion-icon{display:block}
 .compact .card{padding:14px 16px;border-radius:24px}
 .compact .total{font-size:56px}
 .compact .cHead b{font-size:24px}
-#composer{position:absolute;left:12px;right:12px;bottom:98px;z-index:6}
+#composer{position:absolute;left:12px;right:12px;bottom:22px;z-index:6}
 #chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;scrollbar-width:none}
 #chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:38px;border-radius:999px;padding:0 15px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;transition:transform .2s var(--spring)}
@@ -267,6 +268,59 @@ ion-icon{display:block}
 #toast b{display:block;font-family:var(--d);font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
 #toast span{font-size:13px;color:var(--t2)}
 
+/* ---------- ACUM (prima pagină) ---------- */
+#acum .bg{background-image:url(img/crowd-stage.jpg);background-position:50% 20%}
+.live{display:inline-flex;align-items:center;gap:7px;color:var(--acc)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--acc);animation:blink 1.4s infinite}
+.setbar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:16px;overflow:hidden}
+.setbar i{display:block;height:100%;border-radius:3px;background:var(--acc);transition:width 1s linear}
+.setmeta{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;font-weight:600;color:var(--t2)}
+.setmeta b{color:var(--t);font-variant-numeric:tabular-nums}
+.ask{display:flex;align-items:center;gap:10px;height:58px;border-radius:999px;padding:0 6px 0 20px;margin-top:22px}
+.ask ion-icon{font-size:19px;flex:none}
+.ask input{flex:1;min-width:0;outline:none;font-size:16px}
+.ask input::placeholder{color:var(--t3)}
+.ask button{width:46px;height:46px;border-radius:50%;background:var(--acc);color:var(--on-acc);display:grid;place-items:center;font-size:21px;flex:none}
+.askHints{display:flex;gap:6px;overflow-x:auto;margin-top:10px;scrollbar-width:none}
+.askHints::-webkit-scrollbar{display:none}
+#ans{margin-top:14px}
+#ans .reply{font-size:17px;line-height:1.4;padding:4px 4px 12px}
+#ans .reply small{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--t3);margin-top:6px}
+.more{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;border-radius:999px;font-size:15px;font-weight:700;color:var(--acc);margin-top:2px}
+/* pulsul: un egalizator, cât de plin e festivalul */
+.pulse{border-radius:28px;padding:16px 18px;margin-top:12px}
+.pulseTop{display:flex;justify-content:space-between;align-items:baseline}
+.pulseTop span{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--t2)}
+.pulseTop b{font-family:var(--d);font-size:28px;font-weight:800;letter-spacing:-.04em}
+.eq{display:flex;align-items:flex-end;gap:3px;height:46px;margin-top:12px}
+.eq i{flex:1;border-radius:2px;background:var(--acc);opacity:.85;transform-origin:bottom;animation:eq 1.2s ease-in-out infinite alternate}
+@keyframes eq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+.tip{border-radius:28px;padding:18px;margin-top:10px;border-color:rgba(201,187,255,.5);background:linear-gradient(180deg,rgba(201,187,255,.12),var(--glass) 60%)}
+.tip .tag{margin-bottom:6px}
+.tip b{display:block;font-family:var(--d);font-size:26px;font-weight:800;letter-spacing:-.035em;line-height:1.05}
+.tip p{font-size:15px;line-height:1.4;color:var(--t2);margin:8px 0 14px}
+.need{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.need .q{min-height:118px}
+.need .q em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--t3);text-transform:uppercase}
+
+/* ---------- butonul de chat (colț dreapta jos) + foaia de chat ---------- */
+#fab{position:absolute;right:16px;bottom:104px;z-index:25;width:62px;height:62px;border-radius:50%;background:var(--acc);color:var(--on-acc);display:none;place-items:center;font-size:27px;
+  box-shadow:0 10px 28px rgba(0,0,0,.45);transition:transform .25s var(--spring),bottom .4s var(--spring)}
+#fab.on{display:grid}
+#fab:active{transform:scale(.92)}
+#fab .dot{position:absolute;top:4px;right:4px;width:14px;height:14px;border-radius:50%;background:var(--bad);border:2px solid var(--acc);display:none}
+#fab.new .dot{display:block}
+#shade{position:absolute;inset:0;z-index:40;background:rgba(4,3,12,.55);opacity:0;pointer-events:none;transition:opacity .35s}
+#shade.on{opacity:1;pointer-events:auto}
+#chat{position:absolute;left:0;right:0;bottom:0;top:58px;z-index:41;border-radius:34px 34px 0 0;overflow:hidden;display:flex;flex-direction:column;
+  transform:translateY(105%);transition:transform .5s var(--spring);background:var(--ink2);border:1px solid var(--edge);border-bottom:0}
+#chat.on{transform:none}
+#chat .bg:after{background:linear-gradient(180deg,rgba(16,14,42,.55),var(--ink2) 45%)}
+.sheetHead{position:relative;z-index:3;display:flex;align-items:center;gap:12px;padding:10px 14px 8px 20px}
+.sheetHead .grab{position:absolute;top:7px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:rgba(255,255,255,.22)}
+.sheetHead b{font-family:var(--d);font-size:22px;font-weight:800;letter-spacing:-.03em;margin-top:10px;flex:1}
+.sheetHead .round{width:42px;height:42px;font-size:18px;margin-top:10px}
+
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -287,13 +341,36 @@ ion-icon{display:block}
   </div>
 </section>
 
+<!-- ============ ACUM (prima pagină) ============ -->
+<section class="screen" id="acum">
+  <div class="bg"></div><div class="grain"></div>
+  <div class="nav"><div class="logo" role="img" aria-label="ZeroCoadă"><svg style="color:var(--on-acc)"><use href="#mark"/></svg></div><button class="pill"><i></i><span class="clock">--:--</span></button></div>
+  <div class="scroll">
+    <div class="hero" style="padding-bottom:8px">
+      <div class="meta"><span class="live"><i></i><span id="aStage">Scena mare</span></span> <span class="sl">/</span> <span id="aWhen">acum</span></div>
+      <div class="h1" id="aArtist">…</div>
+      <div class="setbar"><i id="aBar" style="width:0"></i></div>
+      <div class="setmeta"><span id="aLeft"></span><span id="aNext"></span></div>
+      <form class="ask glass" id="askForm"><ion-icon name="search"></ion-icon><input id="askQ" placeholder="Ce vrei? bere, toaletă, gara…" autocomplete="off" enterkeyhint="search"><button aria-label="Caută"><ion-icon name="arrow-forward"></ion-icon></button></form>
+      <div class="askHints" id="askHints"></div>
+    </div>
+    <div id="ans"></div>
+    <div id="tipBox"></div>
+    <div class="pulse glass"><div class="pulseTop"><span>Festivalul acum</span><b id="pLabel">–</b></div><div class="eq" id="eq"></div><div class="setmeta" style="margin-top:10px"><span id="pTrend"></span><span>media cozilor</span></div></div>
+    <div class="sect">Cel mai rapid acum</div>
+    <div class="need" id="need"></div>
+    <button class="btn s w" style="margin-top:12px" data-go="cauta"><ion-icon name="grid"></ion-icon>Toate produsele și locurile</button>
+    <div id="aRide" style="margin-top:12px"></div>
+  </div>
+</section>
+
 <!-- ============ HARTĂ ============ -->
 <section class="screen" id="harta">
   <iframe id="map" src="https://zerocoada-map.vercel.app/?mode=user" title="Harta festivalului"></iframe>
   <div class="nav" id="mapNav">
     <div class="logo" role="img" aria-label="ZeroCoadă"><svg style="color:var(--on-acc)"><use href="#mark"/></svg></div>
     <button class="round press" data-go="cauta" aria-label="Caută"><ion-icon name="search"></ion-icon></button>
-    <button class="pill press" data-go="chat"><i></i><span class="clock">--:--</span></button>
+    <button class="pill"><i></i><span class="clock">--:--</span></button>
   </div>
   <div id="routeBar" class="glass">
     <div class="rt"><span id="rbLabel">Mergi spre</span><b id="rbName">Bar 6</b></div>
@@ -332,9 +409,10 @@ ion-icon{display:block}
 </section>
 
 <!-- ============ CHAT ============ -->
-<section class="screen" id="chat">
+<div id="shade"></div>
+<section id="chat" aria-label="Asistentul" aria-hidden="true">
   <div class="bg"></div><div class="grain"></div>
-  <div class="nav"><div class="logo" role="img" aria-label="ZeroCoadă"><svg style="color:var(--on-acc)"><use href="#mark"/></svg></div><button class="pill"><i></i><span class="clock">--:--</span></button></div>
+  <div class="sheetHead"><span class="grab"></span><b>Întreabă</b><button class="round press" id="chatClose" aria-label="Închide"><ion-icon name="chevron-down"></ion-icon></button></div>
   <div id="msgs">
     <div class="sugs" id="sugs">
       <div class="hero">
@@ -375,12 +453,12 @@ ion-icon{display:block}
 </section>
 
 <nav id="tabs" class="glass" style="display:none">
-  <button data-go="harta" class="on"><ion-icon name="map"></ion-icon><span>Hartă</span></button>
-  <button data-go="cauta"><ion-icon name="search"></ion-icon><span>Caută</span></button>
-  <button data-go="chat"><ion-icon name="chatbubble-ellipses"></ion-icon><span>Întreabă</span></button>
+  <button data-go="acum" class="on"><ion-icon name="pulse"></ion-icon><span>Acum</span></button>
+  <button data-go="harta"><ion-icon name="map"></ion-icon><span>Hartă</span></button>
   <button data-go="comenzi"><ion-icon name="bag-handle"></ion-icon><span>Comenzi</span></button>
-  <button data-go="transport"><ion-icon name="bus"></ion-icon><span>Acasă</span></button>
+  <button data-go="transport"><ion-icon name="bus"></ion-icon><span>Plecare</span></button>
 </nav>
+<button id="fab" aria-label="Întreabă asistentul"><ion-icon name="chatbubble-ellipses"></ion-icon><span class="dot"></span></button>
 
 <div id="toast" class="glass"><div class="ic"><ion-icon name="checkmark"></ion-icon></div><div><b id="tT"></b><span id="tS"></span></div></div>
 </div>
@@ -419,10 +497,29 @@ function dg(ms){ms=Math.max(0,ms);const h=Math.floor(ms/36e5),m=Math.floor(ms%36
 
 // ---------- navigare ----------
 function go(id){
+  if(id==='chat') return openChat();
+  closeChat();
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===id));
+  // Caută nu mai are tab: e o pagină deschisă din Acum, deci tabul Acum rămâne aprins.
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===(id==='cauta'?'acum':id)));
   if(id==='comenzi') renderOrders();
+  if(id==='acum') loadAcum();
+  placeFab();
 }
+// ---------- butonul de chat + foaia ----------
+const fab=$('#fab');
+function placeFab(){
+  // Pe hartă stă deasupra panoului de jos; altfel deasupra barei de taburi.
+  const onMap=$('#harta').classList.contains('on'),sh=$('#sheet');
+  fab.style.bottom=(onMap&&!sh.classList.contains('min')?sh.offsetHeight+108:104)+'px';
+}
+function openChat(seed){
+  $('#chat').classList.add('on');$('#chat').setAttribute('aria-hidden','false');$('#shade').classList.add('on');fab.classList.remove('new');
+  if(seed) ask(seed); else setTimeout(()=>$('#cq').focus(),350);
+}
+function closeChat(){$('#chat').classList.remove('on');$('#chat').setAttribute('aria-hidden','true');$('#shade').classList.remove('on')}
+fab.onclick=()=>openChat();$('#chatClose').onclick=closeChat;$('#shade').onclick=closeChat;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeChat()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b) go(b.dataset.go)});
 function toast(t,s){$('#tT').textContent=t;$('#tS').textContent=s;$('#toast').classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>$('#toast').classList.remove('on'),2800)}
 
@@ -431,7 +528,7 @@ const nume=$('#nume');
 nume.oninput=()=>$('#intra').disabled=nume.value.trim().length<2;
 nume.onkeydown=e=>{if(e.key==='Enter'&&!$('#intra').disabled)$('#intra').click()};
 $('#intra').onclick=()=>{user={id:'u-'+Math.random().toString(36).slice(2,9),name:nume.value.trim()};localStorage.zcUser=JSON.stringify(user);start()};
-function start(){$('#tabs').style.display='flex';go('harta');loadQuick()}
+function start(){$('#tabs').style.display='flex';fab.classList.add('on');go('acum');loadQuick()}
 
 // ---------- hartă ----------
 const toMap=(type,payload)=>$('#map').contentWindow.postMessage({source:'zerocoada',type,payload},'*');
@@ -451,14 +548,14 @@ async function loadQuick(){
   });
 }
 function startRoute(o){
-  go('harta');
+  go('harta');setTimeout(placeFab,0);
   toMap('showRoute',{place_id:o.place_id,route:o.route});
   $('#rbName').textContent=o.name;$('#rbLabel').textContent=o.label||'Mergi spre';
   $('#rbMin').innerHTML=`${R(o.total_min)}<small>MIN</small>`;
   $('#routeBar').classList.add('on');$('#mapNav').style.display='none';$('#sheet').classList.add('min');
   fetch(API+'/api/go',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({user_id:user?.id||'demo',place_id:o.place_id,eta:new Date(Date.now()+o.walk_min*60000).toISOString()})}).catch(()=>{});
 }
-$('#rbClose').onclick=()=>{toMap('clearRoute');$('#routeBar').classList.remove('on');$('#mapNav').style.display='flex';$('#sheet').classList.remove('min')};
+$('#rbClose').onclick=()=>{toMap('clearRoute');$('#routeBar').classList.remove('on');$('#mapNav').style.display='flex';$('#sheet').classList.remove('min');placeFab()};
 
 // ---------- caută ----------
 for(const [g,list] of Object.entries(ITEMS))
@@ -514,18 +611,78 @@ async function ask(q){
   const w=addMsg('<div class="m a glass dots"><i></i><i></i><i></i></div>'),t0=Date.now();
   try{
     const r=await fetch(API+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,user_id:user?.id||'demo',position:POS})});
-    const d=await r.json();w.remove();history.push({role:'assistant',content:d.reply});
-    addMsg(`<div class="m a glass">${esc(d.reply)}<small>${SRC[d.source]||''} · ${((Date.now()-t0)/1000).toFixed(1)} s</small></div>`);
-    let n=0;
-    (d.cards||[]).forEach(c=>{
-      if(c.type==='place'){const el=addMsg(`<div class="compact" style="align-self:stretch">${card(c.option,n++)}</div>`);bindCards(el,[c.option])}
-      else if(c.type==='transport')addMsg(`<div class="mini glass"><div class="lab">Transport</div><b>${esc(c.text)}</b></div>`);
-      else if(c.type==='lineup')addMsg(`<div class="mini glass"><div class="lab">${c.stage_id==='stage-main'?'Scena mare':'Scena 2'} · ${hh(c.starts_at)}</div><b>${esc(c.artist)}</b></div>`);
-      else if(c.type==='plan')addMsg(`<div class="mini glass"><div class="lab" style="margin-bottom:6px">Planul tău</div>${c.steps.map(s=>`<div class="step"><b>${esc(s.time)}</b><span>${esc(s.text)}</span></div>`).join('')}</div>`);
-    });
+    const d=await r.json();w.remove();showAnswer(d,t0);
   }catch(e){w.classList.remove('dots');w.textContent='Nu am conexiune. Apasă ca să reîncerc.';w.onclick=()=>{w.remove();history.pop();ask(q)}}
 }
+function miniCard(c){
+  if(c.type==='transport')return `<div class="mini glass"><div class="lab">Transport</div><b>${esc(c.text)}</b></div>`;
+  if(c.type==='lineup')return `<div class="mini glass"><div class="lab">${c.stage_id==='stage-main'?'Scena mare':'Scena 2'} · ${hh(c.starts_at)}</div><b>${esc(c.artist)}</b></div>`;
+  if(c.type==='plan')return `<div class="mini glass"><div class="lab" style="margin-bottom:6px">Planul tău</div>${c.steps.map(s=>`<div class="step"><b>${esc(s.time)}</b><span>${esc(s.text)}</span></div>`).join('')}</div>`;
+  return '';
+}
+/** Răspunsul în chat: textul, apoi fișele. Fișele intră și în istoric, ca serverul să știe ce a văzut omul. */
+function showAnswer(d,t0){
+  history.push({role:'assistant',content:d.reply,cards:d.cards||[]});
+  addMsg(`<div class="m a glass">${esc(d.reply)}<small>${SRC[d.source]||''} · ${((Date.now()-t0)/1000).toFixed(1)} s</small></div>`);
+  let n=0;
+  (d.cards||[]).forEach(c=>{
+    if(c.type==='place'){const el=addMsg(`<div class="compact" style="align-self:stretch">${card(c.option,n++)}</div>`);bindCards(el,[c.option])}
+    else addMsg(miniCard(c));
+  });
+}
 $('#cform').onsubmit=e=>{e.preventDefault();ask($('#cq').value);$('#cq').value=''};
+
+// ---------- ACUM: prima pagină, din GET /api/acasa ----------
+const NEED_IC={drink:'beer',food:'pizza',wc:'male-female',water:'water'};
+const NEED_Q={drink:'ceva de baut',food:'ceva de mancare',wc:'unde e toaleta',water:'apa gratuita'};
+let acasa=null;
+$('#eq').innerHTML=Array.from({length:28},(_,i)=>`<i style="animation-delay:${(i*137%900)}ms"></i>`).join('');
+$('#askHints').innerHTML=[['beer','O bere'],['male-female','Toaletă liberă'],['train','Cum ajung acasă'],['musical-notes','Plan pentru diseară']].map(([ic,n])=>`<button class="chip glass press" data-hint="${n}"><ion-icon name="${ic}"></ion-icon>${n}</button>`).join('');
+document.querySelectorAll('[data-hint]').forEach(b=>b.onclick=()=>search(b.dataset.hint));
+async function loadAcum(){
+  try{acasa=await fetch(`${API}/api/acasa?lng=${POS.lng}&lat=${POS.lat}`).then(r=>r.json());renderAcum()}catch(e){}
+}
+function renderAcum(){
+  const a=acasa;if(!a||a.error)return;
+  const set=a.live||a.next;
+  $('#aStage').textContent=set?(set.stage_id==='stage-main'?'Scena mare':'Scena 2'):'Scenele';
+  $('#aArtist').innerHTML=set?esc(set.artist):'S-a terminat<br><span class="g">pe azi.</span>';
+  $('#aNext').innerHTML=a.live&&a.next?`Urmează <b>${esc(a.next.artist)}</b> · ${hh(a.next.starts_at)}`:'';
+  const q=a.pulse;$('#pLabel').textContent=q.label;
+  $('#eq').querySelectorAll('i').forEach((el,i)=>{const h=.18+q.level*.82*(.55+.45*Math.sin(i*1.7)**2);el.style.height=Math.round(h*100)+'%';el.style.animationDuration=(1.6-q.level)+'s'});
+  $('#pTrend').textContent=q.trend==='up'?'↑ crește în 15 min':q.trend==='down'?'↓ scade în 15 min':'stabil în următoarele 15 min';
+  $('#need').innerHTML=a.quick.map(x=>`<button class="q glass press" data-need="${x.kind}"><ion-icon name="${NEED_IC[x.kind]}"></ion-icon><b>${x.option?R(x.option.total_min):'–'}<small>min</small></b><span>${esc(x.label)}${x.option?' · '+esc(x.option.name):''}</span>${x.wait_in_15!=null&&x.option&&x.wait_in_15-x.option.queue_min>=3?`<em>coada urcă la ${x.wait_in_15} min</em>`:''}</button>`).join('');
+  document.querySelectorAll('[data-need]').forEach(b=>b.onclick=()=>{const x=a.quick.find(z=>z.kind===b.dataset.need);if(x?.option)startRoute(x.option)});
+  $('#tipBox').innerHTML=a.tip?`<div class="tip glass"><div class="tag"><svg width="15" height="15" style="color:var(--acc)"><use href="#mark"/></svg>Sfat pentru acum</div><b>${esc(a.tip.title)}</b><p>${esc(a.tip.body)}</p>${a.tip.kind?`<button class="btn p" id="tipGo">Arată-mi unde</button>`:''}</div>`:'';
+  const tg=$('#tipGo');if(tg)tg.onclick=()=>search(NEED_Q[a.tip.kind]);
+  $('#aRide').innerHTML=a.last_ride?`<div class="count w"><ion-icon name="bus"></ion-icon><span class="cl">Ultima navetă spre gară</span><span class="dg" data-ride="${a.last_ride.departs_at}"></span></div>`:'';
+  tickAcum();
+}
+function tickAcum(){
+  const a=acasa;if(!a)return;const n=now();
+  if(a.live){const t0=new Date(a.live.starts_at),t1=new Date(a.live.ends_at);
+    $('#aBar').style.width=Math.min(100,(n-t0)/(t1-t0)*100)+'%';$('#aWhen').textContent='cântă acum';
+    $('#aLeft').innerHTML=`încă <b>${Math.max(0,Math.ceil((t1-n)/6e4))} min</b>`;}
+  else if(a.next){$('#aBar').style.width='0';$('#aWhen').textContent='urcă la '+hh(a.next.starts_at);$('#aLeft').innerHTML=`în <b>${Math.max(0,Math.ceil((new Date(a.next.starts_at)-n)/6e4))} min</b>`}
+  const r=document.querySelector('[data-ride]');if(r)r.innerHTML=dg(new Date(r.dataset.ride)-n);
+}
+// Căsuța de căutare: o întrebare, un răspuns cu fișe. Pentru discuție mai lungă: „Continuă în chat”.
+let askId=0;
+async function search(q){
+  q=q.trim();if(!q)return;$('#askQ').value=q;$('#askQ').blur();const id=++askId,t0=Date.now();
+  $('#ans').innerHTML='<div class="skel glass" style="height:200px"></div>';
+  try{
+    const d=await fetch(API+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:q}],user_id:user?.id||'demo',position:POS})}).then(r=>r.json());
+    if(id!==askId)return;
+    const places=(d.cards||[]).filter(c=>c.type==='place').slice(0,2),other=(d.cards||[]).filter(c=>c.type!=='place');
+    $('#ans').innerHTML=`<div class="reply">${esc(d.reply)}<small>${SRC[d.source]||''} · ${((Date.now()-t0)/1000).toFixed(1)} s</small></div>
+      <div class="compact">${places.map((c,i)=>card(c.option,i)).join('')}</div>${other.map(miniCard).join('')}
+      <button class="more press" id="toChat"><ion-icon name="chatbubble-ellipses"></ion-icon>Continuă în chat</button>`;
+    bindCards($('#ans'),places.map(c=>c.option));
+    $('#toChat').onclick=()=>{history.length=0;$('#sugs')?.remove();$('#msgs').innerHTML='';history.push({role:'user',content:q});addMsg(`<div class="m u">${esc(q)}</div>`);showAnswer(d,t0);openChat()};
+  }catch(e){if(id===askId)$('#ans').innerHTML='<div class="state" style="padding:20px"><b>Fără conexiune</b>Încearcă din nou.</div>'}
+}
+$('#askForm').onsubmit=e=>{e.preventDefault();search($('#askQ').value)};
 
 // ---------- comenzi ----------
 let menu=null,cart={},order=JSON.parse(localStorage.zcOrder||'null');
@@ -621,7 +778,7 @@ function tickCount(){
   const last=deps.filter(d=>d.destination===dest).at(-1);
   $('#lastRide').innerHTML=last&&new Date(last.departs_at)>n?`<div class="count w"><ion-icon name="time"></ion-icon><span class="cl">Ultima plecare în</span><span class="dg">${dg(new Date(last.departs_at)-n)}</span></div>`:'';
 }
-tick().then(()=>{tickCount();loadDeps()});setInterval(tick,15000);setInterval(tickCount,1000);renderTrip();
+tick().then(()=>{tickCount();loadDeps()});setInterval(tick,15000);setInterval(tickCount,1000);setInterval(tickAcum,1000);setInterval(()=>{if($('#acum').classList.contains('on'))loadAcum()},20000);renderTrip();
 if(user) start(); else go('intrare');
 </script>
 </body>
