@@ -1,16 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import type { FastestRequest, LngLat, Optiune, PlaceType, Product } from '../../../../shared/types';
+import type { FastestRequest, Optiune, PlaceType, Product } from '../../../../shared/types';
 import { ResultCard } from '@/components/ResultCard';
 import { Screen } from '@/components/Screen';
 import { fastest } from '@/lib/api';
+import { usePosition } from '@/lib/position';
 import { useUser } from '@/lib/user';
 import { colors, fonts, radius, space } from '@/theme';
-
-// shortcut: poziție fixă la gate-a (places.geojson) până vine contextul de poziție din hartă (sarcina 6).
-const POSITION: LngLat = { lng: 28.618784, lat: 43.957719 };
 
 type Item = { key: string; name: string; emoji: string } & (
   | { products: Product[]; place_type?: never }
@@ -31,12 +29,14 @@ const ITEMS: Item[] = [
 ];
 
 type State =
+  | { kind: 'position' }
   | { kind: 'loading' }
   | { kind: 'done'; options: Optiune[] }
   | { kind: 'error'; message: string };
 
 export default function SearchTab() {
   const { user } = useUser();
+  const position = usePosition();
   const [item, setItem] = useState<Item | null>(null);
   const [state, setState] = useState<State>({ kind: 'loading' });
   const reqId = useRef(0);
@@ -46,10 +46,15 @@ export default function SearchTab() {
       if (!user) return;
       const id = ++reqId.current;
       setItem(it);
+      if (!position) {
+        // Cererea pleacă singură când trimite harta prima poziție (efectul de mai jos).
+        setState({ kind: 'position' });
+        return;
+      }
       setState({ kind: 'loading' });
       const req: FastestRequest = it.products
-        ? { user_id: user.id, position: POSITION, products: it.products }
-        : { user_id: user.id, position: POSITION, place_type: it.place_type };
+        ? { user_id: user.id, position, products: it.products }
+        : { user_id: user.id, position, place_type: it.place_type };
       try {
         const options = (await fastest(req)).slice(0, 3);
         if (id === reqId.current) setState({ kind: 'done', options });
@@ -57,8 +62,12 @@ export default function SearchTab() {
         if (id === reqId.current) setState({ kind: 'error', message: e instanceof Error ? e.message : String(e) });
       }
     },
-    [user],
+    [user, position],
   );
+
+  useEffect(() => {
+    if (position && item && state.kind === 'position') search(item);
+  }, [position, item, state.kind, search]);
 
   const back = () => {
     reqId.current++; // ignoră răspunsul care încă vine
@@ -92,6 +101,13 @@ export default function SearchTab() {
         <Text style={styles.backText}>ALTCEVA</Text>
       </Pressable>
       <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        {state.kind === 'position' ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={colors.accent} size="large" />
+            <Text style={styles.muted}>Se încarcă poziția…</Text>
+          </View>
+        ) : null}
+
         {state.kind === 'loading' ? (
           <View style={styles.center}>
             <ActivityIndicator color={colors.accent} size="large" />

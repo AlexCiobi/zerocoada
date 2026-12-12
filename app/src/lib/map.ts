@@ -78,3 +78,5 @@ export function onMapMessage(l: Listener): () => void {
 }
 
 export const isMapReady = () => ready;
+
+export const getLastPosition = (): LngLat | null => lastPosition;

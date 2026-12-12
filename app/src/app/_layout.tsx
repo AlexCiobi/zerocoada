@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { PositionProvider } from '@/lib/position';
 import { UserProvider, useUser } from '@/lib/user';
 import { colors } from '@/theme';
 
@@ -40,7 +41,9 @@ export default function RootLayout() {
 
   return (
     <UserProvider>
-      <RootNav />
+      <PositionProvider>
+        <RootNav />
+      </PositionProvider>
     </UserProvider>
   );
 }

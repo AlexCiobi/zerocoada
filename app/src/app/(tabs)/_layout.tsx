@@ -47,6 +47,8 @@ export default function TabLayout() {
           name={t.name}
           options={{
             title: t.title,
+            // Harta se montează de la pornire, ca poziția să vină și dacă omul deschide direct alt tab.
+            lazy: t.name !== 'index',
             tabBarAccessibilityLabel: t.title, // rămâne și sub 360px, când eticheta e ascunsă
             tabBarIcon: ({ color, size }) => <Ionicons name={t.icon} color={String(color)} size={size} />,
           }}
