@@ -25,4 +25,4 @@ npm run fake   # varianta falsă: cozi la întâmplare
 ```
 
 `sim/.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (din `.env.example`).
-Locurile vin din `shared/data/places.geojson` (Andrei). Până e gata varianta adevărată din `engine/`, simulatorul folosește `src/engine-stub.ts` (aceeași semnătură ca în contract, dar ține cont de cozile reale).
+Locurile vin din `shared/data/places.geojson` (Andrei). Drumurile și alegerea locului vin din `engine/` (Andrei: Dijkstra pe aleile din `paths.json`).

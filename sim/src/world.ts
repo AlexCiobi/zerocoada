@@ -4,7 +4,16 @@ import type {
   Scenario, Stare, Transport,
 } from '../../shared/types'
 import { QUEUE_TYPES, isoToMinute, minuteToIso } from './time'
-import { fastest, walkMin } from './engine-stub'
+import { fastest, walkMin as engineWalkMin } from '../../engine'
+
+// motorul rulează Dijkstra la fiecare apel; ținem minte drumurile pe o grilă de ~10 m (oamenii stau în aceleași câteva locuri)
+const walkCache = new Map<string, number>()
+const walkMin = (a: { lng: number; lat: number }, b: { lng: number; lat: number }): number => {
+  const k = `${a.lng.toFixed(4)},${a.lat.toFixed(4)}>${b.lng.toFixed(4)},${b.lat.toFixed(4)}`
+  let m = walkCache.get(k)
+  if (m === undefined) { m = engineWalkMin(a, b); walkCache.set(k, m) }
+  return m
+}
 
 export interface WorldData { places: Place[]; menu_items: MenuItem[]; lineup: Lineup[]; transport: Transport[] }
 
@@ -184,7 +193,7 @@ export class World {
       const best = fastest({ place_type: type, position: { lng: p.lng, lat: p.lat }, now: this.now }, st)[0]
       if (best) target = this.place(best.place_id) ?? nearest
       if (target.id !== nearest.id) this.redirected++
-    } else if (this.waitMin(nearest) > 25 && cands.length > 1 && this.rand() < 0.5) {
+    } else if (this.waitMin(nearest) > 15 && cands.length > 1 && this.rand() < 0.75) {
       // fără aplicație omul vede coada din fața lui și se uită în jur: alege, dintre cele mai apropiate 3 locuri, pe cel cu coada mai mică
       target = [...cands].sort((a, b) => walkMin(p, a) - walkMin(p, b)).slice(0, 3).reduce((a, b) => (this.waitMin(b) < this.waitMin(a) ? b : a))
     }
