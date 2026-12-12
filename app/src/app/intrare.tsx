@@ -63,7 +63,7 @@ export default function Intrare() {
             disabled={!ok}
             accessibilityRole="button"
             style={({ pressed }) => [styles.button, !ok && styles.buttonOff, pressed && ok && styles.buttonPressed]}>
-            <Text style={styles.buttonText}>{busy ? 'Intrăm…' : 'Intră în festival'}</Text>
+            <Text style={[styles.buttonText, !ok && styles.buttonTextOff]}>{busy ? 'Intrăm…' : 'Intră în festival'}</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -91,8 +91,20 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   inputFocus: { borderColor: colors.accent },
-  button: { height: 54, borderRadius: radius.pill, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  buttonOff: { opacity: 0.4 },
-  buttonPressed: { opacity: 0.85 },
+  button: {
+    height: 54,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.45,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+  },
+  // fără nume: sticlă stinsă, nu verde pe jumătate; se aprinde când poți intra
+  buttonOff: { backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: colors.line, shadowOpacity: 0 },
+  buttonPressed: { transform: [{ scale: 0.96 }] },
   buttonText: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.accentText },
+  buttonTextOff: { color: colors.muted },
 });
