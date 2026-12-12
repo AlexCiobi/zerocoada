@@ -3,13 +3,13 @@
 import type { Feature, Polygon, Point } from 'geojson'
 import type { Place } from '../../shared/types'
 
-export const COL = { surface2: '#1F1F2B', line: '#2A2A3A', steel: '#3A3A4C', accent: '#D4FF3A', hot: '#FF3D8B', text: '#F5F3EE', closed: '#3A3A48', tree: '#16241B', tree2: '#1B2B21', bg: '#0A0A0F' }
+export const COL = { canopy: '#34344A', surface2: '#1F1F2B', line: '#2A2A3A', steel: '#3A3A4C', accent: '#D4FF3A', hot: '#FF3D8B', text: '#F5F3EE', closed: '#3A3A48', tree: '#16241B', tree2: '#1B2B21', bg: '#0A0A0F' }
 type Part = { x: number; y: number; w: number; d: number; base: number; h: number; c: string | 'q'; round?: boolean }
 const b = (x: number, y: number, w: number, d: number, base: number, h: number, c: Part['c']): Part => ({ x, y, w, d, base, h, c })
 const o = (x: number, y: number, r: number, base: number, h: number, c: Part['c']): Part => ({ x, y, w: r * 2, d: r * 2, base, h, c, round: true })
-// acoperiș în două ape, din trepte
-const roof = (x: number, y: number, w: number, d: number, base: number, rise: number, c: Part['c'], along: 'x' | 'y' = 'y') =>
-  [0, 1, 2].map(i => along === 'y' ? b(x, y, w * (1 - i * 0.3), d, base + i * rise / 3, base + (i + 1) * rise / 3, c) : b(x, y, w, d * (1 - i * 0.3), base + i * rise / 3, base + (i + 1) * rise / 3, c))
+// copertină plată și subțire (treptele arătau „low poly”)
+const roof = (x: number, y: number, w: number, d: number, base: number, rise: number, c: Part['c'], _along: 'x' | 'y' = 'y') =>
+  [b(x, y, w, d, base + rise * 0.5, base + rise * 0.5 + 0.35, c)]
 
 const MAIN_STAGE: Part[] = [
   b(0, 0, 28, 60, 0, 2.4, COL.surface2),                                   // podeaua
@@ -38,18 +38,19 @@ function parts(p: Place): Part[] {
     case 'bar': return [
       b(3.5, 0, 6, 18, 0, 2.8, COL.surface2),                               // containerul
       b(-1.2, 0, 2, 18, 0, 1.15, 'q'),                                      // tejgheaua
-      ...roof(0.5, 0, 13, 22, 3.4, 1.2, 'q', 'x'),                          // cortul
+      ...roof(0.5, 0, 13, 22, 3.4, 1.2, COL.canopy, 'x'),                   // cortul, neutru
+      b(-5.9, 0, 0.6, 22, 3.9, 4.6, 'q'),                                    // banda din față: culoarea cozii
       ...[-5.8, 6.8].flatMap(x => [-10.6, 10.6].map(y => b(x, y, 0.35, 0.35, 0, 3.4, COL.steel))),
       o(-7, -6, 0.6, 0, 1.1, COL.steel), o(-7.5, 0, 0.6, 0, 1.1, COL.steel), o(-7, 6, 0.6, 0, 1.1, COL.steel), // mese înalte
     ]
     case 'food': return [
-      b(1.2, 0, 5, 11, 0.5, 3.2, COL.surface2), b(1.2, 0, 5.2, 11.2, 3.2, 3.5, 'q'), // food truck
+      b(1.2, 0, 5, 11, 0.5, 3.2, COL.surface2), b(1.2, 0, 5.2, 11.2, 3.2, 3.5, COL.canopy), // food truck
       b(1.2, 6.9, 4.4, 2.6, 0.5, 2.6, COL.surface2),                        // cabina
-      b(-2.2, 0, 1.6, 10, 2.5, 2.75, 'q'),                                  // copertina
+      b(-2.2, 0, 1.6, 10, 2.5, 2.75, 'q'), b(-1.15, 0, 0.5, 10, 0.5, 1.3, 'q'), // copertina și tejgheaua: culoarea cozii
       b(-7, -3, 1.8, 4, 0, 0.75, COL.steel), b(-7, 3, 1.8, 4, 0, 0.75, COL.steel), // mese
     ]
     case 'wc': return [
-      ...[0, 1, 2, 3, 4, 5].flatMap(i => [b(0, -6.5 + i * 2.6, 2.2, 2.2, 0, 2.4, 'q'), b(0, -6.5 + i * 2.6, 2.4, 2.4, 2.4, 2.6, COL.surface2)]),
+      ...[0, 1, 2, 3, 4, 5].flatMap(i => [b(0, -6.5 + i * 2.6, 2.2, 2.2, 0, 2.4, COL.surface2), b(-1.15, -6.5 + i * 2.6, 0.2, 1.4, 0.2, 2.1, 'q'), b(0, -6.5 + i * 2.6, 2.4, 2.4, 2.4, 2.6, COL.canopy)]),
       b(-3.2, 0, 0.8, 3, 0, 0.9, COL.steel),                                // chiuvete
     ]
     case 'water': return [o(0, 0, 2.2, 0, 0.9, 'q'), o(0, 0, 0.9, 0.9, 1.3, COL.surface2), o(0, 0, 0.25, 1.3, 2.4, COL.steel)]
@@ -79,9 +80,15 @@ export const metersToLngLat = (lat: number) => ({ kx: 1 / (111320 * Math.cos((la
 function ring(p: Place, q: Part, angle: number): number[][] {
   const { kx, ky } = metersToLngLat(p.lat), [c, s] = [Math.cos(angle), Math.sin(angle)]
   const at = (x: number, y: number) => { const [X, Y] = [x * c - y * s, x * s + y * c]; return [p.lng + X * S * kx, p.lat + Y * S * ky] }
-  if (q.round) return Array.from({ length: 17 }, (_, i) => { const a = (i / 16) * Math.PI * 2; return at(q.x + Math.cos(a) * q.w / 2, q.y + Math.sin(a) * q.d / 2) })
-  const [x0, x1, y0, y1] = [q.x - q.w / 2, q.x + q.w / 2, q.y - q.d / 2, q.y + q.d / 2]
-  return [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1), at(x0, y0)]
+  if (q.round) return Array.from({ length: 33 }, (_, i) => { const a = (i / 32) * Math.PI * 2; return at(q.x + Math.cos(a) * q.w / 2, q.y + Math.sin(a) * q.d / 2) })
+  // colțuri rotunjite: volumele arată finisate, nu cutii
+  const r = Math.min(q.w, q.d) < 0.8 ? 0 : Math.min(1.2, Math.min(q.w, q.d) * 0.2)
+  const [x0, x1, y0, y1] = [q.x - q.w / 2 + r, q.x + q.w / 2 - r, q.y - q.d / 2 + r, q.y + q.d / 2 - r]
+  if (!r) return [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1), at(x0, y0)]
+  const pts: number[][] = []
+  for (const [cx, cy, a0] of [[x1, y0, -Math.PI / 2], [x1, y1, 0], [x0, y1, Math.PI / 2], [x0, y0, Math.PI]] as const)
+    for (let i = 0; i <= 4; i++) { const a = a0 + (i / 4) * (Math.PI / 2); pts.push(at(cx + Math.cos(a) * r, cy + Math.sin(a) * r)) }
+  return [...pts, pts[0]]
 }
 
 // fața spre cea mai apropiată alee; scenele mereu spre vest (spre porți)
@@ -265,33 +272,70 @@ export function beams(places: Place[], t: number): Feature<Point>[] {
   })
 }
 
-// mulțimea live (tabela crowd): siluete minimaliste 3D (corp + cap), câte una la PER_FIG oameni, grupate în jurul celulei.
-// Culoarea spune cât e de aglomerat: gri-lavandă liniștit → roz (DESIGN.md --hot) la aglomerație.
-const PER_FIG = 5, MAX_FIG = 40, SPREAD = 15
-function hexRing(lng: number, lat: number, r: number, kx: number, ky: number): number[][] {
-  return Array.from({ length: 7 }, (_, i) => { const a = ((i % 6) / 6) * Math.PI * 2; return [lng + Math.cos(a) * r * kx, lat + Math.sin(a) * r * ky] })
-}
-const mix = (a: number[], b: number[], t: number) => '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('')
-export function crowdFigures(cells: { cell_id: string; lng: number; lat: number; people: number }[], places: Place[]): Feature<Polygon>[] {
+// mulțimea (siluete minimaliste: corp + cap), pusă unde stă lumea în realitate:
+// - la coadă, în șir în fața tejghelei (din queues); - publicul în evantaiul din fața scenelor;
+// - restul pe alei, lângă celula din tabela crowd. Culoarea: gri-lavandă → roz (--hot) unde e aglomerat.
+const PER_FIG = 5
+type Cell = { cell_id?: string; lng: number; lat: number; people: number }
+type QueueInfo = { people: number; wait_min: number }
+const mix = (a: number[], b: number[], t: number) => '#' + a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, t))).toString(16).padStart(2, '0')).join('')
+const CALM = [0xcf, 0xcb, 0xe0], HOT = [0xff, 0x3d, 0x8b]
+const FRONT: Partial<Record<Place['type'], number>> = { bar: -3, food: -4, wc: -2.4, water: -3, topup: -3, gate: -1.5 }
+
+export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string, QueueInfo>, angles: Map<string, number>, pathPts: number[][]): Feature<Polygon>[] {
   const out: Feature<Polygon>[] = []
-  if (!cells.length) return out
-  const { kx, ky } = metersToLngLat(cells[0].lat)
-  for (const c of cells) {
-    const n = Math.min(MAX_FIG, Math.round(c.people / PER_FIG))
-    if (!n) continue
-    const color = mix([0xcf, 0xcb, 0xe0], [0xff, 0x3d, 0x8b], Math.max(0, Math.min(1, (c.people - 60) / 100)))
-    let seed = 0; for (const ch of c.cell_id) seed = (seed * 31 + ch.charCodeAt(0)) | 0
-    const rnd = rng((Math.abs(seed) % 2147483646) + 1)
+  if (!places.length) return out
+  const { kx, ky } = metersToLngLat(places[0].lat)
+  const hex = (lng: number, lat: number, r: number) => Array.from({ length: 9 }, (_, i) => { const a = ((i % 8) / 8) * Math.PI * 2; return [lng + Math.cos(a) * r * kx, lat + Math.sin(a) * r * ky] })
+  const figure = (lng: number, lat: number, color: string, s: number) => out.push(
+    { type: 'Feature', properties: { color, base: 0, h: 1.9 * s }, geometry: { type: 'Polygon', coordinates: [hex(lng, lat, 0.62 * s)] } },
+    { type: 'Feature', properties: { color, base: 2.1 * s, h: 2.8 * s }, geometry: { type: 'Polygon', coordinates: [hex(lng, lat, 0.45 * s)] } })
+  const meters = (lng: number, lat: number, p: { lng: number; lat: number }) => Math.hypot((p.lng - lng) / kx, (p.lat - lat) / ky)
+  const inStand = (lng: number, lat: number) => places.some(p => meters(lng, lat, p) < (p.type === 'stage' ? 26 : p.type === 'station' ? 40 : 12))
+  const seeded = (key: string) => { let h = 7; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0; return rng((Math.abs(h) % 2147483646) + 1) } // fiecare grup își păstrează oamenii pe loc
+
+  // 1) cozile: un om pe siluetă, în șiruri (câte un șir pe casă, maximum 4), de la tejghea spre alee
+  for (const p of places) {
+    const q = queues.get(p.id), front = FRONT[p.type]
+    if (!q || front == null || !p.open) continue
+    const n = Math.min(32, Math.round(q.people || (q.wait_min * 60 * Math.max(1, p.servers)) / Math.max(1, p.service_sec)))
+    const lanes = Math.max(1, Math.min(4, p.servers, Math.ceil(n / 4))), a = angles.get(p.id) ?? 0, [c, sn] = [Math.cos(a), Math.sin(a)]
+    const color = mix(CALM, HOT, (q.wait_min - 5) / 10), rnd = seeded(p.id)
     for (let i = 0; i < n; i++) {
-      // disc cu densitate mai mare la centru: grupuri, nu grilă
-      const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * SPREAD
-      const lng = c.lng + Math.cos(a) * d * kx, lat = c.lat + Math.sin(a) * d * ky
-      if (places.some(p => Math.hypot((p.lng - lng) / kx, (p.lat - lat) / ky) < (p.type === 'stage' ? 24 : 11))) continue // nu în standuri
-      const s = 0.85 + rnd() * 0.3
-      out.push(
-        { type: 'Feature', properties: { color, base: 0, h: 1.9 * s }, geometry: { type: 'Polygon', coordinates: [hexRing(lng, lat, 0.75 * s, kx, ky)] } },
-        { type: 'Feature', properties: { color, base: 2.15 * s, h: 2.85 * s }, geometry: { type: 'Polygon', coordinates: [hexRing(lng, lat, 0.5 * s, kx, ky)] } },
-      )
+      const lane = i % lanes, row = Math.floor(i / lanes)
+      const x = front - row * 1.25 - (rnd() - 0.5) * 0.3, y = (lane - (lanes - 1) / 2) * 2.2 + (rnd() - 0.5) * 0.4
+      const X = (x * c - y * sn) * S, Y = (x * sn + y * c) * S
+      figure(p.lng + X * kx, p.lat + Y * ky, color, 0.9 + rnd() * 0.2)
+    }
+  }
+
+  // 2) publicul scenelor: oamenii din celulele apropiate, mai deși spre scenă
+  const used = new Set<Cell>()
+  for (const st of places.filter(p => p.type === 'stage')) {
+    const big = st.id === 'stage-main', R = (big ? 62 : 34) * S, x0 = (big ? -16 : -10) * S
+    const near = cells.filter(cl => meters(cl.lng, cl.lat, st) < R * 1.1)
+    near.forEach(cl => used.add(cl))
+    const people = near.reduce((t, cl) => t + cl.people, 0)
+    const n = Math.min(big ? 520 : 240, Math.round(people / PER_FIG))
+    const color = mix(CALM, HOT, people / (big ? 1800 : 700)), rnd = seeded(st.id)
+    for (let i = 0; i < n; i++) {
+      const ang = Math.PI / 2 + rnd() * Math.PI, d = (0.12 + 0.88 * Math.pow(rnd(), 1.6)) * R // aproape de scenă e mai plin
+      const lng = st.lng + (x0 + Math.cos(ang) * d) * kx, lat = st.lat + Math.sin(ang) * d * 0.95 * ky
+      if (!inStand(lng, lat)) figure(lng, lat, color, 0.85 + rnd() * 0.3)
+    }
+  }
+
+  // 3) restul: pe alei, lângă celulă (oameni care merg), mai rari
+  for (const cl of cells) {
+    if (used.has(cl)) continue
+    const n = Math.min(14, Math.round(cl.people / (PER_FIG * 2)))
+    if (!n) continue
+    const pts = pathPts.filter(q => Math.hypot((q[0] - cl.lng) / kx, (q[1] - cl.lat) / ky) < 20)
+    if (!pts.length) continue
+    const color = mix(CALM, HOT, (cl.people - 80) / 100), rnd = seeded(cl.cell_id ?? cl.lng + ',' + cl.lat)
+    for (let i = 0; i < n; i++) {
+      const q = pts[Math.floor(rnd() * pts.length)], lng = q[0] + (rnd() - 0.5) * 5 * kx, lat = q[1] + (rnd() - 0.5) * 5 * ky
+      if (!inStand(lng, lat)) figure(lng, lat, color, 0.85 + rnd() * 0.3)
     }
   }
   return out

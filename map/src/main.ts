@@ -70,6 +70,7 @@ function paint() {
     el.classList.toggle('ok', mode === 'user' && p.open && (w ?? 0) < 5)
   }
   if (openId) renderSheet(openId)
+  drawCrowd() // cozile se văd și ca șiruri de oameni
 }
 
 function addTags() {
@@ -311,7 +312,7 @@ function drawCrowd() {
   crowdTimer = setTimeout(() => {
     crowdTimer = 0
     const cells = [...crowd.values()]
-    src('crowd3d')?.setData(fc(crowdFigures(cells, places)))
+    src('crowd3d')?.setData(fc(crowdFigures(cells, places, queues, angles, pathPts)))
     if (cells.length && map.getLayer('people')) map.setLayoutProperty('people', 'visibility', 'none')
     src('crowd')?.setData(fc(cells.map(c => ({ type: 'Feature', properties: { people: c.people }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } }))))
   }, 1000)
