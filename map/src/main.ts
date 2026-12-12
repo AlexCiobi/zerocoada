@@ -6,7 +6,7 @@ import { createClient } from '@supabase/supabase-js'
 import type { Place, Queue, MenuItem, PlaceType, CrowdCell } from '../../shared/types'
 import type { Feature, FeatureCollection, LineString } from 'geojson'
 import { send, onMessage } from './bridge'
-import { sceneFeatures, crowdZones, fence, trees, beams, facing, siteRing, wheel, outskirts, lamps, people, WHEEL_AT, metersToLngLat } from './scene'
+import { crowdFigures, sceneFeatures, crowdZones, fence, trees, beams, facing, siteRing, wheel, outskirts, lamps, people, WHEEL_AT, metersToLngLat } from './scene'
 // shortcut: aleile vin din fișierul static (ca la engine/), nu din Supabase; de confirmat cu Alexandru
 import paths from '../../shared/data/paths.json'
 // shortcut: doar ca „Du-mă aici” să meargă când harta e deschisă singură (fără aplicație); în aplicație traseul vine prin showRoute
@@ -178,7 +178,7 @@ async function load() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'queues' }, e => { const q = e.new as Queue; if (q?.place_id) { queues.set(q.place_id, q); paint() } })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, e => { const m = e.new as MenuItem; if (m?.id) { menu = [...menu.filter(x => x.id !== m.id), m]; paint() } })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'places' }, e => { const p = e.new as Place; if (p?.id) { places = places.map(x => x.id === p.id ? p : x); paint() } })
-    if (mode === 'admin') {
+    {
       const cr = await db.from('crowd').select('*')
       for (const c of (cr.data ?? []) as CrowdCell[]) crowd.set(c.cell_id, c)
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'crowd' }, e => { const c = e.new as CrowdCell; if (c?.cell_id) { crowd.set(c.cell_id, c); drawCrowd() } })
@@ -258,12 +258,16 @@ map.on('load', async () => {
       'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', 0.25, 'rgba(61,255,162,0.5)', 0.55, C.mid, 0.85, C.bad] } })
     drawCrowd()
   }
+  // mulțimea live în 3D, sub standuri; în modul user înlocuiește puncticele statice cât timp vin date
+  map.addSource('crowd3d', { type: 'geojson', data: fc([]) })
   map.addSource('blocks', { type: 'geojson', data: fc([]) })
   map.addSource('dots', { type: 'geojson', data: fc([]) })
   map.addLayer({ id: 'glow', type: 'circle', source: 'dots', paint: { 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 15, 9, 17, 18, 19, 60], 'circle-blur': 1, 'circle-opacity': 0.35, 'circle-color': ['get', 'color'] } })
   const extrude = { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.92, 'fill-extrusion-vertical-gradient': true } as any
   if (map.getSource('decor')) map.addLayer({ id: 'decor', type: 'fill-extrusion', source: 'decor', paint: extrude })
+  map.addLayer({ id: 'crowd3d', type: 'fill-extrusion', source: 'crowd3d', minzoom: 15.5, paint: { ...extrude, 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': false } })
   map.addLayer({ id: 'blocks', type: 'fill-extrusion', source: 'blocks', paint: extrude })
+  drawCrowd()
   addTags(); paint()
 
   map.on('click', 'blocks', e => { const id = e.features?.[0]?.properties?.id; if (id) select(id) })
@@ -300,13 +304,16 @@ map.on('load', async () => {
   }
 })
 
-// aglomerația (doar panoul): simulatorul scrie ~100 de celule odată, deci desenăm cel mult o dată pe secundă
+// aglomerația (siluete 3D peste tot, hartă termică în panou): simulatorul scrie ~100 de celule odată, deci desenăm cel mult o dată pe secundă
 let crowdTimer = 0
 function drawCrowd() {
   if (crowdTimer) return
   crowdTimer = setTimeout(() => {
     crowdTimer = 0
-    src('crowd')?.setData(fc([...crowd.values()].map(c => ({ type: 'Feature', properties: { people: c.people }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } }))))
+    const cells = [...crowd.values()]
+    src('crowd3d')?.setData(fc(crowdFigures(cells, places)))
+    if (cells.length && map.getLayer('people')) map.setLayoutProperty('people', 'visibility', 'none')
+    src('crowd')?.setData(fc(cells.map(c => ({ type: 'Feature', properties: { people: c.people }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } }))))
   }, 1000)
 }
 

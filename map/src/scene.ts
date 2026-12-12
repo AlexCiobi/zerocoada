@@ -264,3 +264,35 @@ export function beams(places: Place[], t: number): Feature<Point>[] {
     })
   })
 }
+
+// mulțimea live (tabela crowd): siluete minimaliste 3D (corp + cap), câte una la PER_FIG oameni, grupate în jurul celulei.
+// Culoarea spune cât e de aglomerat: gri-lavandă liniștit → roz (DESIGN.md --hot) la aglomerație.
+const PER_FIG = 5, MAX_FIG = 40, SPREAD = 15
+function hexRing(lng: number, lat: number, r: number, kx: number, ky: number): number[][] {
+  return Array.from({ length: 7 }, (_, i) => { const a = ((i % 6) / 6) * Math.PI * 2; return [lng + Math.cos(a) * r * kx, lat + Math.sin(a) * r * ky] })
+}
+const mix = (a: number[], b: number[], t: number) => '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('')
+export function crowdFigures(cells: { cell_id: string; lng: number; lat: number; people: number }[], places: Place[]): Feature<Polygon>[] {
+  const out: Feature<Polygon>[] = []
+  if (!cells.length) return out
+  const { kx, ky } = metersToLngLat(cells[0].lat)
+  for (const c of cells) {
+    const n = Math.min(MAX_FIG, Math.round(c.people / PER_FIG))
+    if (!n) continue
+    const color = mix([0xcf, 0xcb, 0xe0], [0xff, 0x3d, 0x8b], Math.max(0, Math.min(1, (c.people - 60) / 100)))
+    let seed = 0; for (const ch of c.cell_id) seed = (seed * 31 + ch.charCodeAt(0)) | 0
+    const rnd = rng((Math.abs(seed) % 2147483646) + 1)
+    for (let i = 0; i < n; i++) {
+      // disc cu densitate mai mare la centru: grupuri, nu grilă
+      const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * SPREAD
+      const lng = c.lng + Math.cos(a) * d * kx, lat = c.lat + Math.sin(a) * d * ky
+      if (places.some(p => Math.hypot((p.lng - lng) / kx, (p.lat - lat) / ky) < (p.type === 'stage' ? 24 : 11))) continue // nu în standuri
+      const s = 0.85 + rnd() * 0.3
+      out.push(
+        { type: 'Feature', properties: { color, base: 0, h: 1.9 * s }, geometry: { type: 'Polygon', coordinates: [hexRing(lng, lat, 0.75 * s, kx, ky)] } },
+        { type: 'Feature', properties: { color, base: 2.15 * s, h: 2.85 * s }, geometry: { type: 'Polygon', coordinates: [hexRing(lng, lat, 0.5 * s, kx, ky)] } },
+      )
+    }
+  }
+  return out
+}
