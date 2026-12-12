@@ -25,4 +25,4 @@ npm run fake   # varianta falsă: cozi la întâmplare
 ```
 
 `sim/.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (din `.env.example`).
-Până urcă Andrei `shared/data/places.geojson` și `engine/`, seed-ul folosește `sim/mock/places.geojson`, iar simulatorul `src/engine-stub.ts` (aceeași semnătură ca în contract).
+Locurile vin din `shared/data/places.geojson` (Andrei). Până e gata varianta adevărată din `engine/`, simulatorul folosește `src/engine-stub.ts` (aceeași semnătură ca în contract, dar ține cont de cozile reale).
