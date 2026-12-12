@@ -167,7 +167,7 @@ function TransportPane() {
             <Tooltip cursor={{ fill: '#161816' }} contentStyle={{ background: '#0B0C0B', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 14 }} />
             <Bar dataKey="locuri" name="locuri" fill="rgba(255,255,255,0.12)" barSize={14} radius={[4, 4, 0, 0]} />
             <Bar dataKey="plecari" name="vor să plece" barSize={14} radius={[4, 4, 0, 0]}>
-              {data.map((d, i) => <Cell key={i} fill={d.plecari > d.locuri ? '#FF7A6E' : '#34C77B'} />)}
+              {data.map((d, i) => <Cell key={i} fill={d.plecari > d.locuri ? '#FF7A6E' : '#00E05A'} />)}
             </Bar>
           </BarChart>
         </ResponsiveContainer>

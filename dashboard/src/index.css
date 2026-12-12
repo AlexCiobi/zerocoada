@@ -1,6 +1,6 @@
 :root {
   --bg: #050605; --surface: rgba(18, 20, 18, 0.50); --surface2: #161816; --line: rgba(255, 255, 255, 0.12); --text: #F6F7F4; --muted: rgba(246, 247, 244, 0.64);
-  --accent: #34C77B; --accentText: #04150B; --hot: #FF7A6E; --ok: #34C77B; --mid: #F2D16B; --bad: #FF7A6E; --me: #3DA9FF;
+  --accent: #00E05A; --accentText: #001A0A; --hot: #FF7A6E; --ok: #00E05A; --mid: #F2D16B; --bad: #FF7A6E; --me: #3DA9FF;
 }
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 400 15px/1.45 'DM Sans', sans-serif; }

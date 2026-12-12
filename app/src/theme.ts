@@ -7,10 +7,10 @@ export const colors = {
   line: 'rgba(255,255,255,0.15)',
   text: '#F6F7F4',
   muted: 'rgba(246,247,244,0.66)',
-  accent: '#34C77B',
-  accentText: '#04150B',
+  accent: '#00E05A',
+  accentText: '#001A0A',
   hot: '#FF3B30',
-  ok: '#34C77B',
+  ok: '#00E05A',
   mid: '#F2D16B',
   bad: '#FF7A6E',
   me: '#3DA9FF',
@@ -28,8 +28,8 @@ export const radius = { card: 28, pill: 999, field: 16 } as const;
 // ---------- v4 (docs/design/INTERFATA.md): deocamdată doar Caută și rezultatele ----------
 export const v4 = {
   ink: '#050605',
-  accent: '#34C77B',
-  onAccent: '#04150B',
+  accent: '#00E05A',
+  onAccent: '#001A0A',
   text: '#F6F7F4',
   text2: 'rgba(246,247,244,0.66)',
   text3: 'rgba(246,247,244,0.55)',
@@ -40,7 +40,7 @@ export const v4 = {
   softEdge: 'rgba(255,255,255,0.16)',
   /** marginea cardului ales / primul rezultat: alb mai aprins, nu verde */
   edgeStrong: 'rgba(255,255,255,0.34)',
-  ok: '#34C77B',
+  ok: '#00E05A',
   mid: '#F2D16B',
   bad: '#FF7A6E',
   me: '#3DA9FF',
