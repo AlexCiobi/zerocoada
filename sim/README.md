@@ -12,3 +12,17 @@
 Varianta falsă, până la 12:00: scrie cozi la întâmplare în queues.
 
 Detaliile exacte: [sarcinile](../docs/TASKS-4-sim-panou.md) și [contractul](../docs/CONTRACT.md).
+
+## Cum pornești
+
+```
+cd sim
+npm install
+npm run seed   # golește toate tabelele și încarcă datele demo din shared/data/
+npm run dev    # simulatorul: citește sim_state, scrie queues, crowd, sim_state, transport, alerts, răspunde la sim_runs
+npm test       # verificare fără bază: 480 de minute, fără vs cu aplicația, cele 5 scenarii
+npm run fake   # varianta falsă: cozi la întâmplare
+```
+
+`sim/.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (din `.env.example`).
+Până urcă Andrei `shared/data/places.geojson` și `engine/`, seed-ul folosește `sim/mock/places.geojson`, iar simulatorul `src/engine-stub.ts` (aceeași semnătură ca în contract).
