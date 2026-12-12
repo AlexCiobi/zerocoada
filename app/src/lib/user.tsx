@@ -50,9 +50,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
           const u = JSON.parse(raw) as LocalUser;
           setUser(u);
           // Rândul se rescrie la pornire, ca să existe și dacă baza a venit după intrare.
+          // În fundal: cu rețea proastă, aplicația nu are voie să stea pe ecran negru până răspunde Supabase.
           if (supabase) {
             setSync('saving');
-            setSync(await saveRow(u));
+            saveRow(u).then(setSync, () => setSync('error'));
           }
         }
       } catch (e) {
