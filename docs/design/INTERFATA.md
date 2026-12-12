@@ -1,5 +1,7 @@
 # Interfața aplicației v6 (12 dec, 17:30) — pentru Radu
 
+> **13 dec, noaptea (v6.1, Andrei): verdele e mai discret.** Verdele e acum `#34C77B` (nu `#00E05A`) și apare DOAR pe acțiuni (butonul principal, butonul de chat, tabul activ, săgeata de trimis) și pe starea cozilor (ok / mid / bad). Rândul al doilea din titluri și „/” din rândul de date sunt gri (`text2` / `text3`), iconițele din carduri și pastile sunt albe. Cardul ales / primul rezultat are marginea `edgeStrong` (alb 34%), fără fundal verde. Selecția (segmente, taburi din panou, scenariul activ) = pastilă albă cu text negru. **Fără puncte care clipesc și fără animații în buclă** (nici „live”, nici ping pe hartă, nici granulație care se mișcă). Cardurile din cardurile de sticlă nu au margine proprie, doar un fundal alb 6%.
+
 Prototipul complet: `docs/design/app.html`. Îl deschizi așa: `cd docs/design && python3 -m http.server 4310`, apoi http://localhost:4310/app.html. Merge cu datele reale: `/api/fastest`, `/api/chat`, `/api/go`, Supabase (`sim_state`, `lineup`, `transport`, `menu_items`) și harta lui Andrei în iframe.
 
 Energie de festival, identitate proprie: **negru, alb și verde de semafor** (`#00E05A`). Pozele de fundal sunt alb-negru cu granulație; verdele apare doar în interfață (butoane, rândul al doilea din titlu, tabul activ). Font Bricolage Grotesque (titluri) + DM Sans (text). Fără siglă sus. **Nu folosim culorile, triunghiul, fontul sau numele niciunui festival real** (regula concursului).
@@ -9,8 +11,8 @@ Energie de festival, identitate proprie: **negru, alb și verde de semafor** (`#
 1. **Fundalul** fiecărui ecran (în afară de Hartă) e o poză din `docs/design/img/` afișată **alb-negru** (în RN: `tintColor` nu merge pe poze, deci exportă-le o dată gri cu `ffmpeg -i x.jpg -vf hue=s=0,eq=contrast=1.15:brightness=-0.06 x-bw.jpg`). Peste ea, un gradient de la transparent sus la `#050605` pe la 60–75% din înălțime.
    - Intrare + Comenzi: `crowd-confetti.jpg`; Caută: `crowd-hands.jpg`; Întreabă + Acasă: `crowd-stage.jpg`.
    - Le copiezi în `app/assets/images/`. Sunt poze Unsplash, gratuite.
-2. **Sus** nu e nici bară, nici cerc cu siglă. În stânga: **ora festivalului ca text simplu** (Bricolage 800, 30, cifre tabulare, umbră ușoară) cu un punct verde care clipește în fața ei, FĂRĂ bulă/pastilă în jur. În dreapta, unde e nevoie, un buton rotund de sticlă (căutare).
-3. **Eroul** fiecărui ecran: rândul de date (DM Sans 700, 13, majuscule, părțile despărțite de „/” verde), apoi titlul Bricolage 800 pe două rânduri, al doilea rând verde. Exemplu: „Ce vrei / **mai repede?**”.
+2. **Sus** nu e nici bară, nici cerc cu siglă. În stânga: **ora festivalului ca text simplu** (Bricolage 800, 30, cifre tabulare, umbră ușoară) fără punct în fața ei, FĂRĂ bulă/pastilă în jur. În dreapta, unde e nevoie, un buton rotund de sticlă (căutare).
+3. **Eroul** fiecărui ecran: rândul de date (DM Sans 700, 13, majuscule, părțile despărțite de „/” gri), apoi titlul Bricolage 800 pe două rânduri, al doilea rând gri (`text2`). Exemplu: „Ce vrei / **mai repede?**”.
 4. **Bara de taburi**: sticlă transparentă pe toată lățimea (stânga/dreapta 12, jos 16, înălțime 64; gradient alb 10% → 2%, `BlurView intensity≈30 tint="systemUltraThinMaterialDark"`, margine albă 16%, reflex alb 35% sus). **Doar iconițe** (23), fără etichete, distribuite egal, cu 74 liberi în dreapta; tabul activ = iconița verde + un punct verde de 4 sub ea. Butonul rotund de chat (60, verde plin) stă PESTE capătul din dreapta al barei (dreapta 16, jos 18).
 5. **Comenzi** (fără comandă activă): titlu „Comenzi” + rândul mic „PLĂTEȘTI AICI / RIDICI CU CODUL”, apoi categorii pe un rând (activa = pastilă albă cu text negru), apoi localurile ca rânduri de sticlă ordonate după `/api/fastest`: minutele mari (Bricolage 800, 34) colorate după coadă (ok/mid/bad), numele, „coadă X min · la Y min de mers”, săgeată. Apăsat = meniul localului (cu produsul deja pus, dacă ai ales o categorie).
 
@@ -19,11 +21,12 @@ Energie de festival, identitate proprie: **negru, alb și verde de semafor** (`#
 ```ts
 export const colors = {
   ink: '#050605',                             // fundalul, aproape negru
-  accent: '#00E05A', onAccent: '#001A0A',     // verde de semafor și textul închis de pe el
+  accent: '#34C77B', onAccent: '#04150B',     // verdele (doar acțiuni și starea cozilor) și textul închis de pe el
   text: '#F6F7F4', text2: 'rgba(246,247,244,0.64)', text3: 'rgba(246,247,244,0.40)',
   glass: 'rgba(18,20,18,0.50)', glassEdge: 'rgba(255,255,255,0.12)',
-  soft: '#FFFFFF', softBg: 'rgba(255,255,255,0.08)', softEdge: 'rgba(255,255,255,0.22)', // numărători, cameră live
-  ok: '#00E05A', mid: '#F2D16B', bad: '#FF7A6E', me: '#3DA9FF', // cozile
+  soft: '#FFFFFF', softBg: 'rgba(255,255,255,0.06)', softEdge: 'rgba(255,255,255,0.16)', // numărători, cameră live
+  edgeStrong: 'rgba(255,255,255,0.34)',     // marginea cardului ales / primul rezultat
+  ok: '#34C77B', mid: '#F2D16B', bad: '#FF7A6E', me: '#3DA9FF', // cozile
 } as const;
 ```
 
