@@ -18,6 +18,12 @@ Dacă omul spune o problemă (nu curge apa, s-a terminat ceva, e murdar), folose
 Dacă cineva e rănit sau pierdut, îi spui să apese butonul SOS din aplicație și îi dai cel mai apropiat punct medical.`
 
 const MAX_STEPS = 4
+const LLM_MAX = Number(process.env.LLM_MAX ?? 4) // cereri simultane la model, pe instanță
+let inflight = 0
+const CACHE = new Map<string, { res: ChatResponse; exp: number }>()
+const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, '').trim()
+/** Scurtă, fără cifre (prețuri, ore) și fără planuri: o poate rezolva calea rapidă. */
+const isSimple = (t: string) => { const n = norm(t); return n.split(/\s+/).length <= 8 && !/\d/.test(n) && !/plan|dupa|inainte|vreau sa-?l|sa vad/.test(n) }
 /** Aplicația afișează text simplu: scoatem markdown-ul scăpat de model. */
 const clean = (t: string) => t.replace(/\*\*|__|^#+\s*/gm, '').replace(/ — /g, ', ').trim()
 const OAI_TOOLS = toOaiTools(TOOLS)
@@ -68,23 +74,43 @@ export async function POST(req: Request) {
   const lastUser = history[history.length - 1]?.content ?? ''
   const newCtx = (): Ctx => ({ userId: body.user_id ?? 'anon', position: body.position, now, cards: [] })
 
-  let ctx = newCtx()
-  if (hasLocal()) {
-    try {
-      const reply = await viaLocal(history, system, ctx)
-      return json({ reply: clean(reply) || 'Uite ce am găsit.', cards: ctx.cards } satisfies ChatResponse)
-    } catch (e) { console.error('chat local', e) }
+  // 1) Cache: aceeași întrebare, din aceeași zonă, în același minut de festival = același răspuns.
+  const single = history.length === 1
+  const key = `${norm(lastUser)}|${now.slice(0, 16)}|${body.position.lng.toFixed(3)},${body.position.lat.toFixed(3)}`
+  const hit = single ? CACHE.get(key) : undefined
+  if (hit && hit.exp > Date.now()) return json({ ...hit.res, source: 'cache' } satisfies ChatResponse)
+  const done = (res: ChatResponse) => {
+    if (single && res.cards.length) { CACHE.set(key, { res, exp: Date.now() + 60_000 }); if (CACHE.size > 2000) CACHE.clear() }
+    return json(res)
   }
-  if (process.env.ANTHROPIC_API_KEY) {
-    ctx = newCtx() // fără fișe duplicate de la încercarea locală
-    try {
-      const reply = await viaClaude(history, system, ctx)
-      return json({ reply: clean(reply) || 'Uite ce am găsit.', cards: ctx.cards } satisfies ChatResponse)
-    } catch (e) { console.error('chat claude', e) }
-  }
-  // Fără model: răspunsul salvat + fișe calculate direct de funcția potrivită.
+
+  // 2) Calea rapidă: întrebări scurte și clare se rezolvă fără model, în milisecunde.
   const fb = chatFallback(lastUser)
-  ctx = newCtx()
+  if (single && fb.tool && isSimple(lastUser)) {
+    const ctx = newCtx()
+    await exec(fb.tool.name, fb.tool.input, ctx)
+    if (ctx.cards.length) return done({ reply: fb.reply, cards: ctx.cards, source: 'rapid' })
+  }
+
+  // 3) Modelul, cu limită de cereri simultane: peste limită, nu așteptăm la coadă, trecem pe răspunsul salvat.
+  if (inflight < LLM_MAX) {
+    inflight++
+    try {
+      if (hasLocal()) {
+        const ctx = newCtx()
+        try { return done({ reply: clean(await viaLocal(history, system, ctx)) || 'Uite ce am găsit.', cards: ctx.cards, source: 'qwen' }) }
+        catch (e) { console.error('chat local', e) }
+      }
+      if (process.env.ANTHROPIC_API_KEY) {
+        const ctx = newCtx()
+        try { return done({ reply: clean(await viaClaude(history, system, ctx)) || 'Uite ce am găsit.', cards: ctx.cards, source: 'claude' }) }
+        catch (e) { console.error('chat claude', e) }
+      }
+    } finally { inflight-- }
+  }
+
+  // 4) Fără model: răspunsul salvat + fișe calculate direct.
+  const ctx = newCtx()
   if (fb.tool) await exec(fb.tool.name, fb.tool.input, ctx)
-  return json({ reply: fb.reply, cards: ctx.cards } satisfies ChatResponse)
+  return json({ reply: fb.reply, cards: ctx.cards, source: 'salvat' } satisfies ChatResponse)
 }

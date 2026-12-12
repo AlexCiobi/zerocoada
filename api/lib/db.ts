@@ -15,7 +15,16 @@ export async function simNow(): Promise<string> {
 }
 
 /** Tot ce îi trebuie lui engine.fastest. Rezervările vechi (eta < now) nu mai contează. */
+let stareCache: { at: number; now: string; s: Stare } | null = null
 export async function loadStare(now: string): Promise<Stare> {
+  // 2 secunde de cache pe instanță: la mii de cereri pe secundă, Supabase primește câteva, nu mii.
+  if (stareCache && stareCache.now === now && Date.now() - stareCache.at < 2000) return stareCache.s
+  const s = await loadStareDb(now)
+  stareCache = { at: Date.now(), now, s }
+  return s
+}
+
+async function loadStareDb(now: string): Promise<Stare> {
   const [places, menu, queues, res] = await Promise.all([
     db.from('places').select('*'),
     db.from('menu_items').select('*'),

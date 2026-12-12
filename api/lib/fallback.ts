@@ -6,7 +6,6 @@ type Hit = { reply: string; tool?: { name: string; input: Record<string, unknown
 
 /** Primul cuvânt-cheie găsit în întrebare (fără diacritice, litere mici). */
 const CHAT: ({ match: string[] } & Hit)[] = [
-  { match: ['bere', 'hotdog'], reply: 'Uite unde iei bere și hotdog din același loc, cel mai repede.', tool: { name: 'cauta_cel_mai_rapid', input: { products: ['bere', 'hotdog'] } } },
   { match: ['rece', 'baut', 'sete'], reply: 'Uite unde iei cel mai repede ceva de băut sub 15 lei.', tool: { name: 'cauta_cel_mai_rapid', input: { category: 'drink', max_price: 15 } } },
   { match: ['toalet', 'wc', 'baie'], reply: 'Astea sunt cele mai libere toalete acum, cu drumul inclus.', tool: { name: 'cauta_cel_mai_rapid', input: { place_type: 'wc' } } },
   { match: ['bratar', 'incarc', 'topup'], reply: 'Aici îți încarci brățara cel mai repede.', tool: { name: 'cauta_cel_mai_rapid', input: { place_type: 'topup' } } },
@@ -21,8 +20,19 @@ const CHAT: ({ match: string[] } & Hit)[] = [
 
 const strip = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
+/** Cuvânt din întrebare -> produs din contract. */
+const PROD: [RegExp, string][] = [
+  [/\bber(e|i)\b/, 'bere'], [/\bcola\b/, 'cola'], [/\bfanta\b/, 'fanta'], [/\bpizz/, 'pizza'], [/\bburger/, 'burger'],
+  [/\bsha?orm/, 'shaorma'], [/\bhot ?dog/, 'hotdog'], [/\bcartof/, 'cartofi'], [/\bapa (plata|minerala)|\bo apa\b|\bsticla de apa/, 'apa'],
+]
+
 export function chatFallback(question: string): Hit {
   const q = strip(question)
+  const products = PROD.filter(([re]) => re.test(q)).map(([, p]) => p)
+  if (products.length) {
+    const names = products.join(' și ')
+    return { reply: `Uite unde iei ${names} cel mai repede${products.length > 1 ? ', din același loc' : ''}.`, tool: { name: 'cauta_cel_mai_rapid', input: { products } } }
+  }
   return CHAT.find((c) => c.match.some((m) => q.includes(strip(m)))) ?? { reply: 'Am o problemă de conexiune acum. Încearcă tabul Caută, merge și fără mine.' }
 }
 
