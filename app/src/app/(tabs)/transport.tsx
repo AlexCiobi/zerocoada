@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { memo, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -26,6 +26,8 @@ type Sheet = { kind: 'confirm'; t: Transport } | { kind: 'ticket' } | null;
 
 // Regulile rezervării (aceleași ca în book_transport, shared/migrations/transport-book.sql).
 const DEPOSIT = 5, CUTOFF_MIN = 60, APP_SHARE = 0.3;
+// shortcut: câmpurile din d3ab6ad (changes_left, deposit_lost, reason no_changes) lipsesc încă din BookResult (shared/types.ts, Alex); scoate tipul local când apar acolo.
+type BookReply = (Extract<BookResult, { ok: true }> | { ok: false; reason: string; message: string }) & { changes_left?: number; deposit_lost?: boolean };
 
 const MODES: { key: Mode | 'all'; label: string }[] = [
   { key: 'all', label: 'Toate' }, { key: 'train', label: 'Tren' }, { key: 'bus', label: 'Autobuz' }, { key: 'shuttle', label: 'Navetă' },
@@ -69,6 +71,9 @@ export default function TransportTab() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [busy, setBusy] = useState(false);
   const [sheetMsg, setSheetMsg] = useState<string | null>(null);
+  const [changesLeft, setChangesLeft] = useState<number | null>(null); // din răspunsul book_transport
+  const [pageMsg, setPageMsg] = useState<string | null>(null); // după anulare foaia se închide: mesajul stă pe pagină
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const heroTop = Math.max(top, 14) + 8 + 48 + 28;
 
   // Plecările, live: simulatorul schimbă expected_load, rezervările schimbă booked.
@@ -148,12 +153,17 @@ export default function TransportTab() {
 
   async function confirmBook(t: Transport) {
     if (!supabase || !user || busy) return;
-    setBusy(true); setSheetMsg(null);
+    setBusy(true); setSheetMsg(null); setPageMsg(null);
     const { data, error: e } = await supabase.rpc('book_transport', { p_user: user.id, p_transport: t.id });
     setBusy(false);
-    const r = data as BookResult | null;
+    const r = data as BookReply | null;
     if (e || !r) { setSheetMsg(e?.message ?? 'Rezervarea nu a mers. Încearcă din nou.'); return; }
-    if (!r.ok) { setSheetMsg(r.message); return; }
+    if (!r.ok) {
+      if (r.reason === 'no_changes') setChangesLeft(0);
+      setSheetMsg(r.message); // inclusiv no_changes: textul vine de la server
+      return;
+    }
+    setChangesLeft(r.changes_left ?? null);
     setBooking({ id: r.booking_id ?? '', code: r.code ?? '', transport_id: t.id, deposit: DEPOSIT });
     setWallet({ balance: r.balance, held: r.held });
     setSheet({ kind: 'ticket' });
@@ -161,13 +171,18 @@ export default function TransportTab() {
 
   async function cancel() {
     if (!supabase || !user || !booking || busy) return;
-    setBusy(true); setSheetMsg(null);
+    setBusy(true); setSheetMsg(null); setPageMsg(null);
     const { data, error: e } = await supabase.rpc('cancel_booking', { p_user: user.id, p_booking: booking.id });
     setBusy(false);
-    const r = data as BookResult | null;
+    const r = data as BookReply | null;
     if (e || !r) { setSheetMsg(e?.message ?? 'Anularea nu a mers.'); return; }
     if (!r.ok) { setSheetMsg(r.message); return; }
     setWallet({ balance: r.balance, held: r.held });
+    if (r.changes_left != null) setChangesLeft(r.changes_left);
+    if (r.deposit_lost === true) {
+      setPageMsg(`Ai pierdut garanția de ${DEPOSIT} lei`);
+      scrollRef.current?.scrollTo({ y: 0, animated: true }); // mesajul e lângă sold, sus
+    }
     setBooking(null); setSheet(null);
   }
 
@@ -195,13 +210,22 @@ export default function TransportTab() {
       <Backdrop source={PHOTO} />
       <TopBar right="clock" />
       {/* Lasă loc jos pentru butonul rotund de chat, ca să nu acopere butoanele cardurilor. */}
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: heroTop, paddingBottom: tabSpace + 96 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={[styles.scroll, { paddingTop: heroTop, paddingBottom: tabSpace + 96 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Text style={styles.meta}>10–11 IULIE <Text style={styles.slash}>/</Text> TRENURI ȘI AUTOBUZE REALE</Text>
         <Text style={styles.h1} accessibilityRole="header">Pleci acasă{'\n'}<Text style={{ color: v4.accent }}>la timp.</Text></Text>
         <View style={styles.wallet} accessible accessibilityLabel={`Sold ${wallet.balance} lei, ${wallet.held} lei blocați`}>
           <Ionicons name="wallet" size={14} color={v4.soft} />
           <Text style={styles.walletText}>{wallet.balance} lei{wallet.held ? ` · ${wallet.held} blocați` : ''}</Text>
         </View>
+        {pageMsg ? (
+          <View style={styles.lost} accessibilityLiveRegion="polite">
+            <Ionicons name="alert-circle" size={18} color={v4.bad} />
+            <Text style={styles.lostText}>{pageMsg}</Text>
+            <Pressable onPress={() => setPageMsg(null)} accessibilityRole="button" accessibilityLabel="Închide mesajul" hitSlop={10}>
+              <Ionicons name="close" size={18} color={v4.text2} />
+            </Pressable>
+          </View>
+        ) : null}
 
         <Glass style={styles.field}>
           <Ionicons name="search" size={19} color={v4.text} />
@@ -266,7 +290,7 @@ export default function TransportTab() {
           {sheet?.kind === 'confirm' ? (
             <Confirm t={sheet.t} wallet={wallet} busy={busy} msg={sheetMsg} onConfirm={() => confirmBook(sheet.t)} onClose={() => setSheet(null)} />
           ) : sheet?.kind === 'ticket' && booking ? (
-            <Ticket b={booking} t={reserved} now={now} busy={busy} msg={sheetMsg} onCancel={cancel} onBoard={board} onClose={() => setSheet(null)} />
+            <Ticket b={booking} t={reserved} now={now} busy={busy} msg={sheetMsg} changesLeft={changesLeft} onCancel={cancel} onBoard={board} onClose={() => setSheet(null)} />
           ) : null}
         </View>
       </Modal>
@@ -353,8 +377,8 @@ function Confirm({ t, wallet, busy, msg, onConfirm, onClose }: { t: Transport; w
 }
 
 /** Biletul (INTERFATA.md): lila plin, colțuri 30, cod uriaș. Apăsare lungă pe cod = „Simulează urcarea” (demo). */
-function Ticket({ b, t, now, busy, msg, onCancel, onBoard, onClose }: {
-  b: Booking; t: Transport | null; now: number; busy: boolean; msg: string | null; onCancel: () => void; onBoard: () => void; onClose: () => void;
+function Ticket({ b, t, now, busy, msg, changesLeft, onCancel, onBoard, onClose }: {
+  b: Booking; t: Transport | null; now: number; busy: boolean; msg: string | null; changesLeft: number | null; onCancel: () => void; onBoard: () => void; onClose: () => void;
 }) {
   const [asking, setAsking] = useState(false);
   const left = t ? Math.round((Date.parse(t.departs_at) - now) / 60_000) : null;
@@ -377,10 +401,17 @@ function Ticket({ b, t, now, busy, msg, onCancel, onBoard, onClose }: {
         <View style={styles.tDeposit}><Ionicons name="lock-closed" size={14} color={v4.onAccent} /><Text style={styles.tDepositText}>Garanție {b.deposit || DEPOSIT} lei blocată</Text></View>
       </View>
 
+      {changesLeft != null ? (
+        <View style={styles.changes} accessibilityLiveRegion="polite">
+          <Ionicons name="swap-horizontal" size={16} color={v4.soft} />
+          <Text style={styles.changesText}>{changesLeft === 1 ? '1 schimbare rămasă' : changesLeft === 0 ? 'Nicio schimbare rămasă' : `${changesLeft} schimbări rămase`}</Text>
+        </View>
+      ) : null}
       {msg ? <Text style={styles.sheetErr}>{msg}</Text> : null}
       {asking && canCancel ? (
         <View style={styles.askRow}>
-          <Text style={styles.sheetText}>Sigur? Primești înapoi {DEPOSIT} lei.</Text>
+          {/* Fără schimbări rămase = a doua rezervare: anularea ei pierde garanția (CONTRACT §3). */}
+          <Text style={styles.sheetText}>{changesLeft === 0 ? `Sigur? Pierzi garanția de ${DEPOSIT} lei.` : `Sigur? Primești înapoi ${DEPOSIT} lei.`}</Text>
           <View style={styles.actions}>
             <Pressable onPress={onCancel} disabled={busy} accessibilityRole="button" style={[styles.btn, styles.btnDanger]}>
               {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={[styles.btnText, { color: '#FFFFFF' }]}>Da, anulează</Text>}
@@ -449,6 +480,10 @@ const styles = StyleSheet.create({
   sheetText: { fontFamily: v4fonts.body, fontSize: 16, lineHeight: 22, color: v4.text2, marginTop: 4 },
   sheetSmall: { fontFamily: v4fonts.body, fontSize: 13, lineHeight: 18, color: v4.text3, marginTop: 10 },
   sheetErr: { fontFamily: v4fonts.medium, fontSize: 14, lineHeight: 19, color: v4.bad, marginTop: 12 },
+  changes: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', marginTop: 12, paddingHorizontal: 12, height: 32, borderRadius: 999, backgroundColor: v4.softBg, borderWidth: 1, borderColor: v4.softEdge },
+  changesText: { fontFamily: v4fonts.bold, fontSize: 13, color: v4.soft },
+  lost: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 18, backgroundColor: 'rgba(245,154,176,0.12)', borderWidth: 1, borderColor: 'rgba(245,154,176,0.45)' },
+  lostText: { flex: 1, fontFamily: v4fonts.bold, fontSize: 14, color: v4.text },
   sheetBtn: { height: 54, borderRadius: 999, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center', marginTop: 18 },
   sheetLink: { alignSelf: 'center', paddingVertical: 14 },
   sheetLinkText: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.text2 },
