@@ -90,7 +90,8 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 16,
   },
-  inputFocus: { borderColor: colors.accent },
+  // pe web conturul browserului acoperea marginea verde
+  inputFocus: { borderColor: colors.accent, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   button: {
     height: 54,
     borderRadius: radius.pill,
