@@ -2,7 +2,7 @@ import { useEffect, useRef, type ComponentType, type Ref } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-import { MAP_ORIGIN, MAP_URL, attachMap, receiveFromMap } from '@/lib/map';
+import { MAP_ORIGIN, attachMap, mapSrc, receiveFromMap } from '@/lib/map';
 import { colors } from '@/theme';
 
 // shortcut: tipurile react-native-webview 14 dau props `never` cu TS 6 (intersecția iOS/Android/Windows).
@@ -22,7 +22,9 @@ type WebViewLiteProps = {
 const WebViewLite = WebView as unknown as ComponentType<WebViewLiteProps>;
 
 /** iPhone/Android: WebView cu MAP_URL?mode=user. */
-export function MapView() {
+/** Inset-urile se folosesc doar la prima randare: o schimbare ulterioară nu reîncarcă harta. */
+export function MapView({ insetTop, insetBottom }: { insetTop: number; insetBottom: number }) {
+  const src = useRef(mapSrc(insetTop, insetBottom)).current;
   const web = useRef<WebViewHandle>(null);
 
   useEffect(() => {
@@ -39,7 +41,7 @@ export function MapView() {
   return (
     <WebViewLite
       ref={web}
-      source={{ uri: `${MAP_URL}/?mode=user` }}
+      source={{ uri: src }}
       originWhitelist={[MAP_ORIGIN || '*']}
       onMessage={(e) => receiveFromMap(e.nativeEvent.data)}
       geolocationEnabled

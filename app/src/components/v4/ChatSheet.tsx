@@ -8,6 +8,7 @@ import type { ChatScreenProps, Optiune } from '../../../../shared/types';
 import ChatScreen from '@/chat/ChatScreen';
 import { useChatSheet, type ChatSeedMessage } from '@/lib/chatSheet';
 import { useTabBarSpace } from '@/lib/layout';
+import { useMapLayout } from '@/lib/mapLayout';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
@@ -20,14 +21,15 @@ const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 type ChatScreenWithSeed = ComponentType<ChatScreenProps & { initialMessages?: ChatSeedMessage[] }>;
 const Chat = ChatScreen as unknown as ChatScreenWithSeed;
 
-/** Butonul rotund de chat (62 px), dreapta jos; pe Hartă stă sus în dreapta, sub zoom, ca să nu acopere fișa locului. */
+/** Butonul rotund de chat (62 px), dreapta jos. Pe Hartă stă deasupra panoului „Cel mai rapid”; când panoul e ascuns
+ * (fișa locului deschisă sau traseu), coboară în locul lui, sub fișă, deasupra capsulei. */
 export function ChatFab() {
   const { visible, open } = useChatSheet();
   const tabSpace = useTabBarSpace();
-  const { top } = useSafeAreaInsets();
   const onMap = usePathname() === '/harta';
+  const map = useMapLayout();
   if (visible) return null;
-  const pos = onMap ? { top: top + 232, right: 12 } : { bottom: tabSpace + 8, right: 16 };
+  const pos = onMap && map.panelVisible && map.panelBottomSpace > 0 ? { bottom: map.panelBottomSpace + 8, right: 16 } : { bottom: tabSpace + 8, right: 16 };
   return (
     <Pressable onPress={() => open()} accessibilityRole="button" accessibilityLabel="Întreabă asistentul" style={({ pressed }) => [styles.fab, pos, pressed && { transform: [{ scale: 0.92 }] }]}>
       <Ionicons name="chatbubble-ellipses" size={27} color={v4.onAccent} />

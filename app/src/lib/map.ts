@@ -3,6 +3,10 @@ import type { FromMapMessage, LngLat, ToMapMessage } from '../../../shared/types
 // Puntea cu harta lui Andrei (contract §6). Un singur loc pentru ce trimitem și ce primim.
 
 export const MAP_URL = (process.env.EXPO_PUBLIC_MAP_URL ?? '').replace(/\/$/, '');
+/** Linkul hărții (contract §6). Inset-urile se citesc doar la încărcare: dacă se schimbă, harta se reîncarcă. */
+export const mapSrc = (insetTop: number, insetBottom: number) =>
+  `${MAP_URL}/?mode=user&inset_top=${Math.round(insetTop)}&inset_bottom=${Math.round(insetBottom)}`;
+
 export const MAP_ORIGIN = (() => {
   try {
     return new URL(MAP_URL).origin;
@@ -14,7 +18,12 @@ export const MAP_ORIGIN = (() => {
 // Omit distributiv: păstrează legătura type ↔ payload pentru fiecare mesaj.
 type Outgoing = ToMapMessage extends infer M ? (M extends unknown ? Omit<M, 'source'> : never) : never;
 type Sender = (msg: ToMapMessage) => void;
-type Listener = (msg: FromMapMessage) => void;
+// shortcut: placeOpened/placeClosed sunt în CONTRACT.md §6, dar încă nu în shared/types.ts (le adaugă Alexandru).
+type PlaceSheetMessage =
+  | { source: 'zerocoada'; type: 'placeOpened'; payload: { place_id: string } }
+  | { source: 'zerocoada'; type: 'placeClosed'; payload?: undefined };
+export type MapIncoming = FromMapMessage | PlaceSheetMessage;
+type Listener = (msg: MapIncoming) => void;
 
 let sender: Sender | null = null;
 let ready = false;
@@ -57,7 +66,7 @@ export function receiveFromMap(raw: unknown) {
       return;
     }
   }
-  const msg = data as FromMapMessage | null;
+  const msg = data as MapIncoming | null;
   if (!msg || msg.source !== 'zerocoada' || typeof msg.type !== 'string') return;
   if (__DEV__) console.log('[hartă ←]', msg.type, msg.payload ?? '');
 

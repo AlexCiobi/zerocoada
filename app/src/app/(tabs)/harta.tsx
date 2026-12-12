@@ -1,26 +1,70 @@
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MapNotice } from '@/components/MapNotice';
 import { MapView } from '@/components/MapView';
 import { RouteBanner } from '@/components/RouteBanner';
+import { MapQuickPanel } from '@/components/v4/MapQuickPanel';
 import { MapTopBar } from '@/components/v4/MapTopBar';
 import { SosButton } from '@/components/v4/Sos';
 import { useTabBarSpace } from '@/lib/layout';
+import { onMapMessage } from '@/lib/map';
+import { setMapLayout } from '@/lib/mapLayout';
 import { useRoute } from '@/lib/route';
 import { v4 } from '@/theme';
+
+const INSET_TOP = 110;
+// Dacă panoul nu poate fi măsurat repede (tab ascuns), folosim înălțimea lui obișnuită.
+const PANEL_FALLBACK = 248;
+const MEASURE_WAIT_MS = 1200;
 
 export default function MapTab() {
   const tabSpace = useTabBarSpace();
   const { active } = useRoute();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [panelH, setPanelH] = useState<number | null>(null); // prima măsurare: pentru inset_bottom (fix)
+  const [panelNow, setPanelNow] = useState(0); // înălțimea curentă: pentru butonul de chat
+  const [insetBottom, setInsetBottom] = useState<number | null>(null);
+
+  // Fișa locului (harta) și panoul nostru nu stau deodată pe ecran.
+  useEffect(
+    () =>
+      onMapMessage((msg) => {
+        if (msg.type === 'placeOpened') setSheetOpen(true);
+        else if (msg.type === 'placeClosed') setSheetOpen(false);
+      }),
+    [],
+  );
+
+  // inset_bottom = panoul + spațiul taburilor, fixat o singură dată (contract §6: se citește doar din URL,
+  // deci nu-l schimbăm când se deschide sau se închide fișa, ca harta să nu se reîncarce).
+  useEffect(() => {
+    if (insetBottom !== null) return;
+    if (panelH && panelH > 0) setInsetBottom(panelH + tabSpace);
+    else {
+      const t = setTimeout(() => setInsetBottom((v) => v ?? PANEL_FALLBACK + tabSpace), MEASURE_WAIT_MS);
+      return () => clearTimeout(t);
+    }
+  }, [panelH, tabSpace, insetBottom]);
+
+  const panelVisible = !sheetOpen && !active;
+  useEffect(() => {
+    setMapLayout({ panelVisible, panelBottomSpace: panelNow ? panelNow + tabSpace : 0 });
+  }, [panelVisible, panelNow, tabSpace]);
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {/* Harta se oprește deasupra capsulei, ca butoanele din fișa locului să nu fie acoperite. */}
-      <View style={[styles.map, { marginBottom: tabSpace }]}>
-        <MapView />
+      <View style={styles.map}>
+        {insetBottom !== null ? <MapView insetTop={INSET_TOP} insetBottom={insetBottom} /> : null}
         {active ? <RouteBanner /> : <MapTopBar />}
         <SosButton />
         <MapNotice />
+        <MapQuickPanel visible={panelVisible} bottom={tabSpace} onHeight={(h) => {
+            if (h <= 0) return;
+            setPanelNow(h);
+            setPanelH((p) => p ?? h);
+          }} />
       </View>
     </SafeAreaView>
   );
@@ -28,5 +72,5 @@ export default function MapTab() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: v4.ink },
-  map: { flex: 1, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, overflow: 'hidden' },
+  map: { flex: 1 },
 });

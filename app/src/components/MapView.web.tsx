@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { MAP_ORIGIN, MAP_URL, attachMap, receiveFromMap } from '@/lib/map';
+import { MAP_ORIGIN, attachMap, mapSrc, receiveFromMap } from '@/lib/map';
 import { colors } from '@/theme';
 
 /** Web: iframe cu MAP_URL?mode=user. */
-export function MapView() {
+/** Inset-urile se folosesc doar la prima randare: o schimbare ulterioară nu reîncarcă harta. */
+export function MapView({ insetTop, insetBottom }: { insetTop: number; insetBottom: number }) {
+  const src = useRef(mapSrc(insetTop, insetBottom)).current;
   const frame = useRef<HTMLIFrameElement | null>(null);
 
   useEffect(() => {
@@ -27,7 +29,7 @@ export function MapView() {
       {/* Vizibil de la început: Chrome nu desenează iframe-uri ascunse de pe alt domeniu, deci ready n-ar veni. */}
       <iframe
         ref={frame}
-        src={`${MAP_URL}/?mode=user`}
+        src={src}
         title="Harta festivalului"
         allow="geolocation"
         style={{ position: 'absolute', inset: 0, border: 0, width: '100%', height: '100%', background: colors.bg }}
