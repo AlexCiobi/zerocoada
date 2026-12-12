@@ -115,8 +115,10 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="clock" aria-label="Ora festivalului">{clock(st?.sim_time)}</div>
-        <div className="status"><span className={`dot ${!db ? '' : alive ? 'on' : st?.running ? 'off' : ''}`} />{statusText}</div>
-        {db && st?.running && !alive && <span className="error" style={{ margin: 0 }}>{NO_SIM}</span>}
+        <div className={`status ${db && st?.running && !alive ? 'stale' : ''}`}>
+          <span className={`dot ${!db ? '' : alive ? 'on' : st?.running ? 'off' : ''}`} />
+          <span>{statusText}{db && st?.running && !alive && <small>Pornește-l: în folderul sim, npm run dev</small>}</span>
+        </div>
         {ctlErr && <span className="error" style={{ margin: 0 }}>{ctlErr}</span>}
         <div className="controls">
           <div className="seg" role="group" aria-label="Simulator">
@@ -195,7 +197,7 @@ export default function App() {
               ))}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
-              <span className="hint" style={{ margin: 0 }}>Pentru „Bar închis”:</span>
+              <span className="label">Barul pentru „Bar închis”</span>
               <select className="field" value={barId} onChange={e => setBarId(e.target.value)} aria-label="Barul care se închide">
                 {bars.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>

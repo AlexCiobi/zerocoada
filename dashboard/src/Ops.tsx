@@ -91,7 +91,7 @@ function AlertsPane({ alerts, setAlerts, sos, setSos, places }: {
               <div className="sub">{name(a.place_id)} · {a.detail ?? ''} · {clock(a.created_at)}</div>
             </div>
             {a.status === 'open'
-              ? <button className="btn primary" onClick={() => sendTeam(a)}>Trimite echipă</button>
+              ? <button className="btn" onClick={() => sendTeam(a)}>Trimite echipă</button>
               : <span className="sub">Echipă trimisă</span>}
           </div>
         ))}
