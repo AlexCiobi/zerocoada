@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { fastest, walkMin, route } from './index'
+import { fastest, walkMin, route, meetSpot } from './index'
 import type { Place, MenuItem, Queue, Stare, Cerere } from '../shared/types'
 
 const geo = JSON.parse(readFileSync(new URL('../shared/data/places.geojson', import.meta.url), 'utf8'))
@@ -53,4 +53,16 @@ test('category ia cel mai ieftin produs sub max_price; place_type fără preț �
   assert.equal(wc.length, 3)
   assert.ok(wc.every(x => x.price_lei === null && x.prep_min === 0 && x.label === 'Toaletă'))
   assert.ok(wc[0].total_min <= wc[1].total_min && wc[1].total_min <= wc[2].total_min)
+})
+
+test('locul de întâlnire: corect pentru amândoi, nu la unul din ei', () => {
+  const a = gate, b = at('stage-2')
+  const best = meetSpot([a, b], places)[0]
+  assert.ok(best, 'niciun loc')
+  assert.ok(best.max_min < walkMin(a, b), 'unul ar merge tot drumul')
+  // singur: cel mai apropiat loc bun de întâlnire
+  const solo = meetSpot([a], places)[0]
+  const cand = places.filter(p => ['bar', 'food', 'water', 'topup', 'stage'].includes(p.type))
+  assert.equal(solo.max_min, Math.min(...cand.map(p => walkMin(a, p))))
+  assert.deepEqual(meetSpot([], places), [])
 })

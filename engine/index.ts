@@ -102,6 +102,19 @@ function walk(from: LngLat, to: LngLat): Leg {
 }
 
 export const walkMin = (from: LngLat, to: LngLat): number => r1(walk(from, to).m / M_PER_MIN)
+
+// ---------- locul de întâlnire ----------
+const MEET_TYPES = ['bar', 'food', 'water', 'topup', 'stage']
+/** Locurile bune de întâlnire pentru un grup, cel mai corect primul: cel mai mic drum al celui mai depărtat, apoi drumul tuturor. */
+export function meetSpot(people: LngLat[], places: Place[]): { place_id: string; max_min: number; sum_min: number }[] {
+  if (!people.length) return []
+  // un Dijkstra pe om, nu unul pe om și loc
+  const from = people.map(p => { const s = snap(p); return { p, s, g: s && dijkstra(s) } })
+  return places.filter(p => p.open && MEET_TYPES.includes(p.type)).map(pl => {
+    const m = from.map(f => leg(f.p, f.s, f.g, pl).m / M_PER_MIN)
+    return { place_id: pl.id, max_min: r1(Math.max(...m)), sum_min: r1(m.reduce((a, b) => a + b, 0)) }
+  }).sort((a, b) => a.max_min - b.max_min || a.sum_min - b.sum_min)
+}
 export const route = (from: LngLat, to: LngLat): Coord[] => walk(from, to).route
 
 // ---------- cererea ----------

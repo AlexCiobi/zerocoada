@@ -8,6 +8,7 @@ import type { Feature, FeatureCollection, LineString } from 'geojson'
 import { send, onMessage } from './bridge'
 import type { placeModels } from './models'
 import { THEME } from './theme'
+import { createFriends } from './friends'
 import { crowdFigures, sceneFeatures, crowdZones, fence, trees, facing, siteRing, outskirts, lamps, people, WHEEL_AT, metersToLngLat } from './scene'
 // shortcut: aleile vin din fișierul static (ca la engine/), nu din Supabase; de confirmat cu Alexandru
 import paths from '../../shared/data/paths.json'
@@ -31,6 +32,10 @@ const url = import.meta.env.VITE_SUPABASE_URL
 const db = url ? createClient(url, import.meta.env.VITE_SUPABASE_ANON_KEY) : null
 if (!db) console.warn('Lipsește map/.env: VITE_SUPABASE_URL și VITE_SUPABASE_ANON_KEY')
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+// ora festivalului (contract §1) din sim_state; fără bază: 22:00 + cât stă pagina deschisă
+let simTime = Date.parse('2027-07-10T22:00:00+03:00') - performance.now()
+let simLive = false
+const clock = () => simLive ? simTime : simTime + performance.now()
 
 // DESIGN.md: pragurile cozii (verde < 5, galben 5-12, roșu > 12)
 const C = { ok: THEME.ok, mid: THEME.mid, bad: THEME.bad, accent: THEME.accent, muted: THEME.muted }
@@ -111,6 +116,7 @@ function addTags() {
     el.setAttribute('aria-label', p.name)
     const neutral = NEUTRAL.includes(p.type)
     el.className = 'tag' + (p.type === 'stage' ? ' big' : '')
+    el.dataset.type = p.type
     el.append(Object.assign(document.createElement('span'), { className: 'dot' + (neutral ? ' key' : ''), innerHTML: glyph(p.type) }))
     el.append(Object.assign(document.createElement('span'), { className: 'nm', textContent: p.name }))
     if (!neutral) el.append(Object.assign(document.createElement('span'), { className: 'min' }), Object.assign(document.createElement('span'), { className: 'unit', textContent: 'min' }))
@@ -135,23 +141,40 @@ function addTags() {
 const ease = (t: number) => 1 - Math.pow(2, -10 * t)
 
 function select(id: string) {
+  if (friends?.pickPlace(id)) return
   const p = places.find(q => q.id === id); if (!p) return
+  dropExtra()
   send({ type: 'placeClicked', payload: { place_id: id } })
   tags.get(openId ?? '')?.classList.remove('on'); tags.get(id)?.classList.add('on')
   if (openId !== id) send({ type: 'placeOpened', payload: { place_id: id } }) // aplicația își ascunde panoul
   if (openId !== id) { menuOpen = false; sheet.scrollTop = 0 }
   openId = id
   renderSheet(id)
-  const desktop = innerWidth >= 900
   map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), p.type === 'stage' ? 17 : 17.8), pitch: 62, duration: calm ? 0 : 1200, easing: ease,
-    padding: desktop ? { left: 460, top: INSET.top, right: 0, bottom: INSET.bottom } : { bottom: sheet.offsetHeight + INSET.bottom + 8, top: INSET.top, left: 0, right: 0 } })
+    padding: sheetPadding() })
 }
 
+// fișa unui prieten sau a întâlnirii (friends.ts) folosește aceeași foaie
+let extraClose: (() => void) | null = null
+const dropExtra = () => { const f = extraClose; extraClose = null; f?.() }
+function openSheet(html: string, bind: (el: HTMLElement) => void, onClose: () => void) {
+  if (openId) { tags.get(openId)?.classList.remove('on'); openId = null; send({ type: 'placeClosed', payload: undefined }) }
+  if (extraClose !== onClose) { dropExtra(); sheet.scrollTop = 0 }
+  extraClose = onClose
+  const scroll = sheet.scrollTop
+  sheet.innerHTML = '<div class="grab" aria-hidden="true"></div>' + html
+  sheet.scrollTop = scroll
+  sheet.hidden = false
+  sheet.querySelector('.x')?.addEventListener('click', closeSheet)
+  bind(sheet)
+}
+const sheetPadding = () => innerWidth >= 900 ? { left: 460, top: INSET.top, right: 0, bottom: INSET.bottom } : { bottom: sheet.offsetHeight + INSET.bottom + 8, top: INSET.top, left: 0, right: 0 }
+
 function closeSheet() {
-  if (!openId) return
-  tags.get(openId)?.classList.remove('on'); openId = null
+  if (!openId && !extraClose) return
+  if (openId) { tags.get(openId)?.classList.remove('on'); openId = null; send({ type: 'placeClosed', payload: undefined }) }
+  dropExtra()
   sheet.hidden = true
-  send({ type: 'placeClosed', payload: undefined })
   map.easeTo({ padding: { left: 0, right: 0, top: INSET.top, bottom: INSET.bottom }, duration: calm ? 0 : 700 })
 }
 
@@ -197,6 +220,7 @@ function renderSheet(id: string) {
       <p class="big" aria-label="Coada acum: ${Math.round(w)} minute"><span class="dot" style="background:${waitColor(w)}"></span>${Math.round(w)}<small>MIN</small></p>
       <p class="later">Peste 15 min<br><b>${Math.round(w15)} min</b>, ${trend}</p>
     </div>` : ''}
+    ${friends?.hereHtml(id) ?? ''}
     ${sells ? `<details class="menu"${menuOpen ? ' open' : ''}>
       <summary>Meniu<span>${items.length ? items.length + ' produse' : ''}</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></summary>
       ${items.length ? `<ul>${items.map(m => `<li class="${m.in_stock ? '' : 'out'}"><span class="pname">${esc(m.name)}</span><span class="price">${m.in_stock ? m.price_lei + ' <span class="unit">lei</span>' : 's-a terminat'}</span></li>`).join('')}</ul>` : '<p class="empty">Meniul se încarcă.</p>'}
@@ -231,6 +255,11 @@ async function load() {
       const cr = await db.from('crowd').select('*')
       for (const c of (cr.data ?? []) as CrowdCell[]) crowd.set(c.cell_id, c)
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'crowd' }, e => { const c = e.new as CrowdCell; if (c?.cell_id) { crowd.set(c.cell_id, c); drawCrowd() } })
+    }
+    {
+      const st = await db.from('sim_state').select('sim_time').maybeSingle()
+      if (st.data) { simTime = Date.parse(st.data.sim_time); simLive = true }
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'sim_state' }, e => { const s = e.new as { sim_time?: string }; if (s?.sim_time) { simTime = Date.parse(s.sim_time); simLive = true } })
     }
     ch.subscribe()
   } else {
@@ -360,14 +389,19 @@ map.on('load', async () => {
     // omul: punct albastru pe care îl tragi cu mouse-ul sau cu degetul
     const el = Object.assign(document.createElement('div'), { className: 'me', title: 'Trage ca să te muți' })
     me = new maplibregl.Marker({ element: el, draggable: true }).setLngLat([gate.lng + 0.0002, gate.lat]).addTo(map)
-    const report = () => { const { lng, lat } = me!.getLngLat(); send({ type: 'positionChanged', payload: { lng, lat } }); updateNav() }
+    const report = () => { const { lng, lat } = me!.getLngLat(); send({ type: 'positionChanged', payload: { lng, lat } }); updateNav(); friends?.meMoved() }
     let last = 0
     me.on('drag', () => { const t = performance.now(); if (t - last > 150) { last = t; report() } })
     me.on('dragstart', () => el.classList.add('held'))
     me.on('dragend', () => { el.classList.remove('held'); report() })
     report()
+    friends = createFriends({ map, db, places: () => places, me: () => me?.getLngLat() ?? null, clock, calm, send, openSheet, closeSheet,
+      focus: (at, zoom) => map.easeTo({ center: [at.lng, at.lat], zoom: Math.max(map.getZoom(), zoom), pitch: Math.max(map.getPitch(), 50), duration: calm ? 0 : 1100, easing: ease, padding: sheetPadding() }),
+      route: (coords, name) => showRoute(coords, undefined, name), tag: id => tags.get(id) })
+    friends.install()
   }
 })
+let friends: ReturnType<typeof createFriends> | null = null
 
 // aglomerația (siluete 3D peste tot, hartă termică în panou): simulatorul scrie ~100 de celule odată, deci desenăm cel mult o dată pe secundă
 let crowdTimer = 0
@@ -403,12 +437,13 @@ function updateNav() {
   navText.innerHTML = m < 15 ? `Ai ajuns la <b>${esc(nav.name)}</b>` : `<b>${Math.max(1, Math.round(m / 75))} min</b> până la ${esc(nav.name)}`
 }
 
-function showRoute(coords: Coord[], placeId?: string) {
+/** label: traseu pornit din hartă (prieten, întâlnire); aplicația nu-l știe, deci harta își arată singură banda */
+function showRoute(coords: Coord[], placeId?: string, label?: string) {
   if (coords.length < 2) return
   closeSheet() // ca în Apple Maps: fișa face loc traseului
   drawRoute(coords)
   // în aplicație banda e a lui Radu (INTERFATA.md): harta doar scurtează traseul
-  if (mode === 'user') { if (placeId) tags.get(placeId)?.classList.add('on'); nav = { coords, name: places.find(p => p.id === placeId)?.name ?? 'destinație' }; navEl.hidden = embedded(); updateNav() }
+  if (mode === 'user') { if (placeId) tags.get(placeId)?.classList.add('on'); nav = { coords, name: label ?? places.find(p => p.id === placeId)?.name ?? 'destinație' }; navEl.hidden = embedded() && !label; updateNav() }
   const b = new maplibregl.LngLatBounds(coords[0], coords[0]); coords.forEach(c => b.extend(c))
   const desktop = innerWidth >= 900, pad = 60
   map.fitBounds(b, { padding: desktop && openId ? { left: 460 + pad, top: INSET.top + pad, right: pad, bottom: INSET.bottom + pad } : { left: pad, right: pad, top: INSET.top + 90, bottom: INSET.bottom + (openId ? sheet.offsetHeight : 0) + pad },
@@ -417,7 +452,8 @@ function showRoute(coords: Coord[], placeId?: string) {
 const clearRoute = () => { src('route')?.setData(fc([])); nav = null; navEl.hidden = true; tags.forEach((el, id) => id !== openId && el.classList.remove('on')) }
 
 onMessage(msg => {
-  if (msg.type === 'setPosition') { me?.setLngLat([msg.payload.lng, msg.payload.lat]); updateNav() }
+  if (friends?.handle(msg)) return
+  if (msg.type === 'setPosition') { me?.setLngLat([msg.payload.lng, msg.payload.lat]); updateNav(); friends?.meMoved() }
   else if (msg.type === 'showRoute') showRoute(msg.payload.route, msg.payload.place_id)
   else if (msg.type === 'clearRoute') clearRoute()
   else if (msg.type === 'focusPlace') select(msg.payload.place_id)

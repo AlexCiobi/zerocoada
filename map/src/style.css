@@ -121,3 +121,81 @@ html, body, #map { margin: 0; height: 100%; background: var(--bg); color: var(--
 .nav[hidden] { display: none; }
 @keyframes navIn { from { opacity: 0; transform: translate(-50%, -8px); } }
 @media (prefers-reduced-motion: reduce) { .nav { animation: none; } }
+
+/* ---------- prietenii (friends.ts): avatar rotund cu codiță, ca în Find My ---------- */
+.fr { display: flex; align-items: flex-end; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto;
+  font: 600 12px/1.15 var(--sans); color: var(--text); text-align: left; white-space: nowrap;
+  text-shadow: 0 0 2px var(--halo), 0 0 4px var(--halo), 0 1px 6px var(--halo); transition: transform .3s var(--ease); }
+.fr:active { transform: scale(.94); }
+.av { --c: var(--accent); flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; position: relative;
+  background: var(--c); color: var(--onAccent); font: 800 12px/1 var(--display); letter-spacing: -.02em; text-shadow: none;
+  box-shadow: 0 0 0 2.5px var(--text), 0 3px 10px rgba(0,0,0,.5); }
+.fr .av { margin-bottom: 7px; }
+.fr .av::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 8px; height: 8px; margin-left: -4px; background: var(--text); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.fr .lb { display: grid; gap: 1px; padding-bottom: 12px; }
+.fr .lb span { color: var(--text2); font-weight: 500; font-size: 11px; }
+.fr.nolb .lb, .fr.compact .lb { display: none; }
+.fr.stale .av { filter: saturate(.15) brightness(.8); box-shadow: 0 0 0 2.5px var(--muted), 0 3px 10px rgba(0,0,0,.5); }
+.fr.stale .av::after { background: var(--muted); }
+.av.sm { width: 26px; height: 26px; font-size: 10px; box-shadow: 0 0 0 2px var(--glassSolid); }
+.av.xs { width: 18px; height: 18px; font-size: 8px; box-shadow: 0 0 0 1.5px var(--glassSolid); }
+.av.lg { width: 48px; height: 48px; font-size: 17px; box-shadow: 0 0 0 2.5px var(--text); }
+.av.you { --c: var(--me); color: #fff; width: 26px; height: 26px; font-size: 9px; box-shadow: 0 0 0 2px var(--glassSolid); }
+.stack { display: inline-flex; flex: none; }
+.stack .av + .av { margin-left: -7px; }
+
+/* întâlnirea: steag verde cu ora și cine vine */
+.meet { display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 5px; margin-bottom: 14px; border-radius: 999px; cursor: pointer; pointer-events: auto; position: relative;
+  background: var(--glassSolid); border: 1px solid var(--glassEdge); box-shadow: 0 8px 24px rgba(0,0,0,.5); color: var(--text); font: 500 11px/1.15 var(--sans); white-space: nowrap; text-align: left;
+  transition: transform .3s var(--ease); }
+.meet:active { transform: scale(.96); }
+/* codița și cercul de pe jos arată punctul exact */
+.meet::before { content: ''; position: absolute; left: 50%; bottom: -14px; width: 2px; height: 13px; margin-left: -1px; background: var(--accent); border-radius: 2px; }
+.meet::after { content: ''; position: absolute; left: 50%; bottom: -19px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: meetPing 2.2s var(--ease) infinite; }
+@keyframes meetPing { 0% { box-shadow: 0 0 0 0 rgba(0,224,90,.55); } 100% { box-shadow: 0 0 0 18px rgba(0,224,90,0); } }
+.meet .flag { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--onAccent); }
+.meet .ml { display: grid; gap: 1px; }
+.meet .ml b { font: 800 15px/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.meet .ml span { color: var(--text2); }
+
+/* fișele prietenului și a întâlnirii (pe lângă stilul fișei locului) */
+.head .who { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.now .walk { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.08); color: var(--text); margin-right: 4px; }
+.row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text2); font: 400 14px/1.3 var(--sans); text-align: left; cursor: pointer; }
+.row svg { color: var(--accent); flex: none; }
+.row b { color: var(--text); font-weight: 600; }
+.crew { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.crew li { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line); }
+.crew li:last-child { border-bottom: 0; }
+.crew .nm { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crew .st { color: var(--text2); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.crew .st.ok { color: var(--ok); font-weight: 600; }
+.crew .st.mid { color: var(--mid); font-weight: 600; }
+.note { margin: 12px 0 0; color: var(--text); font-size: 15px; }
+.fr[hidden] { display: none; }
+.here { display: flex; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid var(--line); color: var(--text2); font-size: 14px; }
+
+/* alegerea locului: carte de sticlă sus, locurile bune rămân aprinse */
+.pick { position: fixed; top: calc(max(var(--it), env(safe-area-inset-top)) + 12px); left: 50%; transform: translateX(-50%); z-index: 6; width: min(calc(100% - 16px), 440px);
+  padding: 12px 12px 12px 18px; border-radius: 24px; background: var(--glass); border: 1px solid var(--glassEdge);
+  backdrop-filter: blur(30px) saturate(1.5); -webkit-backdrop-filter: blur(30px) saturate(1.5); box-shadow: 0 12px 40px rgba(0,0,0,.5); animation: navIn .45s var(--ease); }
+.pick[hidden] { display: none; }
+.pick .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pick .top div { display: grid; gap: 2px; }
+.pick .top b { font: 800 19px/1.1 var(--display); letter-spacing: -.035em; }
+.pick .top span { color: var(--text2); font-size: 13px; }
+.sugg { display: flex; align-items: center; gap: 8px; width: calc(100% + 6px); min-height: 44px; margin: 10px 0 0 -6px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(0,224,90,.35);
+  background: rgba(0,224,90,.1); color: var(--text2); font: 400 13px/1.2 var(--sans); text-align: left; cursor: pointer; }
+.sugg svg { color: var(--accent); flex: none; }
+.sugg b { color: var(--text); font-weight: 700; }
+.sugg:active { transform: scale(.98); }
+body.picking .tag:is([data-type=wc], [data-type=station], [data-type=gate], [data-type=medical]) { opacity: .25; pointer-events: none; }
+body.picking .maplibregl-canvas { cursor: crosshair; }
+.tag.sug .dot { box-shadow: 0 0 0 2px var(--accent), 0 0 0 0 rgba(0,224,90,.6); animation: sugPing 1.8s var(--ease) infinite; }
+.tag.sug { transform: translateY(-34px); }
+@keyframes sugPing { 100% { box-shadow: 0 0 0 2px var(--accent), 0 0 0 14px rgba(0,224,90,0); } }
+
+.toast { position: fixed; top: calc(max(var(--it), env(safe-area-inset-top)) + 12px); left: 50%; transform: translateX(-50%); z-index: 7; padding: 12px 18px; border-radius: 999px;
+  background: var(--glassSolid); border: 1px solid var(--glassEdge); box-shadow: 0 8px 32px rgba(0,0,0,.45); font: 600 14px/1.2 var(--sans); white-space: nowrap; animation: navIn .45s var(--ease); }
+.toast[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .meet::after, .tag.sug .dot, .pick, .toast { animation: none; } }
