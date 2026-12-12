@@ -9,3 +9,5 @@ build/
 *.log
 .vercel
 api/eval/results.json
+.next/
+next-env.d.ts
