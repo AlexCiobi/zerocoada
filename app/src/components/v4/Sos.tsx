@@ -159,7 +159,7 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
           {step.s === 'sent' && chosen ? (
             <View style={styles.center}>
               <Ionicons name="checkmark-circle" size={44} color={v4.ok} />
-              <Text style={[styles.h, { textAlign: 'center' }]}>Echipa a primit cererea</Text>
+              <Text style={[styles.h, { textAlign: 'center' }]}>Cererea a fost trimisă</Text>
               <Text style={[styles.p, { textAlign: 'center' }]}>
                 {step.kind === 'medical'
                   ? step.routed
