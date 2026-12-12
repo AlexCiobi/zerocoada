@@ -20,7 +20,7 @@ export function MessageBanner() {
   const { active } = useRoute();
   const { top } = useSafeAreaInsets();
   const path = usePathname();
-  const onMap = path === '/';
+  const onMap = path === '/harta';
   const tabSpace = useTabBarSpace();
   const y = useRef(new Animated.Value(-40)).current;
   const fade = useRef(new Animated.Value(0)).current;
@@ -38,13 +38,8 @@ export function MessageBanner() {
   if (!current) return null;
 
   // Pe Hartă: sub antet (56) sau sub banda de traseu (80); în stânga stă butonul SOS, în dreapta zoom-ul hărții.
-  // În Chat: sus, sub butoane (jos e câmpul de scris).
-  // În rest (Caută, Comenzi, Transport): jos, deasupra capsulei, ca titlul ecranului să rămână vizibil.
-  const pos = onMap
-    ? { top: top + (active ? 88 : 64), left: 68, right: 60 }
-    : path === '/chat'
-      ? { top: Math.max(top, 14) + 8 + 48 + 8, left: 12, right: 12 }
-      : { bottom: tabSpace + 4, left: 12, right: 12 };
+  // În rest (Acum, Caută, Comenzi, Plecare): jos, deasupra capsulei, lăsând loc în dreapta pentru butonul de chat.
+  const pos = onMap ? { top: top + (active ? 88 : 64), left: 68, right: 60 } : { bottom: tabSpace + 4, left: 12, right: 86 };
   const warning = current.kind === 'warning';
 
   return (

@@ -16,10 +16,12 @@ type Props = {
   onOrder?: (o: Optiune) => void;
   busy?: boolean;
   disabled?: boolean;
+  /** Mai mic: minute 56 în loc de 88 (răspunsul rapid de pe Acum). */
+  compact?: boolean;
 };
 
 /** Cardul de rezultat v4: minute uriașe, DRUM / COADĂ / PREP, bara de timp, „Du-mă acolo”. */
-export function ResultCard({ option: o, first, index = 0, onGo, onOrder, busy, disabled }: Props) {
+export function ResultCard({ option: o, first, index = 0, onGo, onOrder, busy, disabled, compact }: Props) {
   const m = splitMinutes(o);
   const qColor = v4queue[queueLevel(o.queue_min)];
   const canOrder = /^(bar|food)-/.test(o.place_id);
@@ -34,7 +36,7 @@ export function ResultCard({ option: o, first, index = 0, onGo, onOrder, busy, d
   return (
     <Animated.View
       style={{ opacity: rise, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }}>
-      <Glass style={[styles.card, first && styles.first]} edge={first ? 'rgba(201,187,255,0.55)' : undefined}>
+      <Glass style={[styles.card, compact && styles.cardCompact]} edge={first ? 'rgba(201,187,255,0.55)' : undefined}>
         {first ? <View style={styles.firstTint} pointerEvents="none" /> : null}
         <View
           accessible
@@ -55,7 +57,7 @@ export function ResultCard({ option: o, first, index = 0, onGo, onOrder, busy, d
 
           <View style={styles.tot}>
             <View style={styles.totalBox}>
-              <Text style={[styles.total, first && { color: v4.accent }]}>{m.total}</Text>
+              <Text style={[styles.total, compact && styles.totalCompact, first && { color: v4.accent }]}>{m.total}</Text>
               <Text style={styles.totalUnit}>MIN</Text>
             </View>
             <View style={styles.parts}>
@@ -127,7 +129,8 @@ function CameraBadge({ lo, hi }: { lo: number; hi: number }) {
 
 const styles = StyleSheet.create({
   card: { borderRadius: 28, padding: 18 },
-  first: {},
+  cardCompact: { borderRadius: 24, paddingVertical: 14, paddingHorizontal: 16 },
+  totalCompact: { fontSize: 56, lineHeight: 56, letterSpacing: -3.4 },
   firstTint: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(201,187,255,0.07)' },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   tagText: { fontFamily: v4fonts.bold, fontSize: 12, letterSpacing: 0.6, color: v4.accent },

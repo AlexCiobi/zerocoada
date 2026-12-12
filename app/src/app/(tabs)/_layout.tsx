@@ -1,25 +1,29 @@
 import { Tabs } from 'expo-router';
 
 import { CapsuleTabBar } from '@/components/v4/CapsuleTabBar';
+import { ChatFab, ChatSheet } from '@/components/v4/ChatSheet';
 import { MessageBanner } from '@/components/v4/MessageBanner';
 import { v4 } from '@/theme';
 
-const TABS: { name: string; title: string }[] = [
-  { name: 'index', title: 'Hartă' },
-  { name: 'cauta', title: 'Caută' },
-  { name: 'chat', title: 'Chat' },
+// Taburi vizibile: Acum · Hartă · Comenzi · Plecare. Caută e o pagină deschisă de pe Acum (fără tab).
+const TABS: { name: string; title: string; hidden?: boolean }[] = [
+  { name: 'index', title: 'Acum' },
+  { name: 'harta', title: 'Hartă' },
   { name: 'comenzi', title: 'Comenzi' },
-  { name: 'transport', title: 'Transport' },
+  { name: 'transport', title: 'Plecare' },
+  { name: 'cauta', title: 'Caută', hidden: true },
 ];
 
 export default function TabLayout() {
   return (
     <Tabs
-      // capsula + banda cu mesajul organizatorului deasupra tuturor taburilor
+      // capsula, banda cu mesajul organizatorului, butonul rotund de chat și foaia lui, deasupra tuturor ecranelor
       tabBar={(props) => (
         <>
           <MessageBanner />
           <CapsuleTabBar {...props} />
+          <ChatFab />
+          <ChatSheet />
         </>
       )}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: v4.ink } }}>
@@ -29,8 +33,9 @@ export default function TabLayout() {
           name={t.name}
           options={{
             title: t.title,
-            // Harta se montează de la pornire, ca poziția să vină și dacă omul deschide direct alt tab.
-            lazy: t.name !== 'index',
+            href: t.hidden ? null : undefined,
+            // Harta se montează de la pornire: de la ea vine poziția, chiar dacă omul stă pe Acum.
+            lazy: t.name !== 'harta',
           }}
         />
       ))}

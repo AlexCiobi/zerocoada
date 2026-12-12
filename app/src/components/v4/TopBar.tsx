@@ -4,20 +4,29 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Mark } from '@/components/v4/Mark';
+import { formatTime, useClock } from '@/lib/clock';
 import { v4, v4fonts } from '@/theme';
 
 /** Butoanele care plutesc sus (INTERFATA.md §2): simbolul în cerc lila, în dreapta pastila „Comenzi”. */
-export function TopBar() {
+export function TopBar({ right = 'comenzi' }: { right?: 'comenzi' | 'clock' }) {
   const { top } = useSafeAreaInsets();
+  const clock = useClock();
   return (
     <View style={[styles.wrap, { top: Math.max(top, 14) + 8 }]} pointerEvents="box-none">
       <View style={styles.logo} accessibilityRole="image" accessibilityLabel="ZeroCoadă">
         <Mark size={24} color={v4.onAccent} />
       </View>
-      <Pressable onPress={() => router.navigate('/comenzi')} accessibilityRole="button" style={styles.pill}>
-        <Ionicons name="bag-handle" size={18} color={v4.onAccent} />
-        <Text style={styles.pillText}>Comenzi</Text>
-      </Pressable>
+      {right === 'clock' ? (
+        <View style={styles.pill} accessible accessibilityLabel={`Ora festivalului ${formatTime(clock.simTime)}`}>
+          <View style={[styles.dot, { opacity: clock.live ? 1 : 0.35 }]} />
+          <Text style={styles.pillText}>{formatTime(clock.simTime)}</Text>
+        </View>
+      ) : (
+        <Pressable onPress={() => router.navigate('/comenzi')} accessibilityRole="button" style={styles.pill}>
+          <Ionicons name="bag-handle" size={18} color={v4.onAccent} />
+          <Text style={styles.pillText}>Comenzi</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -29,4 +38,5 @@ const styles = StyleSheet.create({
   logo: { width: 48, height: 48, borderRadius: 24, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center', ...shadow },
   pill: { height: 48, borderRadius: 999, paddingHorizontal: 18, backgroundColor: v4.accent, flexDirection: 'row', alignItems: 'center', gap: 8, ...shadow },
   pillText: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.onAccent },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: v4.onAccent },
 });

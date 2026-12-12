@@ -63,7 +63,7 @@ export function RouteProvider({ children }: { children: ReactNode }) {
         // Traseul întâi: puntea îl ține la coadă până trimite harta `ready`.
         sendToMap('showRoute', { place_id: o.place_id, route: o.route });
         setActive({ place_id: o.place_id, name: o.name, walk_min: o.walk_min, route: o.route });
-        router.navigate('/');
+        router.navigate('/harta');
 
         if (!user || reserved.current === o.place_id) return;
         // Ora festivalului din sim_state (așteptăm prima citire dacă omul a apăsat foarte repede).

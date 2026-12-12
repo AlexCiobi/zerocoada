@@ -8,7 +8,7 @@ export default function NotFound() {
   return (
     <Screen title="Nu există" subtitle="Pagina asta nu e în aplicație.">
       <Link href="/" style={styles.link}>
-        <Text style={styles.link}>Înapoi la hartă</Text>
+        <Text style={styles.link}>Înapoi la Acum</Text>
       </Link>
     </Screen>
   );

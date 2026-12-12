@@ -11,10 +11,9 @@ import { v4, v4fonts } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 export const TAB_ICONS: Record<string, IconName> = {
-  index: 'map',
-  cauta: 'search',
-  chat: 'chatbubbles',
-  comenzi: 'receipt',
+  index: 'pulse',
+  harta: 'map',
+  comenzi: 'bag-handle',
   transport: 'bus',
 };
 
@@ -26,6 +25,7 @@ export function CapsuleTabBar({ state, descriptors, emitter, navigateToTab }: Bo
       <Glass style={styles.capsule}>
         <View style={styles.row} accessibilityRole="tablist">
           {state.routes.map((route, i) => {
+            if (!TAB_ICONS[route.name]) return null; // pagini fără tab (Caută)
             const focused = state.index === i;
             const title = descriptors[route.key].options.title ?? route.name;
             const onPress = () => {
