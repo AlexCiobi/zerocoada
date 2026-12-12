@@ -1,14 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { BarDemand, MenuItem } from '../../../../shared/types';
 import { Glass } from '@/components/v4/Glass';
-import { Mark } from '@/components/v4/Mark';
 import { countPeople, countProduct, fetchBarDemand, fetchMenu, fetchPlaceName, subscribeSignals } from '@/lib/demand';
+import { queueColor, useQueues } from '@/lib/queues';
 import { supabase } from '@/lib/supabase';
-import { v4, v4fonts } from '@/theme';
+import { v4, v4fonts, v4queue } from '@/theme';
 
 /** Ecranul barmanilor (web, laptop la bar): cererea din ultimele 5 minute pe produs și stocul. */
 export default function BarScreen() {
@@ -88,9 +88,9 @@ export default function BarScreen() {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.page}>
         <View style={styles.head}>
-          <View style={styles.logo}>
-            <Mark size={24} color={v4.onAccent} />
-          </View>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/bar' as never))} accessibilityRole="button" accessibilityLabel="Toate barurile" style={styles.logo}>
+            <Ionicons name="grid" size={22} color={v4.onAccent} />
+          </Pressable>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.kicker}>
               ECRANUL BARMANILOR <Text style={{ color: v4.accent }}>/</Text> {live ? 'LIVE' : 'SE CONECTEAZĂ…'}
@@ -104,6 +104,8 @@ export default function BarScreen() {
             <Count n={demand?.length ?? 0} label="PRODUSE" />
           </View>
         </View>
+
+        <LivePanel placeId={placeId} name={name} />
 
         {error ? (
           <Glass style={styles.err} edge="rgba(255,122,110,0.5)">
@@ -161,6 +163,64 @@ export default function BarScreen() {
           </View>
         </View>
       </ScrollView>
+    </View>
+  );
+}
+
+type Help = { kind: 'long_queue' | 'out_of_stock' | 'other'; label: string; icon: React.ComponentProps<typeof Ionicons>['name']; title: (n: string) => string };
+const HELP: Help[] = [
+  { kind: 'long_queue', label: 'Ne trebuie încă un om', icon: 'person-add', title: (n) => `${n} cere încă un om la bar` },
+  { kind: 'out_of_stock', label: 'Se termină stocul', icon: 'cube', title: (n) => `${n}: se termină stocul` },
+  { kind: 'other', label: 'Problemă la bar', icon: 'alert-circle', title: (n) => `${n} are o problemă` },
+];
+
+/** Coada live a barului (acum și peste 15 minute) și butoanele prin care barul cere ajutor organizatorului (ajung în `alerts`, în panou). */
+function LivePanel({ placeId, name }: { placeId: string; name: string }) {
+  const q = useQueues()[placeId];
+  const [sent, setSent] = useState<Record<string, boolean>>({});
+  const [err, setErr] = useState<string | null>(null);
+  const ask = async (h: Help) => {
+    if (!supabase || sent[h.kind]) return;
+    setSent((s) => ({ ...s, [h.kind]: true }));
+    const { error } = await supabase.from('alerts').insert({ kind: h.kind, place_id: placeId, title: h.title(name), detail: 'Trimis de la ecranul barului', status: 'open' });
+    if (error) {
+      setErr(error.message);
+      setSent((s) => ({ ...s, [h.kind]: false }));
+    }
+  };
+  const now = q?.wait_min ?? 0;
+  const later = q?.wait_min_15 ?? 0;
+  const trend = later > now + 1 ? 'crește' : later < now - 1 ? 'scade' : 'stabilă';
+  return (
+    <View style={styles.live}>
+      <Glass style={styles.liveCard}>
+        <Text style={styles.kicker}>COADA ACUM</Text>
+        <Text style={[styles.liveN, { color: queueColor(now, v4queue) }]}>
+          {Math.round(now)}
+          <Text style={styles.liveU}> min</Text>
+        </Text>
+        <Text style={styles.liveMeta}>{q ? `${q.people} oameni la coadă` : 'fără date încă'}</Text>
+      </Glass>
+      <Glass style={styles.liveCard}>
+        <Text style={styles.kicker}>PESTE 15 MINUTE</Text>
+        <Text style={[styles.liveN, { color: queueColor(later, v4queue) }]}>
+          {Math.round(later)}
+          <Text style={styles.liveU}> min</Text>
+        </Text>
+        <Text style={styles.liveMeta}>{q ? `coada ${trend}` : ' '}</Text>
+      </Glass>
+      <Glass style={[styles.liveCard, { flexGrow: 2 }]}>
+        <Text style={styles.kicker}>ANUNȚĂ ORGANIZATORUL</Text>
+        <View style={styles.helpRow}>
+          {HELP.map((h) => (
+            <Pressable key={h.kind} onPress={() => ask(h)} disabled={sent[h.kind]} accessibilityRole="button" style={[styles.help, sent[h.kind] && styles.helpSent]}>
+              <Ionicons name={sent[h.kind] ? 'checkmark' : h.icon} size={17} color={sent[h.kind] ? v4.onAccent : v4.text} />
+              <Text style={[styles.helpText, sent[h.kind] && { color: v4.onAccent }]}>{sent[h.kind] ? 'Trimis' : h.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {err ? <Text style={[styles.liveMeta, { color: v4.bad }]}>{err}</Text> : <Text style={styles.liveMeta}>Apare imediat în panoul organizatorului, la Alerte.</Text>}
+      </Glass>
     </View>
   );
 }
@@ -232,5 +292,14 @@ const styles = StyleSheet.create({
   stockState: { fontFamily: v4fonts.bold, fontSize: 12, letterSpacing: 0.4, marginTop: 2 },
   stockBtn: { height: 44, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(255,122,110,0.14)', borderWidth: 1, borderColor: 'rgba(255,122,110,0.45)' },
   stockBtnBack: { backgroundColor: v4.accent, borderColor: v4.accent },
+  live: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  liveCard: { flexGrow: 1, flexBasis: 220, borderRadius: 26, padding: 18, gap: 6 },
+  liveN: { fontFamily: v4fonts.display, fontSize: 52, lineHeight: 56 },
+  liveU: { fontFamily: v4fonts.bold, fontSize: 18, color: v4.text2 },
+  liveMeta: { fontFamily: v4fonts.medium, fontSize: 14, color: v4.text2 },
+  helpRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 6 },
+  help: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: v4.glassEdge },
+  helpSent: { backgroundColor: v4.accent, borderColor: v4.accent },
+  helpText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.text },
   stockBtnText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.bad },
 });

@@ -2,7 +2,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
 import { DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { useFonts } from 'expo-font';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -14,6 +14,8 @@ import { MessagesProvider } from '@/lib/messages';
 import { PositionProvider } from '@/lib/position';
 import { RouteProvider } from '@/lib/route';
 import { UserProvider, useUser } from '@/lib/user';
+import { DESKTOP_COLUMN, useDesktop } from '@/lib/desktop';
+import { MapPane } from '@/app/(tabs)/harta';
 import { colors } from '@/theme';
 
 export { ErrorBoundary } from 'expo-router';
@@ -53,29 +55,50 @@ export default function RootLayout() {
   if (!loaded) return null;
 
   return (
-    // Pe web, pe ecran lat, aplicația stă într-o coloană de telefon (430 px) centrată pe negru.
-    <View style={frame.outer}>
-    <View style={frame.phone}>
     <UserProvider>
       <PositionProvider>
         <RouteProvider>
           <FriendsProvider>
           <MessagesProvider>
             <ChatSheetProvider>
-              <RootNav />
+              <Shell />
             </ChatSheetProvider>
           </MessagesProvider>
           </FriendsProvider>
         </RouteProvider>
       </PositionProvider>
     </UserProvider>
-    </View>
+  );
+}
+
+/** Telefon: o coloană de 430 px centrată. Desktop (web, ecran lat): coloana în stânga, harta mare în dreapta. */
+function Shell() {
+  const desktop = useDesktop();
+  const { user } = useUser();
+  const path = usePathname();
+  // ecranul barmanilor rămâne pe toată lățimea, fără hartă
+  const isBar = path.startsWith('/bar');
+  const showMap = desktop && !!user && !isBar;
+  return (
+    <View style={[frame.outer, showMap && frame.outerDesktop]}>
+      <View style={[frame.phone, showMap && frame.column, isBar && frame.full]}>
+        <RootNav />
+      </View>
+      {showMap ? (
+        <View style={frame.mapPane}>
+          <MapPane desktop />
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const frame = StyleSheet.create({
   outer: { flex: 1, backgroundColor: '#000', alignItems: 'center' },
+  outerDesktop: { flexDirection: 'row', alignItems: 'stretch' },
+  column: { flexGrow: 0, flexShrink: 0, flexBasis: DESKTOP_COLUMN, width: DESKTOP_COLUMN, maxWidth: DESKTOP_COLUMN, borderLeftWidth: 0, position: 'relative' },
+  full: { maxWidth: '100%', borderLeftWidth: 0, borderRightWidth: 0 },
+  mapPane: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, position: 'relative', overflow: 'hidden' },
   phone: { flex: 1, width: '100%', maxWidth: 430, overflow: 'hidden', backgroundColor: colors.bg, ...(Platform.OS === 'web' ? { borderLeftWidth: 1, borderRightWidth: 1, borderColor: 'rgba(255,255,255,0.08)' } : null) },
 });
 
@@ -94,6 +117,7 @@ function RootNav() {
           <Stack.Screen name="intrare" />
         </Stack.Protected>
         {/* Ecranul barmanilor (laptop): nu cere intrare în aplicație. */}
+        <Stack.Screen name="bar/index" />
         <Stack.Screen name="bar/[id]" />
       </Stack>
     </ThemeProvider>

@@ -8,19 +8,19 @@ import { formatTime, useClock } from '@/lib/clock';
 import { v4, v4fonts } from '@/theme';
 
 /** Antetul hărții (app.html #mapNav): simbol, butoane rotunde Prieteni și Caută, pastila lila cu ceasul festivalului. */
-export function MapTopBar({ onFriends }: { onFriends?: () => void }) {
+export function MapTopBar({ onFriends, hideClock = false }: { onFriends?: () => void; /** desktop: ceasul e deja în coloana din stânga */ hideClock?: boolean }) {
   const clock = useClock();
   const chat = useChatSheet();
 
   return (
     <View style={styles.wrap} pointerEvents="box-none">
-      <Pressable
+      {hideClock ? <View /> : <Pressable
         onPress={() => chat.open()}
         accessibilityRole="button"
         accessibilityLabel={`Ora festivalului ${formatTime(clock.simTime)}${clock.live ? '' : ', nu e live'}. Deschide chatul.`}
         style={styles.clockRow}>
         <Text style={styles.clock}>{formatTime(clock.simTime)}</Text>
-      </Pressable>
+      </Pressable>}
       <View style={styles.right}>
         {onFriends ? (
           <Pressable onPress={onFriends} accessibilityRole="button" accessibilityLabel="Prieteni">

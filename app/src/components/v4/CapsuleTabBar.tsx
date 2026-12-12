@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatTabButton } from '@/components/v4/ChatSheet';
 import { Glass } from '@/components/v4/Glass';
+import { useDesktop } from '@/lib/desktop';
 import { TAB_BAR_BOTTOM, TAB_BAR_HEIGHT } from '@/lib/layout';
 import { useMapLayout } from '@/lib/mapLayout';
 import { v4 } from '@/theme';
@@ -22,14 +23,17 @@ export const TAB_ICONS: Record<string, IconName> = {
 export function CapsuleTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { bottom } = useSafeAreaInsets();
   const { sheetOpen } = useMapLayout();
+  const desktop = useDesktop();
+  const path = usePathname();
   // pe Hartă fișa locului coboară peste capsulă, ca în Apple Maps
-  if (usePathname() === '/harta' && sheetOpen) return null;
+  if (!desktop && path === '/harta' && sheetOpen) return null;
   return (
     <View style={[styles.wrap, { bottom: TAB_BAR_BOTTOM + Math.max(bottom - 8, 0) }]} pointerEvents="box-none">
       <Glass style={styles.capsule}>
         <View style={styles.row} accessibilityRole="tablist">
           {state.routes.map((route, i) => {
             if (!TAB_ICONS[route.name]) return null; // pagini fără tab (Caută)
+            if (desktop && route.name === 'harta') return null; // pe desktop harta e mereu în dreapta
             const focused = state.index === i;
             const title = descriptors[route.key].options.title ?? route.name;
             const onPress = () => {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Redirect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MapNotice } from '@/components/MapNotice';
@@ -9,6 +10,7 @@ import { FriendsSheet } from '@/components/v4/FriendsSheet';
 import { MapQuickPanel } from '@/components/v4/MapQuickPanel';
 import { MapTopBar } from '@/components/v4/MapTopBar';
 import { SosButton } from '@/components/v4/Sos';
+import { useDesktop } from '@/lib/desktop';
 import { useTabBarSpace } from '@/lib/layout';
 import { onMapMessage } from '@/lib/map';
 import { setMapLayout } from '@/lib/mapLayout';
@@ -20,8 +22,17 @@ const INSET_TOP = 110;
 const PANEL_FALLBACK = 114; // măsurat pe web la 390 px după compactare (12 dec)
 const MEASURE_WAIT_MS = 1200;
 
+/** Tabul Hartă. Pe desktop harta stă mereu în dreapta (MapPane din _layout), deci tabul trimite înapoi la Acum. */
 export default function MapTab() {
-  const tabSpace = useTabBarSpace();
+  const desktop = useDesktop();
+  if (desktop) return <Redirect href="/" />;
+  return <MapPane />;
+}
+
+/** Harta cu tot ce plutește peste ea. Pe desktop nu are capsula de taburi sub ea, deci lasă doar o margine mică jos. */
+export function MapPane({ desktop = false }: { desktop?: boolean }) {
+  const phoneTabSpace = useTabBarSpace();
+  const tabSpace = desktop ? 16 : phoneTabSpace;
   const { active } = useRoute();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
@@ -61,7 +72,7 @@ export default function MapTab() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.map}>
         {insetBottom !== null ? <MapView insetTop={INSET_TOP} insetBottom={insetBottom} /> : null}
-        {active ? <RouteBanner /> : <MapTopBar onFriends={() => setFriendsOpen(true)} />}
+        {active ? <RouteBanner /> : <MapTopBar hideClock={desktop} onFriends={() => setFriendsOpen(true)} />}
         <SosButton />
         <MapNotice />
         <MapQuickPanel visible={panelVisible} bottom={tabSpace} onHeight={(h) => {
