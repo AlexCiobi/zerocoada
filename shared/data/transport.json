@@ -10,7 +10,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -34,7 +34,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -141,7 +141,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -165,7 +165,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -189,7 +189,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -213,7 +213,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -237,7 +237,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -261,7 +261,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -285,7 +285,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -309,7 +309,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -333,7 +333,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Simpa Trans",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -357,7 +357,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -381,7 +381,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -478,7 +478,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -502,7 +502,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -526,7 +526,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -550,7 +550,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -574,7 +574,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -598,7 +598,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -622,7 +622,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -646,7 +646,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -763,7 +763,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -787,7 +787,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -884,7 +884,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -908,7 +908,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -932,7 +932,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -956,7 +956,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -1004,7 +1004,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -1028,7 +1028,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -1076,7 +1076,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -1100,7 +1100,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -1313,7 +1313,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -1337,7 +1337,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -1385,7 +1385,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -1409,7 +1409,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -1433,7 +1433,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -1457,7 +1457,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -1656,7 +1656,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -1680,7 +1680,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -1756,9 +1756,9 @@
     "capacity": 50,
     "booked": 0,
     "expected_load": 0,
-    "line_no": "Costinești - Constanta",
+    "line_no": "Costinești - Constanța",
     "operator": "Metropolitan",
-    "from_stop": "Costinești, Statie Costinesti",
+    "from_stop": "Costinești, stația Costinești",
     "stops": [
       {
         "name": "Constanța Gară",
@@ -1918,7 +1918,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Simpa Trans",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -1966,7 +1966,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -1990,7 +1990,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -2036,9 +2036,9 @@
     "capacity": 50,
     "booked": 0,
     "expected_load": 0,
-    "line_no": "Costinești - Constanta",
+    "line_no": "Costinești - Constanța",
     "operator": "Metropolitan",
-    "from_stop": "Costinești, Statie Costinesti",
+    "from_stop": "Costinești, stația Costinești",
     "stops": [
       {
         "name": "Constanța Gară",
@@ -2062,7 +2062,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -2086,7 +2086,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -2134,7 +2134,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -2158,7 +2158,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -2289,7 +2289,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -2313,7 +2313,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -2424,7 +2424,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -2448,7 +2448,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -2494,9 +2494,9 @@
     "capacity": 50,
     "booked": 0,
     "expected_load": 0,
-    "line_no": "Costinești - Constanta",
+    "line_no": "Costinești - Constanța",
     "operator": "Metropolitan",
-    "from_stop": "Costinești, Statie Costinesti",
+    "from_stop": "Costinești, stația Costinești",
     "stops": [
       {
         "name": "Constanța Gară",
@@ -2520,7 +2520,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -2544,7 +2544,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -2568,7 +2568,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Mangalia",
     "operator": "Horas",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Mangalia Gară",
@@ -2680,7 +2680,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -2704,7 +2704,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -2757,7 +2757,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -2781,7 +2781,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -2854,7 +2854,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -2878,7 +2878,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -2900,9 +2900,9 @@
     "capacity": 50,
     "booked": 0,
     "expected_load": 0,
-    "line_no": "Costinești - Constanta",
+    "line_no": "Costinești - Constanța",
     "operator": "Metropolitan",
-    "from_stop": "Costinești, Statie Costinesti",
+    "from_stop": "Costinești, stația Costinești",
     "stops": [
       {
         "name": "Constanța Gară",
@@ -2963,9 +2963,9 @@
     "capacity": 50,
     "booked": 0,
     "expected_load": 0,
-    "line_no": "Costinești - Constanta",
+    "line_no": "Costinești - Constanța",
     "operator": "LYK",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Constanța Autogara Sud",
@@ -3023,7 +3023,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -3047,7 +3047,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -3164,7 +3164,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -3188,7 +3188,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -3210,9 +3210,9 @@
     "capacity": 50,
     "booked": 0,
     "expected_load": 0,
-    "line_no": "Costinești - Constanta",
+    "line_no": "Costinești - Constanța",
     "operator": "Metropolitan",
-    "from_stop": "Costinești, Statie Costinesti",
+    "from_stop": "Costinești, stația Costinești",
     "stops": [
       {
         "name": "Constanța Gară",
@@ -3236,7 +3236,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -3260,7 +3260,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -3284,7 +3284,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -3308,7 +3308,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -3332,7 +3332,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -3356,7 +3356,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -3487,7 +3487,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -3511,7 +3511,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -3533,9 +3533,9 @@
     "capacity": 50,
     "booked": 0,
     "expected_load": 0,
-    "line_no": "Costinești - Constanta",
+    "line_no": "Costinești - Constanța",
     "operator": "Metropolitan",
-    "from_stop": "Costinești, Statie Costinesti",
+    "from_stop": "Costinești, stația Costinești",
     "stops": [
       {
         "name": "Constanța Gară",
@@ -3661,7 +3661,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -3685,7 +3685,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -3709,7 +3709,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Simpa Trans",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -3796,7 +3796,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -3820,7 +3820,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -3844,7 +3844,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -3868,7 +3868,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Direct Aeroport",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -3890,9 +3890,9 @@
     "capacity": 50,
     "booked": 0,
     "expected_load": 0,
-    "line_no": "Costinești - Constanta",
+    "line_no": "Costinești - Constanța",
     "operator": "Metropolitan",
-    "from_stop": "Costinești, Statie Costinesti",
+    "from_stop": "Costinești, stația Costinești",
     "stops": [
       {
         "name": "Constanța Gară",
@@ -3916,7 +3916,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -3940,7 +3940,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -3998,7 +3998,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -4022,7 +4022,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Kirvad Tour",
-    "from_stop": "Costinești, intersesctie Costinesti",
+    "from_stop": "Costinești, intersecția Costinești",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -4075,7 +4075,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -4099,7 +4099,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "Metropolitan Airport",
-    "from_stop": "Costinești, Sens giratoriu (langa parcul de distractii)",
+    "from_stop": "Costinești, sensul giratoriu (lângă parcul de distracții)",
     "stops": [
       {
         "name": "Aeroport Băneasa",
@@ -4162,7 +4162,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Otopeni",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Otopeni",
@@ -4186,7 +4186,7 @@
     "expected_load": 0,
     "line_no": "Costinești - Aeroport Băneasa",
     "operator": "ALT Transport Persoane",
-    "from_stop": "Costinești, Bifurcatie (DN)",
+    "from_stop": "Costinești, Bifurcație (DN39)",
     "stops": [
       {
         "name": "Aeroport Băneasa",

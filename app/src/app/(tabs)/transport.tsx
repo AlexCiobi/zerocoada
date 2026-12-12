@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { Transport, TransportStop } from '../../../../shared/types';
+import type { BookResult, Transport, TransportBooking, TransportStop } from '../../../../shared/types';
 import { Backdrop } from '@/components/v4/Backdrop';
 import { Glass } from '@/components/v4/Glass';
 import { TopBar } from '@/components/v4/TopBar';
@@ -20,7 +20,12 @@ import { v4, v4fonts } from '@/theme';
 const PHOTO = require('../../../assets/images/crowd-stage.jpg');
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type Mode = Transport['mode'];
-type Booking = { code: string; t: Transport };
+type Booking = Pick<TransportBooking, 'id' | 'code' | 'transport_id' | 'deposit'>;
+type Wallet = { balance: number; held: number };
+type Sheet = { kind: 'confirm'; t: Transport } | { kind: 'ticket' } | null;
+
+// Regulile rezervării (aceleași ca în book_transport, shared/migrations/transport-book.sql).
+const DEPOSIT = 5, CUTOFF_MIN = 60, APP_SHARE = 0.3;
 
 const MODES: { key: Mode | 'all'; label: string }[] = [
   { key: 'all', label: 'Toate' }, { key: 'train', label: 'Tren' }, { key: 'bus', label: 'Autobuz' }, { key: 'shuttle', label: 'Navetă' },
@@ -30,6 +35,11 @@ const ICON: Record<Mode, IconName> = { train: 'train', bus: 'bus', shuttle: 'car
 // Spre București nu pleacă tren noaptea; navetele de aeroport (Otopeni, Băneasa) sunt cele mai apropiate.
 const ALIAS: Record<string, string[]> = { bucuresti: ['bucuresti', 'otopeni', 'baneasa'] };
 const MAX_ROWS = 40;
+
+/** „4 h 09 drum” / „47 min drum”. */
+const trip = (m: number) => (m < 60 ? `${m} min drum` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} drum`);
+/** Mai sunt locuri pentru aplicație: cel mult 30% din capacitate și fără să treacă de ea. */
+const bookable = (t: Transport) => t.booked + 1 <= Math.floor(t.capacity * APP_SHARE) && t.booked + 1 + t.expected_load <= t.capacity;
 
 /** Fără diacritice, litere mici: „Eforie” = „eforie”, „București” = „bucuresti”. */
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
@@ -43,16 +53,11 @@ function matchStop(t: Transport, q: string) {
   return stops.find((s) => terms.some((x) => fold(s.name).includes(x))) ?? (terms.some((x) => fold(t.destination).includes(x)) ? stops[stops.length - 1] ?? null : null);
 }
 
-function newCode() {
-  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // fără 0/O și 1/I
-  return Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');
-}
-
 export default function TransportTab() {
   const { user } = useUser();
   const position = usePosition();
   const { simTime } = useClock();
-  const { top } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
   const [rows, setRows] = useState<Transport[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +65,10 @@ export default function TransportTab() {
   const [mode, setMode] = useState<Mode | 'all'>('all');
   const [walk, setWalk] = useState<Record<string, number>>({});
   const [booking, setBooking] = useState<Booking | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [wallet, setWallet] = useState<Wallet>({ balance: 100, held: 0 });
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [busy, setBusy] = useState(false);
+  const [sheetMsg, setSheetMsg] = useState<string | null>(null);
   const heroTop = Math.max(top, 14) + 8 + 48 + 28;
 
   // Plecările, live: simulatorul schimbă expected_load, rezervările schimbă booked.
@@ -84,6 +92,16 @@ export default function TransportTab() {
     return () => { alive = false; db.removeChannel(ch); };
   }, []);
 
+  // Rezervarea activă și soldul, din bază: rămân după refresh.
+  useEffect(() => {
+    if (!supabase || !user) return;
+    const db = supabase;
+    db.from('transport_bookings').select('id,code,transport_id,deposit').eq('user_id', user.id).eq('status', 'active').limit(1)
+      .then(({ data }) => setBooking(((data ?? [])[0] as Booking | undefined) ?? null));
+    db.from('wallets').select('balance,held').eq('user_id', user.id).limit(1)
+      .then(({ data }) => { const w = (data ?? [])[0] as Wallet | undefined; if (w) setWallet(w); });
+  }, [user]);
+
   // Minutele de mers până la fiecare stație de plecare (sunt doar câteva), din /api/fastest.
   const placeIds = useMemo(() => [...new Set((rows ?? []).map((r) => r.from_place_id))].sort().join(','), [rows]);
   const hasPos = !!position;
@@ -99,56 +117,91 @@ export default function TransportTab() {
   }, [user, hasPos, placeIds]);
 
   const q = fold(query);
+  const now = Date.parse(simTime);
   const list = useMemo(() => {
     if (!rows) return [];
-    const now = Date.parse(simTime);
     const out = new Map<string, { t: Transport; stop: NonNullable<ReturnType<typeof matchStop>>; also: TransportStop[] }>();
     for (const t of rows) {
       if (Date.parse(t.departs_at) < now || (mode !== 'all' && t.mode !== mode)) continue;
       const stop = matchStop(t, q);
       if (!stop) continue;
-      // Un tren care oprește în ambele gări din Costinești apare o dată: rămâne gara mai aproape de tine.
+      // Un tren care oprește în ambele gări din Costinești apare o dată: gara rezervată, altfel cea mai aproape de tine.
       const key = t.mode === 'train' && t.line_no ? t.line_no + t.departs_at.slice(0, 10) : t.id;
       const prev = out.get(key);
       const terms = ALIAS[q] ?? [q];
       const also = q ? (t.stops ?? []).filter((s) => s !== stop && terms.some((x) => fold(s.name).includes(x))) : [];
-      if (!prev || (walk[t.from_place_id] ?? 99) < (walk[prev.t.from_place_id] ?? 99)) out.set(key, { t, stop, also });
+      const better = !prev || t.id === booking?.transport_id || (prev.t.id !== booking?.transport_id && (walk[t.from_place_id] ?? 99) < (walk[prev.t.from_place_id] ?? 99));
+      if (better) out.set(key, { t, stop, also });
     }
     return [...out.values()].sort((a, b) => a.t.departs_at.localeCompare(b.t.departs_at));
-  }, [rows, simTime, mode, q, walk]);
+  }, [rows, now, mode, q, walk, booking?.transport_id]);
 
   // Recomandarea: prima plecare cu locuri la care apuci să ajungi pe jos.
+  // Fără căutare: naveta spre gară sau prima spre Constanța (nu un autobuz de aeroport).
   const rec = useMemo(() => {
-    const now = Date.parse(simTime);
-    return list.find(({ t }) => t.capacity - t.expected_load > 0 && Date.parse(t.departs_at) >= now + (walk[t.from_place_id] ?? 0) * 60_000) ?? null;
-  }, [list, simTime, walk]);
+    const ok = ({ t }: (typeof list)[number]) => t.capacity - t.expected_load > 0 && Date.parse(t.departs_at) >= now + (walk[t.from_place_id] ?? 0) * 60_000;
+    const home = ({ t }: (typeof list)[number]) => t.mode === 'shuttle' || fold(t.destination).includes('constanta');
+    return list.find((x) => ok(x) && (q || home(x))) ?? null;
+  }, [list, now, walk, q]);
 
-  async function book(t: Transport) {
+  const reserved = booking ? rows?.find((r) => r.id === booking.transport_id) ?? null : null;
+
+  async function confirmBook(t: Transport) {
     if (!supabase || !user || busy) return;
-    setBusy(t.id);
-    try {
-      const code = newCode();
-      const { error: e1 } = await supabase.from('transport_bookings').insert({ user_id: user.id, transport_id: t.id, slot_at: t.departs_at, code });
-      if (e1) throw e1;
-      await supabase.from('transport').update({ booked: t.booked + 1 }).eq('id', t.id);
-      setBooking({ code, t });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Rezervarea nu a mers');
-    } finally {
-      setBusy(null);
-    }
+    setBusy(true); setSheetMsg(null);
+    const { data, error: e } = await supabase.rpc('book_transport', { p_user: user.id, p_transport: t.id });
+    setBusy(false);
+    const r = data as BookResult | null;
+    if (e || !r) { setSheetMsg(e?.message ?? 'Rezervarea nu a mers. Încearcă din nou.'); return; }
+    if (!r.ok) { setSheetMsg(r.message); return; }
+    setBooking({ id: r.booking_id ?? '', code: r.code ?? '', transport_id: t.id, deposit: DEPOSIT });
+    setWallet({ balance: r.balance, held: r.held });
+    setSheet({ kind: 'ticket' });
   }
 
+  async function cancel() {
+    if (!supabase || !user || !booking || busy) return;
+    setBusy(true); setSheetMsg(null);
+    const { data, error: e } = await supabase.rpc('cancel_booking', { p_user: user.id, p_booking: booking.id });
+    setBusy(false);
+    const r = data as BookResult | null;
+    if (e || !r) { setSheetMsg(e?.message ?? 'Anularea nu a mers.'); return; }
+    if (!r.ok) { setSheetMsg(r.message); return; }
+    setWallet({ balance: r.balance, held: r.held });
+    setBooking(null); setSheet(null);
+  }
+
+  // Demo: în realitate codul se scanează la urcare. Aici, apăsare lungă pe cod.
+  async function board() {
+    if (!supabase || !booking || busy) return;
+    setBusy(true); setSheetMsg(null);
+    const { data, error: e } = await supabase.rpc('board_booking', { p_code: booking.code });
+    setBusy(false);
+    const r = data as BookResult | null;
+    if (e || !r) { setSheetMsg(e?.message ?? 'Nu a mers.'); return; }
+    if (!r.ok) { setSheetMsg(r.message); return; }
+    setWallet({ balance: r.balance, held: r.held });
+    setBooking(null); setSheet(null);
+  }
+
+  const openBook = (t: Transport) => { setSheetMsg(null); setSheet({ kind: 'confirm', t }); };
+  const openTicket = () => { setSheetMsg(null); setSheet({ kind: 'ticket' }); };
   const showOnMap = (t: Transport) => { sendToMap('focusPlace', { place_id: t.from_place_id }); router.navigate('/harta'); };
   const shown = list.slice(0, MAX_ROWS);
+  const cardProps = { now, booking, onBook: openBook, onTicket: openTicket, onMap: showOnMap };
 
   return (
     <View style={styles.screen}>
       <Backdrop source={PHOTO} />
       <TopBar right="clock" />
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: heroTop, paddingBottom: tabSpace + 16 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      {/* Lasă loc jos pentru butonul rotund de chat, ca să nu acopere butoanele cardurilor. */}
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: heroTop, paddingBottom: tabSpace + 96 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Text style={styles.meta}>10–11 IULIE <Text style={styles.slash}>/</Text> TRENURI ȘI AUTOBUZE REALE</Text>
         <Text style={styles.h1} accessibilityRole="header">Pleci acasă{'\n'}<Text style={{ color: v4.accent }}>la timp.</Text></Text>
+        <View style={styles.wallet} accessible accessibilityLabel={`Sold ${wallet.balance} lei, ${wallet.held} lei blocați`}>
+          <Ionicons name="wallet" size={14} color={v4.soft} />
+          <Text style={styles.walletText}>{wallet.balance} lei{wallet.held ? ` · ${wallet.held} blocați` : ''}</Text>
+        </View>
 
         <Glass style={styles.field}>
           <Ionicons name="search" size={19} color={v4.text} />
@@ -182,8 +235,6 @@ export default function TransportTab() {
           })}
         </View>
 
-        {booking ? <Ticket b={booking} onClose={() => setBooking(null)} /> : null}
-
         {error ? <Text style={styles.err}>{error}</Text> : null}
         {!rows && !error ? <ActivityIndicator color={v4.accent} size="large" style={{ marginTop: 40 }} /> : null}
         {rows && !list.length ? (
@@ -197,36 +248,55 @@ export default function TransportTab() {
         {rec ? (
           <>
             <Text style={styles.sect}>Recomandat</Text>
-            <DepartureCard t={rec.t} stop={rec.stop} also={rec.also} walk={walk[rec.t.from_place_id]} first busy={busy === rec.t.id} onBook={book} onMap={showOnMap} />
+            <DepartureCard t={rec.t} stop={rec.stop} also={rec.also} walk={walk[rec.t.from_place_id]} first {...cardProps} />
           </>
         ) : null}
         {shown.length ? <Text style={styles.sect}>{q ? 'Toate plecările' : 'Următoarele plecări'}</Text> : null}
         {shown.filter((x) => x !== rec).map(({ t, stop, also }) => (
-          <DepartureCard key={t.id} t={t} stop={stop} also={also} walk={walk[t.from_place_id]} busy={busy === t.id} onBook={book} onMap={showOnMap} />
+          <DepartureCard key={t.id} t={t} stop={stop} also={also} walk={walk[t.from_place_id]} {...cardProps} />
         ))}
         {list.length > MAX_ROWS ? <Text style={styles.note}>Încă {list.length - MAX_ROWS} plecări. Caută o stație ca să le vezi.</Text> : null}
-        <Text style={styles.note}>Trenuri: mersul oficial 2026–2027 (data.gov.ro). Autobuze: autogari.ro. Navetele festivalului sunt demo. Locurile libere sunt estimate.</Text>
+        <Text style={styles.note}>Trenuri: mersul oficial 2026–2027 (data.gov.ro). Autobuze: autogari.ro. Navetele festivalului sunt demo. Locurile libere sunt estimate. Soldul e demo, nu bani reali.</Text>
       </ScrollView>
+
+      <Modal visible={!!sheet} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
+        <Pressable style={styles.scrim} onPress={() => setSheet(null)} accessibilityLabel="Închide" />
+        <View style={[styles.sheet, { paddingBottom: Math.max(bottom, 16) + 12 }]}>
+          <View style={styles.grabber} />
+          {sheet?.kind === 'confirm' ? (
+            <Confirm t={sheet.t} wallet={wallet} busy={busy} msg={sheetMsg} onConfirm={() => confirmBook(sheet.t)} onClose={() => setSheet(null)} />
+          ) : sheet?.kind === 'ticket' && booking ? (
+            <Ticket b={booking} t={reserved} now={now} busy={busy} msg={sheetMsg} onCancel={cancel} onBoard={board} onClose={() => setSheet(null)} />
+          ) : null}
+        </View>
+      </Modal>
     </View>
   );
 }
 
 type CardProps = {
-  t: Transport; stop: NonNullable<ReturnType<typeof matchStop>>; also: TransportStop[]; walk?: number; first?: boolean; busy: boolean;
-  onBook: (t: Transport) => void; onMap: (t: Transport) => void;
+  t: Transport; stop: NonNullable<ReturnType<typeof matchStop>>; also: TransportStop[]; walk?: number; first?: boolean;
+  now: number; booking: Booking | null; onBook: (t: Transport) => void; onTicket: () => void; onMap: (t: Transport) => void;
 };
 
-const DepartureCard = memo(function DepartureCard({ t, stop, also, walk, first, busy, onBook, onMap }: CardProps) {
+const DepartureCard = memo(function DepartureCard({ t, stop, also, walk, first, now, booking, onBook, onTicket, onMap }: CardProps) {
   const free = Math.max(0, t.capacity - t.expected_load);
   const load = t.capacity ? Math.min(1, t.expected_load / t.capacity) : 0;
   const level = load < 0.6 ? v4.ok : load < 0.9 ? v4.mid : v4.bad;
-  const full = t.booked >= t.capacity;
   const dur = stop.arrives_at ? minutes(t.departs_at, stop.arrives_at) : null;
+  const mine = booking?.transport_id === t.id;
+  const left = Math.round((Date.parse(t.departs_at) - now) / 60_000);
+  // Ordinea contează: biletul tău, apoi regulile din book_transport.
+  const [label, enabled] = mine ? [`Rezervat · ${booking!.code}`, true]
+    : booking ? ['Ai deja un loc rezervat', false]
+    : left < CUTOFF_MIN ? ['Prea târziu pentru rezervare', false]
+    : !bookable(t) ? ['Fără locuri', false]
+    : ['Rezervă loc', true];
   return (
-    <Glass style={[styles.card, first && { borderColor: v4.accent }]}>
+    <Glass style={[styles.card, (first || mine) && { borderColor: v4.accent }]}>
       <View style={styles.row}>
         <Text style={styles.time}>{formatTime(t.departs_at)}</Text>
-        <View style={{ flex: 1, alignItems: 'flex-end' }}>
+        <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
           <View style={styles.lineRow}>
             <Ionicons name={ICON[t.mode]} size={16} color={v4.accent} />
             <Text style={styles.line} numberOfLines={1}>{t.line_no ?? t.destination}</Text>
@@ -239,17 +309,19 @@ const DepartureCard = memo(function DepartureCard({ t, stop, also, walk, first, 
       {also.map((s) => (
         <Text key={s.name + s.arrives_at} style={styles.also}>{s.name}{s.arrives_at ? <Text style={styles.arr}>  {formatTime(s.arrives_at)}</Text> : null}</Text>
       ))}
-      <Text style={styles.sub} numberOfLines={2}>
-        din {t.from_stop ?? 'Costinești'}{walk != null ? ` · ${walk} min pe jos` : ''}{dur != null ? ` · ${dur} min de mers` : ''}
-      </Text>
+      <Text style={styles.sub} numberOfLines={2}>din {t.from_stop ?? 'Costinești'}</Text>
+      <View style={styles.facts}>
+        {walk != null ? <View style={styles.fact}><Ionicons name="walk" size={14} color={v4.text2} /><Text style={styles.factText}>{walk} min pe jos</Text></View> : null}
+        {dur != null ? <View style={styles.fact}><Ionicons name="time" size={14} color={v4.text2} /><Text style={styles.factText}>{trip(dur)}</Text></View> : null}
+      </View>
 
       <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.round(load * 100)}%`, backgroundColor: level }]} /></View>
       <Text style={styles.seats}>{free ? `~${free} locuri libere` : 'Plin'}{t.capacity_estimated !== false ? ' · estimat' : ''}</Text>
 
       <View style={styles.actions}>
-        <Pressable onPress={() => onBook(t)} disabled={full || busy} accessibilityRole="button" accessibilityState={{ disabled: full || busy }}
-          style={({ pressed }) => [styles.btn, (full || busy) && { opacity: 0.45 }, pressed && { transform: [{ scale: 0.96 }] }]}>
-          {busy ? <ActivityIndicator color={v4.onAccent} /> : <Text style={styles.btnText}>{full ? 'Fără locuri' : 'Rezervă loc'}</Text>}
+        <Pressable onPress={() => (mine ? onTicket() : onBook(t))} disabled={!enabled} accessibilityRole="button" accessibilityState={{ disabled: !enabled }}
+          style={({ pressed }) => [styles.btn, mine && styles.btnMine, !enabled && styles.btnOff, pressed && { transform: [{ scale: 0.96 }] }]}>
+          <Text style={[styles.btnText, !enabled && { color: v4.text2 }]} numberOfLines={1}>{label}</Text>
         </Pressable>
         <Pressable onPress={() => onMap(t)} accessibilityRole="button" accessibilityLabel={`Arată pe hartă ${t.from_stop ?? ''}`}>
           <Glass style={styles.btn2}><Ionicons name="map" size={18} color={v4.text} /><Text style={styles.btn2Text}>Hartă</Text></Glass>
@@ -259,20 +331,70 @@ const DepartureCard = memo(function DepartureCard({ t, stop, also, walk, first, 
   );
 });
 
-/** Biletul (INTERFATA.md): lila plin, colțuri 30, cod uriaș. */
-function Ticket({ b, onClose }: { b: Booking; onClose: () => void }) {
+/** Înainte de rezervare: garanția se spune clar. */
+function Confirm({ t, wallet, busy, msg, onConfirm, onClose }: { t: Transport; wallet: Wallet; busy: boolean; msg: string | null; onConfirm: () => void; onClose: () => void }) {
   return (
-    <View style={styles.ticket} accessible accessibilityLabel={`Loc rezervat, cod ${b.code.split('').join(' ')}`}>
-      <View style={styles.row}>
-        <Text style={styles.tKicker}>LOC REZERVAT</Text>
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Ascunde biletul" hitSlop={10}>
-          <Ionicons name="close" size={20} color={v4.onAccent} />
-        </Pressable>
+    <View>
+      <Text style={styles.sheetKicker}>REZERVĂ LOC</Text>
+      <Text style={styles.sheetTitle}>{t.line_no ?? t.destination} · {formatTime(t.departs_at)}</Text>
+      <Text style={styles.sheetText}>din {t.from_stop ?? 'Costinești'}</Text>
+      <View style={styles.deposit}>
+        <Ionicons name="lock-closed" size={18} color={v4.soft} />
+        <Text style={styles.depositText}>Blocăm {DEPOSIT} lei garanție. Îi primești înapoi când urci.</Text>
       </View>
-      <Text style={styles.tCode}>{b.code}</Text>
-      <View style={styles.tCut}><View style={[styles.notch, { left: -32 }]} /><View style={styles.dash} /><View style={[styles.notch, { right: -32 }]} /></View>
-      <Text style={styles.tLine}>{b.t.line_no ?? b.t.destination} · {formatTime(b.t.departs_at)}</Text>
-      <Text style={styles.tSub}>din {b.t.from_stop ?? 'Costinești'}. Arată codul la urcare.</Text>
+      <Text style={styles.sheetSmall}>Dacă nu urci, garanția se pierde. Poți anula cu cel puțin {CUTOFF_MIN} de minute înainte. Sold: {wallet.balance} lei (demo).</Text>
+      {msg ? <Text style={styles.sheetErr}>{msg}</Text> : null}
+      <Pressable onPress={onConfirm} disabled={busy} accessibilityRole="button" style={({ pressed }) => [styles.sheetBtn, busy && styles.btnOff, pressed && { transform: [{ scale: 0.96 }] }]}>
+        {busy ? <ActivityIndicator color={v4.onAccent} /> : <Text style={styles.btnText}>Rezervă cu {DEPOSIT} lei garanție</Text>}
+      </Pressable>
+      <Pressable onPress={onClose} accessibilityRole="button" style={styles.sheetLink}><Text style={styles.sheetLinkText}>Renunță</Text></Pressable>
+    </View>
+  );
+}
+
+/** Biletul (INTERFATA.md): lila plin, colțuri 30, cod uriaș. Apăsare lungă pe cod = „Simulează urcarea” (demo). */
+function Ticket({ b, t, now, busy, msg, onCancel, onBoard, onClose }: {
+  b: Booking; t: Transport | null; now: number; busy: boolean; msg: string | null; onCancel: () => void; onBoard: () => void; onClose: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  const left = t ? Math.round((Date.parse(t.departs_at) - now) / 60_000) : null;
+  const canCancel = left != null && left >= CUTOFF_MIN;
+  return (
+    <View>
+      <View style={styles.ticket} accessible accessibilityLabel={`Loc rezervat, cod ${b.code.split('').join(' ')}`}>
+        <View style={styles.row}>
+          <Text style={styles.tKicker}>LOC REZERVAT</Text>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Închide biletul" hitSlop={10}>
+            <Ionicons name="close" size={20} color={v4.onAccent} />
+          </Pressable>
+        </View>
+        <Pressable onLongPress={onBoard} delayLongPress={1200} accessibilityHint="Demo: apasă lung ca să simulezi urcarea">
+          <Text style={styles.tCode}>{b.code}</Text>
+        </Pressable>
+        <View style={styles.tCut}><View style={[styles.notch, { left: -32 }]} /><View style={styles.dash} /><View style={[styles.notch, { right: -32 }]} /></View>
+        {t ? <Text style={styles.tLine}>{t.line_no ?? t.destination} · {formatTime(t.departs_at)}</Text> : null}
+        {t ? <Text style={styles.tSub}>din {t.from_stop ?? 'Costinești'}. Arată codul la urcare.</Text> : null}
+        <View style={styles.tDeposit}><Ionicons name="lock-closed" size={14} color={v4.onAccent} /><Text style={styles.tDepositText}>Garanție {b.deposit || DEPOSIT} lei blocată</Text></View>
+      </View>
+
+      {msg ? <Text style={styles.sheetErr}>{msg}</Text> : null}
+      {asking && canCancel ? (
+        <View style={styles.askRow}>
+          <Text style={styles.sheetText}>Sigur? Primești înapoi {DEPOSIT} lei.</Text>
+          <View style={styles.actions}>
+            <Pressable onPress={onCancel} disabled={busy} accessibilityRole="button" style={[styles.btn, styles.btnDanger]}>
+              {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={[styles.btnText, { color: '#FFFFFF' }]}>Da, anulează</Text>}
+            </Pressable>
+            <Pressable onPress={() => setAsking(false)} accessibilityRole="button"><Glass style={styles.btn2}><Text style={styles.btn2Text}>Nu</Text></Glass></Pressable>
+          </View>
+        </View>
+      ) : (
+        <Pressable onPress={() => setAsking(true)} disabled={!canCancel} accessibilityRole="button" accessibilityState={{ disabled: !canCancel }}>
+          <Glass style={[styles.cancel, !canCancel && { opacity: 0.55 }]}>
+            <Text style={styles.btn2Text}>{canCancel ? 'Anulează rezervarea' : `Nu mai poți anula, pleacă în ${Math.max(left ?? 0, 0)} min`}</Text>
+          </Glass>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -296,7 +418,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 28, padding: 18, marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   time: { fontFamily: v4fonts.display, fontSize: 44, lineHeight: 48, letterSpacing: -2.4, color: v4.text },
-  lineRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  lineRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
   line: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text, flexShrink: 1 },
   op: { fontFamily: v4fonts.body, fontSize: 13, color: v4.text2, marginTop: 2 },
   dest: { fontFamily: v4fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -1, color: v4.text, marginTop: 10 },
@@ -311,12 +433,37 @@ const styles = StyleSheet.create({
   btnText: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.onAccent },
   btn2: { height: 50, borderRadius: 999, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8 },
   btn2Text: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text },
+  btnMine: { backgroundColor: v4.soft },
+  btnOff: { backgroundColor: 'rgba(232,228,255,0.10)' },
+  btnDanger: { backgroundColor: v4.bad },
+  wallet: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 14, paddingHorizontal: 12, height: 30, borderRadius: 999, backgroundColor: v4.softBg, borderWidth: 1, borderColor: v4.softEdge },
+  walletText: { fontFamily: v4fonts.bold, fontSize: 13, color: v4.soft },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 6 },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  factText: { fontFamily: v4fonts.medium, fontSize: 14, color: v4.text2 },
+  scrim: { flex: 1, backgroundColor: 'rgba(4,3,14,0.6)' },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', maxWidth: 560, alignSelf: 'center', marginHorizontal: 'auto', backgroundColor: '#14112E', borderTopLeftRadius: 34, borderTopRightRadius: 34, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 18, paddingTop: 10 },
+  grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(232,228,255,0.25)', marginBottom: 14 },
+  sheetKicker: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.6, color: v4.accent },
+  sheetTitle: { fontFamily: v4fonts.display, fontSize: 30, lineHeight: 34, letterSpacing: -1.3, color: v4.text, marginTop: 6 },
+  sheetText: { fontFamily: v4fonts.body, fontSize: 16, lineHeight: 22, color: v4.text2, marginTop: 4 },
+  sheetSmall: { fontFamily: v4fonts.body, fontSize: 13, lineHeight: 18, color: v4.text3, marginTop: 10 },
+  sheetErr: { fontFamily: v4fonts.medium, fontSize: 14, lineHeight: 19, color: v4.bad, marginTop: 12 },
+  sheetBtn: { height: 54, borderRadius: 999, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center', marginTop: 18 },
+  sheetLink: { alignSelf: 'center', paddingVertical: 14 },
+  sheetLinkText: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.text2 },
+  deposit: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16, padding: 14, borderRadius: 18, backgroundColor: v4.softBg, borderWidth: 1, borderColor: v4.softEdge },
+  depositText: { flex: 1, fontFamily: v4fonts.bold, fontSize: 15, lineHeight: 20, color: v4.soft },
+  cancel: { height: 50, borderRadius: 999, alignItems: 'center', justifyContent: 'center', marginTop: 14, paddingHorizontal: 16 },
+  askRow: { marginTop: 12 },
+  tDeposit: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
+  tDepositText: { fontFamily: v4fonts.bold, fontSize: 13, color: v4.onAccent },
   emptyBox: { borderRadius: 28, padding: 24, alignItems: 'center', gap: 8, marginTop: 24 },
   emptyTitle: { fontFamily: v4fonts.display, fontSize: 22, lineHeight: 26, color: v4.text, textAlign: 'center' },
   emptyText: { fontFamily: v4fonts.body, fontSize: 15, color: v4.text2, textAlign: 'center' },
   err: { fontFamily: v4fonts.body, fontSize: 13, color: v4.bad, marginTop: 16 },
   note: { fontFamily: v4fonts.body, fontSize: 12, lineHeight: 17, color: v4.text3, marginTop: 14, textAlign: 'center' },
-  ticket: { marginTop: 18, borderRadius: 30, padding: 20, backgroundColor: v4.accent, overflow: 'hidden' },
+  ticket: { borderRadius: 30, padding: 20, backgroundColor: v4.accent, overflow: 'hidden' },
   tKicker: { fontFamily: v4fonts.bold, fontSize: 13, letterSpacing: 0.6, color: v4.onAccent },
   tCode: { fontFamily: v4fonts.display, fontSize: 96, lineHeight: 100, letterSpacing: -5.8, color: v4.onAccent, marginTop: 4 },
   tCut: { height: 24, justifyContent: 'center', marginVertical: 6 },

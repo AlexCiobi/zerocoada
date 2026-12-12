@@ -63,7 +63,18 @@ export type Order = {
   id: string; user_id: string; place_id: string; items: OrderItem[]; total_lei: number
   pickup_at: string | null; status: 'new' | 'ready' | 'picked'; code: string; created_at: string
 }
-export type TransportBooking = { id: string; user_id: string; transport_id: string; slot_at: string; code: string; created_at: string }
+export type BookingStatus = 'active' | 'cancelled' | 'boarded' | 'no_show'
+/** deposit = garanția în lei (5), blocată din wallets.balance în wallets.held cât e active. */
+export type TransportBooking = {
+  id: string; user_id: string; transport_id: string; slot_at: string; code: string; created_at: string
+  status: BookingStatus; deposit: number; cancelled_at: string | null
+}
+/** Sold demo (bani simulați): fiecare om pornește cu 100 lei. held = garanții blocate. */
+export type Wallet = { user_id: string; balance: number; held: number; updated_at: string }
+/** Ce întorc funcțiile book_transport / cancel_booking / board_booking (supabase.rpc). */
+export type BookResult =
+  | { ok: true; booking_id?: string; code?: string; balance: number; held: number }
+  | { ok: false; reason: 'not_found' | 'already_booked' | 'too_late' | 'full' | 'no_funds' | 'not_active'; message: string }
 export type Report = {
   id: string; user_id: string | null; place_id: string; kind: ReportKind; text: string | null
   alert_id: string | null; created_at: string

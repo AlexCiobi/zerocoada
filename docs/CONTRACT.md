@@ -28,7 +28,8 @@ Toată lumea ia ora din `sim_state.sim_time`, nu din ceasul telefonului. Noaptea
 | `users` | id, name, squad_code, lng, lat, updated_at | app | map |
 | `reservations` | id, user_id, place_id, eta, created_at | api (`/api/go`) | api (engine) |
 | `orders` | id, user_id, place_id, items (json: `[{menu_item_id, qty}]`), total_lei, pickup_at, status (`new` `ready` `picked`), code, created_at | app, ecranul barmanilor (status) | app, panou |
-| `transport_bookings` | id, user_id, transport_id, slot_at, code, created_at | app | panou, sim |
+| `transport_bookings` | id, user_id, transport_id, slot_at, code, created_at, status (`active` `cancelled` `boarded` `no_show`), deposit (lei, 5), cancelled_at | doar funcțiile `book_transport` / `cancel_booking` / `board_booking` (app), `expire_no_shows` (sim) | app, panou, sim |
+| `wallets` | user_id (cheie), balance (lei, pornește de la 100), held (garanții blocate), updated_at | doar funcțiile de rezervare | app |
 | `reports` | id, user_id, place_id, kind (`long_queue` `out_of_stock` `dirty` `no_water` `other`), text, alert_id, created_at | api (`/api/report`) | api |
 | `alerts` | id, kind (aceleași valori ca `reports.kind`), place_id, title, detail, count, status (`open` `team_sent` `closed`), created_at | api, sim (coadă peste 15 min), panoul (status) | panou |
 | `messages` | id, zone (gol = toată lumea), title, body, kind (`info` `offer` `warning`), created_at | panou | app |
@@ -42,10 +43,16 @@ Reguli pentru tabele:
 - `queues` are rânduri doar pentru locurile de tip `bar`, `food`, `wc`, `water`, `topup`, `gate`. Un loc fără rând are coada 0.
 - În `transport`, fiecare rând este o plecare dintr-o stație din Costinești (`from_place_id`: `station` = Gara Costinești, `station-tabara`, `bus-costinesti`, `bus-bifurcatie`, sau `gate-a` pentru navete). Trenurile vin din mersul oficial 2026-2027 (data.gov.ro), autobuzele din autogari.ro; un tren care oprește în ambele gări are câte un rând pentru fiecare. `stops` = opririle de după Costinești, în ordine. Navetele (`shuttle`, `is_demo = true`) sunt plecări din 15 în 15 minute spre `gara`. `capacity_estimated = true` = capacitatea e estimată. `expected_load` = câți oameni estimează simulatorul că vor acea plecare, cu tot cu cei care au rezervat.
 - În `transport_bookings`, `slot_at` = `departs_at` al plecării rezervate.
+- Rezervarea de transport (bani simulați, sold demo 100 lei) se face doar prin funcțiile din `shared/migrations/transport-book.sql`, chemate cu `supabase.rpc`. Toate întorc `BookResult` (`{ ok, … }` sau `{ ok: false, reason, message }`), nu aruncă erori. Ora regulilor = `sim_state.sim_time`.
+  - `book_transport(p_user, p_transport)`: o singură rezervare `active` per om; plecarea trebuie să fie la cel puțin 60 min; aplicația ia cel mult 30% din `capacity` (`booked + 1 <= floor(capacity × 0,3)`) și `booked + 1 + expected_load <= capacity`; blochează 5 lei (`balance` → `held`), crește `booked`, întoarce `code`.
+  - `cancel_booking(p_user, p_booking)`: doar cu cel puțin 60 min înainte de plecare; `status = cancelled`, scade `booked`, întoarce cei 5 lei.
+  - `board_booking(p_code)`: la urcare; `status = boarded`, întoarce cei 5 lei.
+  - `expire_no_shows(p_now)`: o cheamă simulatorul; rezervările `active` ale plecărilor trecute devin `no_show`, garanția se pierde (scade din `held`).
+  - `booked` = rezervările făcute din aplicație și neanulate (crește la rezervare, scade doar la anulare). Nimeni nu mai scrie direct `booked` sau `wallets`.
 - Pentru un loc și un tip de problemă există cel mult o alertă deschisă. Dacă există deja, i se crește `count`.
 - `sim_runs.params`: pentru `bar_closed` este `{ "place_id": "bar-2" }`, pentru `compare` este `{ "adoption": 0.7 }`.
 
-Actualizări live pornite pe: `places`, `menu_items`, `transport`, `queues`, `crowd`, `orders`, `messages`, `alerts`, `sos`, `sim_state`, `sim_runs`.
+Actualizări live pornite pe: `places`, `menu_items`, `transport`, `queues`, `crowd`, `orders`, `messages`, `alerts`, `sos`, `sim_state`, `sim_runs`, `wallets`, `transport_bookings`.
 
 Panoul nu vorbește direct cu simulatorul. Scrie un rând `pending` în `sim_runs`, simulatorul îl vede, calculează și pune rezultatul în același rând. Așa merge și când panoul e publicat pe internet și simulatorul rulează pe un laptop.
 

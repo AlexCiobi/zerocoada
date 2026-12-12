@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,8 +12,12 @@ import { v4, v4fonts } from '@/theme';
 export function TopBar({ right = 'comenzi' }: { right?: 'comenzi' | 'clock' }) {
   const { top } = useSafeAreaInsets();
   const clock = useClock();
+  const barTop = Math.max(top, 14) + 8;
   return (
-    <View style={[styles.wrap, { top: Math.max(top, 14) + 8 }]} pointerEvents="box-none">
+    <>
+    {/* Când derulezi, titlul trece pe sub butoane și se stinge în fundal (nu se suprapune peste ele). */}
+    <LinearGradient pointerEvents="none" colors={[v4.ink, 'rgba(8,7,26,0.82)', 'rgba(8,7,26,0)']} locations={[0, 0.55, 1]} style={[styles.fade, { height: barTop + 48 + 22 }]} />
+    <View style={[styles.wrap, { top: barTop }]} pointerEvents="box-none">
       <View style={styles.logo} accessibilityRole="image" accessibilityLabel="ZeroCoadă">
         <Mark size={24} color={v4.onAccent} />
       </View>
@@ -28,12 +33,14 @@ export function TopBar({ right = 'comenzi' }: { right?: 'comenzi' | 'clock' }) {
         </Pressable>
       )}
     </View>
+    </>
   );
 }
 
 const shadow = { shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 6 };
 
 const styles = StyleSheet.create({
+  fade: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 9 },
   wrap: { position: 'absolute', left: 12, right: 12, maxWidth: 520, marginHorizontal: 'auto', zIndex: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   logo: { width: 48, height: 48, borderRadius: 24, backgroundColor: v4.accent, alignItems: 'center', justifyContent: 'center', ...shadow },
   pill: { height: 48, borderRadius: 999, paddingHorizontal: 18, backgroundColor: v4.accent, flexDirection: 'row', alignItems: 'center', gap: 8, ...shadow },
