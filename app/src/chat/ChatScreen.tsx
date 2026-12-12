@@ -9,9 +9,12 @@ const C = {
   accent: '#D4FF3A', accentText: '#0A0A0F', hot: '#FF3D8B', ok: '#3DFFA2', mid: '#FFC83D', bad: '#FF4D4D',
 }
 const F = { display: 'Anton_400Regular', body: 'SpaceGrotesk_400Regular', bold: 'SpaceGrotesk_600SemiBold' }
-const SUGGESTIONS = ['Vreau ceva rece sub 15 lei', 'Unde e cea mai liberă toaletă?', 'Cum ajung la gară după concert?']
+const SUGGESTIONS = ['Vreau ceva rece sub 15 lei', 'Unde e cea mai liberă toaletă?', 'Cum ajung la gară după concert?', 'Ce cântă acum?']
+const CHIPS = ['🍺 Bere', '🍕 Pizza', '🚻 Toaletă', '💧 Apă', '🚆 Gara', '🎤 Cine cântă']
+const CHIP_Q: Record<string, string> = { '🍺 Bere': 'vreau o bere', '🍕 Pizza': 'vreau pizza', '🚻 Toaletă': 'unde e toaleta', '💧 Apă': 'unde e apa gratuita', '🚆 Gara': 'cum ajung la gara', '🎤 Cine cântă': 'ce canta acum' }
+const SOURCE: Record<string, string> = { rapid: '⚡ INSTANT', cache: '⚡ INSTANT', qwen: '✦ AI', claude: '✦ AI', salvat: 'OFFLINE' }
 
-type Item = ChatMessage & { id: string; cards?: Card[] }
+type Item = ChatMessage & { id: string; cards?: Card[]; source?: string; retry?: string }
 
 const waitColor = (m: number) => (m < 5 ? C.ok : m <= 12 ? C.mid : C.bad)
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })
@@ -38,9 +41,9 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
         body: JSON.stringify({ messages: next.map(({ role, content }) => ({ role, content })), user_id: userId, position }),
       })
       const data = (await res.json()) as ChatResponse
-      setItems((s) => [...s, { id: `a${Date.now()}`, role: 'assistant', content: data.reply ?? '', cards: data.cards ?? [] }])
+      setItems((s) => [...s, { id: `a${Date.now()}`, role: 'assistant', content: data.reply ?? '', cards: data.cards ?? [], source: data.source }])
     } catch {
-      setItems((s) => [...s, { id: `e${Date.now()}`, role: 'assistant', content: 'Nu am conexiune acum. Încearcă tabul Caută.' }])
+      setItems((s) => [...s, { id: `e${Date.now()}`, role: 'assistant', content: 'Nu am conexiune acum. Apasă ca să reîncerc.', retry: content }])
     } finally {
       setBusy(false)
       setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50)
@@ -68,7 +71,8 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
           <View style={{ gap: 8 }}>
             {!!item.content && (
               <View style={[s.bubble, item.role === 'user' ? s.me : s.bot]}>
-                <Text style={[s.body, item.role === 'user' && { color: C.accentText }]}>{item.content}</Text>
+                <Text style={[s.body, item.role === 'user' && { color: C.accentText }]} onPress={item.retry ? () => send(item.retry!) : undefined}>{item.content}</Text>
+                {item.source && <Text style={[s.label, { marginTop: 4 }]}>{SOURCE[item.source] ?? ''}</Text>}
               </View>
             )}
             {item.cards?.map((c, i) => <CardView key={i} card={c} first={i === 0} onShowOnMap={onShowOnMap} />)}
@@ -76,6 +80,11 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
         )}
         ListFooterComponent={busy ? <View style={[s.bubble, s.bot, { width: 64 }]}><ActivityIndicator color={C.accent} /></View> : null}
       />
+      {items.length > 0 && (
+        <FlatList horizontal data={CHIPS} keyExtractor={(c) => c} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}
+          renderItem={({ item: c }) => <Pressable style={s.chip} onPress={() => send(CHIP_Q[c])} disabled={busy}><Text style={s.body}>{c}</Text></Pressable>} />
+      )}
       <View style={s.inputRow}>
         <TextInput
           style={s.input}
@@ -114,7 +123,7 @@ function CardView({ card, first, onShowOnMap }: { card: Card; first: boolean; on
           </View>
         </View>
         <Pressable style={s.btn} onPress={() => onShowOnMap(o)}>
-          <Text style={s.btnText}>ARATĂ PE HARTĂ</Text>
+          <Text style={s.btnText}>DU-MĂ ACOLO</Text>
         </Pressable>
       </View>
     )
@@ -164,8 +173,9 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   total: { fontFamily: F.display, fontSize: 44, color: C.accent, letterSpacing: 0.5 },
   parts: { flexDirection: 'row', gap: 16 },
-  btn: { marginTop: 12, height: 52, borderRadius: 999, backgroundColor: C.surface2, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontFamily: F.bold, fontSize: 15, color: C.text, letterSpacing: 0.5 },
+  chip: { height: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, justifyContent: 'center' },
+  btn: { marginTop: 12, height: 52, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+  btnText: { fontFamily: F.bold, fontSize: 15, color: C.accentText, letterSpacing: 0.5 },
   inputRow: { flexDirection: 'row', gap: 8, padding: 16, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bg },
   input: { flex: 1, height: 52, borderRadius: 14, backgroundColor: C.surface2, paddingHorizontal: 16, color: C.text, fontFamily: F.body, fontSize: 15 },
   send: { height: 52, paddingHorizontal: 20, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },

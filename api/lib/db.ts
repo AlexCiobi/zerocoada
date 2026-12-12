@@ -8,7 +8,14 @@ export const db = createClient(process.env.SUPABASE_URL ?? '', process.env.SUPAB
 })
 
 /** Ora festivalului (sim_state.sim_time), nu ora reală. Contract, secțiunea 1. */
+let nowCache: { at: number; v: string } | null = null
 export async function simNow(): Promise<string> {
+  if (nowCache && Date.now() - nowCache.at < 1000) return nowCache.v
+  const v = await simNowDb()
+  nowCache = { at: Date.now(), v }
+  return v
+}
+async function simNowDb(): Promise<string> {
   const { data, error } = await db.from('sim_state').select('sim_time').eq('id', 1).maybeSingle()
   if (error || !data) return FESTIVAL_START
   return data.sim_time as string
