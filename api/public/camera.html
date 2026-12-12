@@ -40,8 +40,11 @@ c.addEventListener('pointerup',()=>{drag=null;if(zone.w<.05||zone.h<.05)zone={x:
 // Bucăți de imagine: întreaga, 3x2 mărită, 4x2 pe partea de sus (oamenii din spate sunt mici) mărită mai tare.
 const tile=document.createElement('canvas'),tx=tile.getContext('2d',{willReadFrequently:false});
 function tiles(W,H){const out=[{sx:0,sy:0,sw:W,sh:H,z:1}];if(!crowd)return out;
-  for(const g of [{C:3,R:2,y0:0,y1:1,z:1.5},{C:4,R:2,y0:0,y1:.65,z:2.2}]){const tw=W/g.C,th=H*(g.y1-g.y0)/g.R,ov=.2;
-    for(let r=0;r<g.R;r++)for(let k=0;k<g.C;k++){const sx=Math.max(0,k*tw-tw*ov),sy=Math.max(0,H*g.y0+r*th-th*ov);out.push({sx,sy,sw:Math.min(W-sx,tw*(1+2*ov)),sh:Math.min(H-sy,th*(1+2*ov)),z:g.z})}}
+  // nivel mediu: 3x2, mărit 1,5x
+  {const C=3,R=2,tw=W/C,th=H/R,ov=.2;for(let r=0;r<R;r++)for(let k=0;k<C;k++){const sx=Math.max(0,k*tw-tw*ov),sy=Math.max(0,r*th-th*ov);out.push({sx,sy,sw:Math.min(W-sx,tw*(1+2*ov)),sh:Math.min(H-sy,th*(1+2*ov)),z:1.5})}}
+  // nivel fin: pătrate mici doar peste zona cozii, mărite ~3x (aici apar capetele de 15-20 px din spate)
+  const zx=zone.x*W,zy=zone.y*H,zw=zone.w*W,zh=zone.h*H,side=H/3.4,step=side*.75;
+  for(let y=zy;y<zy+zh-side*.3;y+=step)for(let x0=zx;x0<zx+zw-side*.3;x0+=step){const sw=Math.min(side,W-x0),sh=Math.min(side,H-y);out.push({sx:x0,sy:y,sw,sh,z:2.9})}
   return out}
 const iou=(p,q)=>{const[x1,y1,w1,h1]=p,[x2,y2,w2,h2]=q,iw=Math.max(0,Math.min(x1+w1,x2+w2)-Math.max(x1,x2)),ih=Math.max(0,Math.min(y1+h1,y2+h2)-Math.max(y1,y2)),i=iw*ih;return{u:i/(w1*h1+w2*h2-i),m:i/Math.min(w1*h1,w2*h2)}};
 const nms=(a,t=.4,m=.65)=>{a.sort((p,q)=>q.s-p.s);const k=[];for(const p of a)if(!k.some(q=>{const r=iou(p.b,q.b);return r.u>t||r.m>m}))k.push(p);return k};
@@ -49,7 +52,7 @@ function detectAll(W,H){const people=[],faces=[];
   for(const t of tiles(W,H)){tile.width=Math.round(t.sw*t.z);tile.height=Math.round(t.sh*t.z);tx.drawImage(v,t.sx,t.sy,t.sw,t.sh,0,0,tile.width,tile.height);const f=t.sw/tile.width;
     for(const d of det.detect(tile).detections){const bb=d.boundingBox;people.push({b:[t.sx+bb.originX*f,t.sy+bb.originY*f,bb.width*f,bb.height*f],s:d.categories[0].score})}
     if(face)for(const d of face.detect(tile).detections){const bb=d.boundingBox;faces.push({b:[t.sx+bb.originX*f,t.sy+bb.originY*f,bb.width*f,bb.height*f],s:d.categories[0].score})}}
-  const P=nms(people),F=nms(faces,.3,.5);
+  const P=nms(people.filter(p=>!(p.b[2]*p.b[3]>W*H*.12&&p.s<.6))),F=nms(faces,.3,.5);
   // O față care nu e în nicio persoană = un om din care se vede doar capul (cazul clasic la coadă).
   const extra=F.filter(fc=>{const cx=fc.b[0]+fc.b[2]/2,cy=fc.b[1]+fc.b[3]/2;return !P.some(p=>cx>p.b[0]&&cx<p.b[0]+p.b[2]&&cy>p.b[1]&&cy<p.b[1]+p.b[3]*.6)});
   return{P,extra}}
@@ -73,9 +76,9 @@ $('flip').onclick=()=>{facing=facing==='environment'?'user':'environment';cam()}
   try{await cam()}catch(e){$('hint').textContent='Nu am acces la cameră: '+e.message;return}
   try{
     const fs=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-    face=await FaceDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',delegate:'GPU'},runningMode:'IMAGE',minDetectionConfidence:.45}).catch(()=>null);
+    face=await FaceDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',delegate:'GPU'},runningMode:'IMAGE',minDetectionConfidence:.35}).catch(()=>null);
     $('hint').textContent='Se încarcă detectorul de persoane (12 MB)…';
-    det=await ObjectDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite2/float16/1/efficientdet_lite2.tflite',delegate:'GPU'},runningMode:'IMAGE',scoreThreshold:.25,maxResults:100,categoryAllowlist:['person']});
+    det=await ObjectDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite2/float16/1/efficientdet_lite2.tflite',delegate:'GPU'},runningMode:'IMAGE',scoreThreshold:.22,maxResults:100,categoryAllowlist:['person']});
   }catch(e){$('hint').textContent='Nu s-a încărcat modelul: '+e.message;return}
   loop()})();
 </script></body></html>
