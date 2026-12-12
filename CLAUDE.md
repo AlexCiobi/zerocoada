@@ -22,3 +22,4 @@ Patru oameni lucrează în paralel pe `main`. Fiecare are folderele lui (vezi ta
 - Nu reciti un fișier pe care tocmai l-ai scris. Nu rula build-ul complet după fiecare schimbare, doar la final sau când omul cere.
 - La erori citește doar ultimele 30 de linii din log (`| tail -30`).
 - Instalezi pachete doar dacă sarcina le cere.
+- Schimbări repetitive sau în mai multe fișiere (redenumiri, culori, texte, verificări în masă): fă-le dintr-un singur script rulat în terminal, nu editare cu editare. Scriptul afișează doar rezumatul (ce fișiere a schimbat, câte locuri). Logica dintr-un singur fișier o editezi direct.
