@@ -36,7 +36,7 @@ export function ResultCard({ option: o, first, index = 0, onGo, onOrder, busy, d
   return (
     <Animated.View
       style={{ opacity: rise, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }}>
-      <Glass style={[styles.card, compact && styles.cardCompact]} edge={first ? 'rgba(201,187,255,0.55)' : undefined}>
+      <Glass style={[styles.card, compact && styles.cardCompact]} edge={first ? 'rgba(0,224,90,0.55)' : undefined}>
         {first ? <View style={styles.firstTint} pointerEvents="none" /> : null}
         <View
           accessible
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 28, padding: 18 },
   cardCompact: { borderRadius: 24, paddingVertical: 14, paddingHorizontal: 16 },
   totalCompact: { fontSize: 56, lineHeight: 56, letterSpacing: -3.4 },
-  firstTint: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(201,187,255,0.07)' },
+  firstTint: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,224,90,0.07)' },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   tagText: { fontFamily: v4fonts.bold, fontSize: 12, letterSpacing: 0.6, color: v4.accent },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },

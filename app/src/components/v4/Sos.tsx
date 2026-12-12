@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   fabText: { fontFamily: v4fonts.display, fontSize: 15, letterSpacing: -0.3, color: '#FFFFFF' },
-  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(4,3,12,0.6)' },
+  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(2,3,2,0.6)' },
   sheetWrap: { position: 'absolute', left: 8, right: 8, bottom: 0 },
   sheet: { borderRadius: 32, padding: 20 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },

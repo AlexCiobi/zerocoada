@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   form: { gap: space.s, paddingBottom: 22 },
   input: {
     height: 54,
-    backgroundColor: 'rgba(16,13,42,0.56)',
+    backgroundColor: 'rgba(18,20,18,0.56)',
     borderRadius: 27,
     borderWidth: 1,
     borderColor: colors.line,

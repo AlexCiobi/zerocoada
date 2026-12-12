@@ -31,7 +31,7 @@ export function ChatFab() {
   const { width } = useWindowDimensions();
   if (visible) return null;
   const right = Math.max(16, (width - COLUMN_MAX) / 2);
-  const pos = onMap && map.panelVisible && map.panelBottomSpace > 0 ? { bottom: map.panelBottomSpace + 8, right } : { bottom: tabSpace + 8 + (onMap ? 0 : map.screenBarSpace), right };
+  const pos = onMap && map.panelVisible && map.panelBottomSpace > 0 ? { bottom: map.panelBottomSpace + 8, right } : { bottom: tabSpace - 8 - 64 + 2 + (onMap ? 0 : map.screenBarSpace), right: right + 2 };
   return (
     <Pressable onPress={() => open()} accessibilityRole="button" accessibilityLabel="Întreabă asistentul" style={({ pressed }) => [styles.fab, pos, pressed && { transform: [{ scale: 0.92 }] }]}>
       <Ionicons name="chatbubble-ellipses" size={27} color={v4.onAccent} />
@@ -101,9 +101,9 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     zIndex: 25,
-    width: 62,
-    height: 62,
-    borderRadius: 31,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     backgroundColor: v4.accent,
     alignItems: 'center',
     justifyContent: 'center',
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     elevation: 10,
   },
-  shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 40, backgroundColor: 'rgba(4,3,12,0.55)' },
+  shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 40, backgroundColor: 'rgba(2,3,2,0.55)' },
   sheet: {
     position: 'absolute',
     left: 0,

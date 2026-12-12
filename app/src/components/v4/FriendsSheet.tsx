@@ -141,7 +141,7 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: 'rgba(4,3,14,0.55)' },
+  scrim: { flex: 1, backgroundColor: 'rgba(2,3,2,0.55)' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '86%', width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: v4.ink, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 16, paddingTop: 10 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)', marginBottom: 8 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   meet: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, padding: 14, backgroundColor: v4.accent },
   meetKicker: { fontFamily: v4fonts.bold, fontSize: 11, letterSpacing: 0.6, color: v4.onAccent, opacity: 0.7 },
   meetText: { fontFamily: v4fonts.display, fontSize: 19, lineHeight: 23, color: v4.onAccent },
-  meetBtn: { height: 38, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(20,15,51,0.12)' },
+  meetBtn: { height: 38, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(0,26,10,0.12)' },
   meetBtnText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.onAccent },
   list: { borderRadius: 24, backgroundColor: v4.glass, borderWidth: 1, borderColor: v4.glassEdge },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, minHeight: 60 },

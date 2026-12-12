@@ -1,13 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import type { ComponentProps } from 'react';
-import { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glass } from '@/components/v4/Glass';
 import { TAB_BAR_BOTTOM, TAB_BAR_HEIGHT } from '@/lib/layout';
-import { v4, v4fonts } from '@/theme';
+import { v4 } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 export const TAB_ICONS: Record<string, IconName> = {
@@ -17,7 +16,7 @@ export const TAB_ICONS: Record<string, IconName> = {
   transport: 'bus',
 };
 
-/** INTERFATA.md §4: capsulă de sticlă jos; tabul activ e o pastilă lila mai lată, cu iconiță și etichetă. */
+/** INTERFATA.md §4 (v6): sticlă pe toată lățimea, doar iconițe; tabul activ = iconiță verde + punct. */
 export function CapsuleTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { bottom } = useSafeAreaInsets();
   return (
@@ -41,44 +40,25 @@ export function CapsuleTabBar({ state, descriptors, emitter, navigateToTab }: Bo
 }
 
 function Tab({ title, icon, focused, onPress }: { title: string; icon: IconName; focused: boolean; onPress: () => void }) {
-  // Tabul activ se lățește cu spring (flex 1 → 2,3).
-  const grow = useRef(new Animated.Value(focused ? 1 : 0)).current;
-  useEffect(() => {
-    Animated.spring(grow, { toValue: focused ? 1 : 0, useNativeDriver: false, speed: 14, bounciness: 5 }).start();
-  }, [focused, grow]);
-  const flex = grow.interpolate({ inputRange: [0, 1], outputRange: [1, 2.3] });
   return (
-    <Animated.View style={{ flex }}>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="tab"
-        accessibilityLabel={title}
-        accessibilityState={{ selected: focused }}
-        aria-selected={focused}
-        style={[styles.tab, focused && styles.active]}>
-        <Ionicons name={icon} size={22} color={focused ? v4.onAccent : v4.text2} />
-        {focused ? (
-          <Text style={styles.label} numberOfLines={1}>
-            {title}
-          </Text>
-        ) : null}
-      </Pressable>
-    </Animated.View>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityLabel={title}
+      accessibilityState={{ selected: focused }}
+      aria-selected={focused}
+      style={({ pressed }) => [styles.tab, pressed && { transform: [{ scale: 0.92 }] }]}>
+      <Ionicons name={icon} size={23} color={focused ? v4.accent : v4.text2} />
+      <View style={[styles.dot, { opacity: focused ? 1 : 0 }]} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 12, right: 12, maxWidth: 520, marginHorizontal: 'auto' },
-  capsule: { height: TAB_BAR_HEIGHT, borderRadius: 999, padding: 6 },
-  row: { flex: 1, flexDirection: 'row', gap: 2 },
-  tab: { height: 54, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, overflow: 'hidden' },
-  active: {
-    backgroundColor: v4.accent,
-    shadowColor: '#000',
-    shadowOpacity: 0.28,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
-  },
-  label: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.onAccent, flexShrink: 1 },
+  // v6 (INTERFATA.md §4): doar iconițe, 74 px liberi în dreapta pentru butonul de chat care stă peste capăt
+  capsule: { height: TAB_BAR_HEIGHT, borderRadius: 999, paddingLeft: 8, paddingRight: 74, borderColor: 'rgba(255,255,255,0.16)' },
+  row: { flex: 1, flexDirection: 'row' },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 5 },
+  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: v4.accent },
 });

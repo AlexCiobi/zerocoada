@@ -9,7 +9,7 @@ export function Backdrop({ source }: { source: ImageSourcePropType }) {
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Image source={source} style={s.img} resizeMode="cover" />
       <LinearGradient
-        colors={['rgba(8,7,26,0.15)', 'rgba(8,7,26,0.35)', 'rgba(8,7,26,0.92)', v4.ink]}
+        colors={['rgba(5,6,5,0.15)', 'rgba(5,6,5,0.35)', 'rgba(5,6,5,0.92)', v4.ink]}
         locations={[0, 0.3, 0.58, 0.75]}
         style={StyleSheet.absoluteFill}
       />

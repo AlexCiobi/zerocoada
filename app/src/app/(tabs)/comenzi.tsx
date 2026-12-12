@@ -258,7 +258,7 @@ function NoticeBox({ notice }: { notice: NonNullable<Notice> }) {
   if (notice.kind === 'sent') {
     const any = notice.items.length > 0;
     return (
-      <Glass style={styles.notice} edge={any ? v4.softEdge : 'rgba(245,154,176,0.5)'}>
+      <Glass style={styles.notice} edge={any ? v4.softEdge : 'rgba(255,122,110,0.5)'}>
         <Ionicons name={any ? 'checkmark-circle' : 'alert-circle'} size={20} color={any ? v4.ok : v4.bad} />
         <View style={{ flex: 1, gap: 4 }} accessibilityLiveRegion="polite">
           {any ? (
@@ -277,7 +277,7 @@ function NoticeBox({ notice }: { notice: NonNullable<Notice> }) {
   }
   const cleared = notice.kind === 'cleared';
   return (
-    <Glass style={styles.notice} edge={cleared ? v4.softEdge : 'rgba(245,154,176,0.5)'}>
+    <Glass style={styles.notice} edge={cleared ? v4.softEdge : 'rgba(255,122,110,0.5)'}>
       <Ionicons name={cleared ? 'close-circle' : 'cloud-offline'} size={20} color={cleared ? v4.text2 : v4.bad} />
       <Text style={styles.noticeText} accessibilityLiveRegion="polite">
         {cleared ? 'Interes retras. Barul nu te mai numără.' : `Semnalul nu a plecat (${notice.message}). Selecția e păstrată: încearcă din nou.`}
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   itemName: { fontFamily: v4fonts.bold, fontSize: 16, color: v4.text },
   itemMetaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 3 },
   itemMeta: { fontFamily: v4fonts.body, fontSize: 13, color: v4.text2 },
-  soldOut: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2, backgroundColor: 'rgba(245,154,176,0.16)', borderWidth: 1, borderColor: 'rgba(245,154,176,0.45)' },
+  soldOut: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2, backgroundColor: 'rgba(255,122,110,0.16)', borderWidth: 1, borderColor: 'rgba(255,122,110,0.45)' },
   soldOutText: { fontFamily: v4fonts.bold, fontSize: 11, letterSpacing: 0.4, color: v4.bad },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   stepBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: v4.glassEdge },

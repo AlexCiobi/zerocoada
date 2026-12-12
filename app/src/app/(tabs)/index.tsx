@@ -225,7 +225,7 @@ export default function AcumTab() {
 
         {/* ---- sfatul ---- */}
         {data?.tip ? (
-          <Glass style={styles.tip} edge="rgba(201,187,255,0.5)">
+          <Glass style={styles.tip} edge="rgba(0,224,90,0.5)">
             <View style={styles.tipTint} pointerEvents="none" />
             <View style={styles.tag}>
               <Mark size={15} color={v4.accent} />
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
   more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, marginTop: 6 },
   moreText: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.accent },
   tip: { borderRadius: 28, padding: 18, marginTop: 12 },
-  tipTint: { position: 'absolute', top: 0, left: 0, right: 0, height: '60%', backgroundColor: 'rgba(201,187,255,0.10)' },
+  tipTint: { position: 'absolute', top: 0, left: 0, right: 0, height: '60%', backgroundColor: 'rgba(0,224,90,0.10)' },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
   tagText: { fontFamily: v4fonts.bold, fontSize: 12, letterSpacing: 0.6, color: v4.accent },
   tipTitle: { fontFamily: v4fonts.display, fontSize: 26, lineHeight: 29, letterSpacing: -0.9, color: v4.text },

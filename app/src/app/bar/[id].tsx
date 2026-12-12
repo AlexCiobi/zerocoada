@@ -106,7 +106,7 @@ export default function BarScreen() {
         </View>
 
         {error ? (
-          <Glass style={styles.err} edge="rgba(245,154,176,0.5)">
+          <Glass style={styles.err} edge="rgba(255,122,110,0.5)">
             <Ionicons name="cloud-offline" size={20} color={v4.bad} />
             <Text style={styles.errText}>{error}</Text>
             <Pressable onPress={load} accessibilityRole="button" style={styles.errBtn}>
@@ -178,7 +178,7 @@ function Count({ n, label, strong }: { n: number; label: string; strong?: boolea
 function DemandCard({ d, name, wide, soldOut }: { d: BarDemand; name: string; wide: boolean; soldOut: boolean }) {
   const mins = Math.max(0, Math.round((Date.now() - new Date(d.last_at).getTime()) / 60_000));
   return (
-    <Glass style={[styles.card, wide && styles.cardWide]} edge="rgba(201,187,255,0.55)">
+    <Glass style={[styles.card, wide && styles.cardWide]} edge="rgba(0,224,90,0.55)">
       <View style={styles.cardTop}>
         <View style={[styles.chip, styles.chipNew]}>
           <Text style={[styles.chipText, { color: v4.onAccent }]}>{name.toUpperCase()}</Text>
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   sep: { borderTopWidth: 1, borderTopColor: v4.glassEdge },
   stockName: { fontFamily: v4fonts.bold, fontSize: 17, color: v4.text },
   stockState: { fontFamily: v4fonts.bold, fontSize: 12, letterSpacing: 0.4, marginTop: 2 },
-  stockBtn: { height: 44, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(245,154,176,0.14)', borderWidth: 1, borderColor: 'rgba(245,154,176,0.45)' },
+  stockBtn: { height: 44, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(255,122,110,0.14)', borderWidth: 1, borderColor: 'rgba(255,122,110,0.45)' },
   stockBtnBack: { backgroundColor: v4.accent, borderColor: v4.accent },
   stockBtnText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.bad },
 });
