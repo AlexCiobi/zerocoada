@@ -1,0 +1,38 @@
+# Simulatorul pe calculatoarele GitHub, ca să meargă și cu laptopul oprit.
+# Pornire: GitHub → Actions → „Simulator” → Run workflow. Oprire: Cancel run.
+# Atenție: un singur simulator pe bază. Oprește-l pe cel de pe laptop înainte.
+name: Simulator
+
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: 'Câte ore să meargă (cel mult 5.9, limita GitHub e 6)'
+        default: '5.9'
+
+# o pornire nouă o oprește pe cea veche: niciodată două simulatoare deodată
+concurrency:
+  group: simulator
+  cancel-in-progress: true
+
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    defaults:
+      run:
+        working-directory: sim
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sim/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Rulează simulatorul
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        # timeout îl oprește curat la final (cod 124 = a expirat timpul, nu e eroare)
+        run: timeout "$(awk "BEGIN{print int(${{ inputs.hours }}*3600)}")" npm run dev || [ $? -eq 124 ]
