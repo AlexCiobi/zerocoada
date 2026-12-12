@@ -17,24 +17,27 @@ async function loadFromDb(): Promise<WorldData> {
 
 let data: WorldData
 let world: World
-let sentCells = new Set<string>()
+let sentCells = new Map<string, { lng: number; lat: number }>() // ultimele celule scrise, cu poziția lor
 let tick = 0
+let crowdAt = 0 // harta desenează mulțimea cel mult o dată pe secundă, deci nu scriem mai des
 
 async function writeOut(st: SimState) {
   const now = new Date().toISOString()
   const queues = world.queueRows()
   const crowd = world.crowdRows()
-  const present = new Set(crowd.map(c => c.cell_id))
-  const gone = [...sentCells].filter(id => !present.has(id)).map(id => ({ cell_id: id, people: 0, updated_at: now }))
-  sentCells = new Set([...present, ...gone.map(g => g.cell_id)])
   const load = world.transportLoad()
   const kpi = world.kpi()
   const jobs: PromiseLike<any>[] = [
     db.from('queues').upsert(queues),
-    db.from('crowd').upsert(crowd),
     db.from('sim_state').update({ sim_time: world.now, avg_wait_min: kpi.avg_wait_min, redirected: world.redirected, leaving_30: world.leaving30(load) }).eq('id', st.id),
   ]
-  if (gone.length) for (const g of gone) jobs.push(db.from('crowd').update({ people: 0, updated_at: now }).eq('cell_id', g.cell_id))
+  if (Date.now() - crowdAt >= 1000) {
+    crowdAt = Date.now()
+    const present = new Set(crowd.map(c => c.cell_id))
+    const gone = [...sentCells].filter(([id]) => !present.has(id)).map(([id, p]) => ({ cell_id: id, lng: p.lng, lat: p.lat, people: 0, updated_at: now }))
+    sentCells = new Map(crowd.map(c => [c.cell_id, { lng: c.lng, lat: c.lat }]))
+    jobs.push(db.from('crowd').upsert([...crowd, ...gone])) // o singură cerere, cu celulele golite la 0
+  }
   if (tick % 5 === 0) {
     for (const l of load) jobs.push(db.from('transport').update({ expected_load: l.expected_load }).eq('id', l.transport_id))
     jobs.push(alerts(queues))
