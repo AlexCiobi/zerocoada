@@ -198,3 +198,28 @@ create table if not exists sensor_readings (
 alter table sensor_readings disable row level security;
 grant all on sensor_readings to anon, authenticated, service_role;
 do $$ begin alter publication supabase_realtime add table sensor_readings; exception when duplicate_object then null; end $$;
+
+-- Raportare + grupare atomică: un singur lacăt pe (loc, tip), deci cereri simultane nu mai creează alerte duble.
+create or replace function add_report(p_user text, p_place text, p_kind text, p_text text, p_now timestamptz)
+returns text language plpgsql as $$
+declare rid text; n int; aid text;
+begin
+  perform pg_advisory_xact_lock(hashtext(p_place || ':' || p_kind));
+  insert into reports(user_id, place_id, kind, text, created_at) values (p_user, p_place, p_kind, p_text, p_now) returning id into rid;
+  select id into aid from alerts where place_id = p_place and kind = p_kind and status <> 'closed' limit 1;
+  if aid is not null then
+    update alerts set count = count + 1 where id = aid;
+    update reports set alert_id = aid where id = rid;
+    return aid;
+  end if;
+  select count(*) into n from reports where place_id = p_place and kind = p_kind and alert_id is null and created_at >= p_now - interval '10 minutes';
+  if n < 5 then return null; end if;
+  insert into alerts(kind, place_id, title, detail, count, created_at)
+  values (p_kind, p_place,
+    (case p_kind when 'long_queue' then 'Coadă mare' when 'out_of_stock' then 'Produse terminate' when 'dirty' then 'Murdar' when 'no_water' then 'Nu curge apa' else 'Problemă raportată' end) || ' la ' || p_place,
+    coalesce(p_text, n || ' raportări în ultimele 10 minute'), n, p_now)
+  returning id into aid;
+  update reports set alert_id = aid where place_id = p_place and kind = p_kind and alert_id is null and created_at >= p_now - interval '10 minutes';
+  return aid;
+end $$;
+grant execute on function add_report(text, text, text, text, timestamptz) to anon, authenticated, service_role;
