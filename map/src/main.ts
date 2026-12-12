@@ -71,11 +71,13 @@ const map = new maplibregl.Map({
   container: 'map',
   style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
   center: [28.6199, 43.9576], zoom: 15, pitch: 0, bearing: 0,
-  maxPitch: 72, attributionControl: { compact: true },
+  maxPitch: 72, attributionControl: false,
   pixelRatio: Math.min(devicePixelRatio, 1.5), // shortcut: 1.5 în loc de 2 = cu ~45% mai puțini pixeli de desenat (etichetele sunt HTML, rămân clare); urcă la 2 dacă telefoanele țin 60 fps
 })
 if (import.meta.env.DEV) Object.assign(window, { __map: map }) // pentru capturi de test
 // Atribuirea compactă pornește desfăcută și acoperă etichete: o strângem la „i” (rămâne la un tap).
+// atribuirea în stânga jos: în dreapta jos o acoperă butonul de chat al aplicației
+map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left')
 map.once('idle', () => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
 
 const fc = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features })
