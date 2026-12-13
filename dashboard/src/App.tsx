@@ -6,6 +6,7 @@ import {
 import { OpsPanel, useLive, usePlaces } from './Ops'
 import { NightBand } from './Night'
 import { ImpactCard } from './Impact'
+import { simTtlSec } from '../../api/lib/cozi'
 import { MOCK_TRANSPORT } from './mock'
 import type { Transport } from './lib'
 
@@ -35,8 +36,8 @@ export default function App() {
   const [lastTick, setLastTick] = useState(0)
   const [fresh, setFresh] = useState(false) // un singur timeout în loc de un tic de 1 s care re-randează tot panoul
   // ceasul urcă un minut de festival la fiecare 60/speed s (la speed 1: o dată pe minut), deci fereastra ține cont de viteză
-  // Interval documentat: starea devine „oprit / nu răspunde” la cel mult 5 s + 60/viteză s după ultimul pas (viteza 1: 65 s, viteza 60: 6 s)
-  const freshMs = 5000 + 60000 / (st?.speed || 60)
+  // Interval documentat (CONTRACT §14, același prag ca API-ul): starea devine „nu răspunde” după simTtlSec(viteză) fără pas, adică max(120 s, 150/viteză s): 150 s la viteza 1, 120 s la viteza 60
+  const freshMs = simTtlSec(st?.speed || 60) * 1000
   useEffect(() => { if (!lastTick) return; const left = freshMs - (Date.now() - lastTick); setFresh(left > 0); if (left <= 0) return; const t = setTimeout(() => setFresh(false), left); return () => clearTimeout(t) }, [lastTick, freshMs])
   // la deschidere: ultimul pas scris de simulator (cozile lui au updated_at), ca să nu așteptăm un minut întreg să vedem că e viu
   useEffect(() => { db?.from('queues').select('updated_at').eq('source', 'sim').order('updated_at', { ascending: false }).limit(1).then(r => { const t = Date.parse(r.data?.[0]?.updated_at ?? ''); if (t) setLastTick(x => x || t) }) }, [])
@@ -169,7 +170,7 @@ export default function App() {
         </div>
         <NightBand now={st?.sim_time} transport={transport} />
         <div className="score">
-          <div><div className="label">Coada medie</div><div className={`big ${better ? 'good' : ''}`}>{st ? Math.round(st.avg_wait_min) : '–'}<small>min</small></div></div>
+          <div><div className="label">Coada medie</div><div className={`big ${better ? 'good' : ''}`}>{st && (fresh || !db) ? Math.round(st.avg_wait_min) : '–'}<small>min</small></div></div>
           <div><div className="label">Redirecționați</div><div className="big">{st?.redirected ?? '–'}</div></div>
           <div><div className="label">Pleacă în 30 min</div><div className="big">{st?.leaving_30 ?? '–'}</div></div>
           <div><div className="label">Comenzi</div><div className="big">{orders}</div></div>

@@ -39,7 +39,7 @@ async function writeForecast() {
 async function writeOut(st: SimState) {
   const now = new Date().toISOString()
   const queues = world.queueRows()
-  const cams = await must(db.from('queues').select('place_id,source,updated_at').eq('source', 'camera'), 'queues camera') as Queue[]
+  const cams = await must(db.from('queues').select('*').eq('source', 'camera') /* '*': merge și pe o bază fără coloana camera_at */, 'queues camera') as Queue[]
   const crowd = world.crowdRows()
   const load = world.transportLoad()
   const kpi = world.kpi()

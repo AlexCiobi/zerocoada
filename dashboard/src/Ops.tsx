@@ -4,6 +4,7 @@ import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 
 import type { Queue, SimState } from '../../shared/types'
 import { API_URL, REPORT_KINDS, ZONES, clock, db, type Alert, type Message, type Place, type ReportKind, type Sos, type Transport, type Zone } from './lib'
 import { MOCK_PLACES, MOCK_SOS, MOCK_TRANSPORT } from './mock'
+import { cameraIsFresh, lastSimWrite, simIsFresh } from '../../api/lib/cozi'
 
 // rândurile unui tabel, live (actualizări pornite în contract), sau mock fără chei
 export function useLive<T extends Record<string, any>>(table: string, mock: T[], key = 'id'): [T[], (f: (l: T[]) => T[]) => void] {
@@ -151,11 +152,10 @@ function PlacesPane({ places, setPlaces }: { places: Place[]; setPlaces: (f: (l:
   // CONTRACT §14, după ceasul real: cameră < 30 s, altfel simulator < max(120 s, 2,5 × 60 / speed s), altfel coadă necunoscută. Recitim la 5 s ca rândurile să îmbătrânească singure.
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t) }, [])
-  const simTtl = Math.max(120_000, 2.5 * 60_000 / (sim?.speed || 60))
+  const simFresh = simIsFresh(lastSimWrite(queues, null), now, sim?.speed || 60)
   const est = new Map(queues.map(q => {
-    const age = now - Date.parse(q.updated_at)
     // camera expirată nu e cifra simulatorului: rămâne necunoscută până o rescrie simulatorul cu source = 'sim'
-    const src = q.source === 'camera' ? (now - Date.parse(q.camera_at ?? q.updated_at) < 30_000 ? 'camera' : null) : age < simTtl ? 'sim' : null
+    const src = q.source === 'camera' ? (cameraIsFresh(q, now) ? 'camera' : null) : simFresh ? 'sim' : null
     return [q.place_id, src && { w: q.wait_min, src }]
   }))
   const list = places.filter(p => SERVICE.includes(p.type)).sort(byId)
