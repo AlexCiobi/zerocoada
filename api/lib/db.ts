@@ -31,17 +31,25 @@ export async function loadStare(now: string): Promise<Stare> {
   return s
 }
 
+// locurile și meniul (partea grea) se schimbă rar: 20 s de cache; cozile și rezervările se citesc la fiecare reîmprospătare
+let staticCache: { at: number; places: Place[]; menu: MenuItem[] } | null = null
+async function loadStatic() {
+  if (staticCache && Date.now() - staticCache.at < 20_000) return staticCache
+  const [places, menu] = await Promise.all([db.from('places').select('*'), db.from('menu_items').select('*')])
+  for (const r of [places, menu]) if (r.error) throw new Error(r.error.message)
+  return (staticCache = { at: Date.now(), places: (places.data ?? []) as Place[], menu: (menu.data ?? []) as MenuItem[] })
+}
+
 async function loadStareDb(now: string): Promise<Stare> {
-  const [places, menu, queues, res] = await Promise.all([
-    db.from('places').select('*'),
-    db.from('menu_items').select('*'),
+  const [st, queues, res] = await Promise.all([
+    loadStatic(),
     db.from('queues').select('*'),
     db.from('reservations').select('*').gte('eta', now),
   ])
-  for (const r of [places, menu, queues, res]) if (r.error) throw new Error(r.error.message)
+  for (const r of [queues, res]) if (r.error) throw new Error(r.error.message)
   return {
-    places: (places.data ?? []) as Place[],
-    menu_items: (menu.data ?? []) as MenuItem[],
+    places: st.places,
+    menu_items: st.menu,
     queues: (queues.data ?? []) as Queue[],
     reservations: (res.data ?? []) as Reservation[],
   }
