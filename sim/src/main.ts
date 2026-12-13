@@ -19,6 +19,7 @@ let data: WorldData
 let world: World
 let sentCells = new Map<string, { lng: number; lat: number }>() // ultimele celule scrise, cu poziția lor
 let tick = 0
+let acc = 0 // minute de festival strânse: cu speed < 60 (ex. 1 = timp real) pasul vine o dată la câteva secunde
 let crowdAt = 0
 let fcKey = '' // prognoza se reface la pornire, la reset, la schimbarea scenariului și la fiecare oră de festival
 async function writeForecast() {
@@ -122,10 +123,12 @@ async function main() {
       world.setAdoption(st.mode === 'app' ? st.adoption : 0)
       world.setScenario((st.scenario ?? 'none') as Scenario)
       if (tick % 5 === 0 || fresh) await writeForecast() // CONTRACT §13
-      if (st.running) {
-        const steps = Math.max(1, Math.round((st.speed || 60) / 60))
+      acc = st.running ? acc + (st.speed || 60) / 60 : 0
+      const steps = Math.floor(acc)
+      if (st.running && steps > 0) {
+        acc -= steps
         world.run(steps)
-        await writeOut(st)
+        await writeOut(st) // scriem doar când s-a mișcat ceva (la timp real: o dată pe minut, mai puțin trafic)
         // un pas = cel puțin un minut de festival: rezervările plecărilor trecute devin no_show (garanția se pierde). booked și wallets le schimbă doar funcțiile din transport-book.sql
         const ns = await db.rpc('expire_no_shows', { p_now: world.now })
         if (ns.error) console.error('expire_no_shows:', ns.error.message)
