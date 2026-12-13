@@ -16,6 +16,7 @@ import { useTabBarSpace } from '@/lib/layout';
 import { Appear, Morph, ZoomModal } from '@/lib/motion';
 import { sendToMap } from '@/lib/map';
 import { usePosition } from '@/lib/position';
+import { useRoute } from '@/lib/route';
 import { supabase } from '@/lib/supabase';
 import { useUser } from '@/lib/user';
 import { v4, v4fonts } from '@/theme';
@@ -65,6 +66,7 @@ function matchStop(t: Transport, q: string) {
 export default function TransportTab() {
   const { user } = useUser();
   const position = usePosition();
+  const { startRoute } = useRoute();
   const { simTime } = useClock();
   const { top, bottom } = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
@@ -209,7 +211,14 @@ export default function TransportTab() {
 
   const openBook = (t: Transport) => { setSheetMsg(null); setSheet({ kind: 'confirm', t }); };
   const openTicket = () => { setSheetMsg(null); setSheet({ kind: 'ticket' }); };
-  const showOnMap = (t: Transport) => { sendToMap('focusPlace', { place_id: t.from_place_id }); router.navigate('/harta'); };
+  // traseul spre stație ca la orice loc; dacă nu se poate calcula, măcar arătăm stația pe hartă
+  const showOnMap = async (t: Transport) => {
+    try {
+      const [o] = user && position ? await fastest({ user_id: user.id, position, place_id: t.from_place_id }) : [];
+      if (o) return await startRoute(o);
+    } catch (e) { console.warn('traseu stație:', e instanceof Error ? e.message : e); }
+    sendToMap('focusPlace', { place_id: t.from_place_id }); router.navigate('/harta');
+  };
   const shown = list.slice(0, MAX_ROWS);
   const cardProps = { now, booking, onBook: openBook, onTicket: openTicket, onMap: showOnMap };
 
@@ -361,8 +370,8 @@ const DepartureCard = memo(function DepartureCard({ t, stop, also, walk, first, 
           {enabled && !mine ? <LitFill /> : null}
           <Text style={[styles.btnText, mine && { color: v4.ink }, !enabled && { color: v4.text2 }]} numberOfLines={1}>{label}</Text>
         </Pressable>
-        <Pressable onPress={() => onMap(t)} accessibilityRole="button" accessibilityLabel={`Arată pe hartă ${t.from_stop ?? ''}`}>
-          <Glass style={styles.btn2}><Ionicons name="map" size={18} color={v4.text} /><Text style={styles.btn2Text}>Hartă</Text></Glass>
+        <Pressable onPress={() => onMap(t)} accessibilityRole="button" accessibilityLabel={`Du-mă la stația ${t.from_stop ?? ''}`}>
+          <Glass style={styles.btn2}><Ionicons name="navigate" size={18} color={v4.text} /><Text style={styles.btn2Text}>Drum</Text></Glass>
         </Pressable>
       </View>
     </Glass>
@@ -478,7 +487,9 @@ function Ticket({ b, t, now, busy, msg, changesLeft, onCancel, onBoard, onClose 
       {asking && canCancel ? (
         <View style={styles.askRow}>
           {/* Fără schimbări rămase = a doua rezervare: anularea ei pierde garanția (CONTRACT §3). */}
-          <Text style={styles.sheetText}>{changesLeft === 0 ? `Sigur? Pierzi garanția de ${DEPOSIT} lei.` : `Sigur? Primești înapoi ${DEPOSIT} lei.`}</Text>
+          <Text style={styles.sheetText}>{changesLeft === 0
+            ? `Sigur? Pierzi garanția de ${DEPOSIT} lei și locul.`
+            : `Primești înapoi ${DEPOSIT} lei, dar locul se eliberează și îl poate lua altcineva. ${changesLeft === 1 ? 'E singura ta schimbare: dacă anulezi și rezervarea următoare, pierzi garanția.' : 'Ca să schimbi, rezervă imediat altă plecare.'}`}</Text>
           <View style={styles.actions}>
             <Pressable onPress={onCancel} disabled={busy} accessibilityRole="button" style={[styles.btn, styles.btnDanger]}>
               {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={[styles.btnText, { color: '#FFFFFF' }]}>Da, anulează</Text>}

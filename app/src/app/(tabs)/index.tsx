@@ -25,6 +25,7 @@ import { v4, v4fonts, v4queue } from '@/theme';
 
 const PHOTO = require('../../../assets/images/crowd-stage.jpg');
 const REFRESH_MS = 20_000;
+const STALE_MS = 3 * 60_000; // după atât fără date noi, minutele nu mai spun adevărul
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 const NEED_ICON: Record<AcasaKind, IconName> = { drink: 'beer', food: 'pizza', wc: 'male-female', water: 'water' };
@@ -41,7 +42,7 @@ const stageName = (id: string) => (id === 'stage-main' ? 'Scena mare' : id === '
 
 type Answer =
   | { s: 'loading'; q: string }
-  | { s: 'done'; q: string; reply: string; cards: Card[]; source?: string; secs: number }
+  | { s: 'done'; q: string; reply: string; cards: Card[]; source?: string; secs: number; at: number }
   | { s: 'error'; q: string; message: string };
 
 export default function AcumTab() {
@@ -53,6 +54,12 @@ export default function AcumTab() {
   const headerBottom = useHeaderBottom();
 
   const [data, setData] = useState<AcasaResponse | null>(null);
+  const [dataAt, setDataAt] = useState(0);
+  const [, tick] = useState(0); // re-randare o dată pe minut, ca „vechi” să se vadă fără altă acțiune
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 60_000);
+    return () => clearInterval(t);
+  }, []);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -66,6 +73,7 @@ export default function AcumTab() {
     if (!pos) return;
     try {
       setData(await fetchAcasa(pos));
+      setDataAt(Date.now());
       setLoadError(null);
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : String(e)); // păstrăm ultimele date bune, dacă există
@@ -103,7 +111,7 @@ export default function AcumTab() {
           return;
         }
         if (id === askId.current)
-          setAnswer({ s: 'done', q: question, reply: d.reply ?? '', cards: d.cards ?? [], source: d.source, secs: (Date.now() - t0) / 1000 });
+          setAnswer({ s: 'done', q: question, reply: d.reply ?? '', cards: d.cards ?? [], source: d.source, secs: (Date.now() - t0) / 1000, at: Date.now() });
       } catch (e) {
         if (id === askId.current) setAnswer({ s: 'error', q: question, message: e instanceof Error ? e.message : String(e) });
       }
@@ -120,6 +128,7 @@ export default function AcumTab() {
   };
 
   const set = data ? (data.live ?? data.next) : null;
+  const quickStale = Date.now() - dataAt > STALE_MS;
   const placeCards = answer?.s === 'done' ? answer.cards.filter((c): c is Extract<Card, { type: 'place' }> => c.type === 'place').slice(0, 2) : [];
 
   return (
@@ -213,7 +222,7 @@ export default function AcumTab() {
                 </Text>
                 <View style={{ gap: 10 }}>
                   {placeCards.map((c, i) => (
-                    <ResultCard key={c.option.place_id + i} option={c.option} index={i} first={i === 0} compact onGo={startRoute} busy={starting === c.option.place_id} disabled={starting !== null} />
+                    <ResultCard key={c.option.place_id + i} option={c.option} index={i} first={i === 0} compact stale={Date.now() - answer.at > STALE_MS} onGo={startRoute} busy={starting === c.option.place_id} disabled={starting !== null} />
                   ))}
                 </View>
                 <Pressable onPress={continueInChat} accessibilityRole="button" style={styles.more}>
@@ -263,25 +272,32 @@ export default function AcumTab() {
             <View style={styles.need}>
               {data.quick.map((x) => {
                 const o: Optiune | null = x.option;
-                const rising = x.wait_in_15 != null && o && x.wait_in_15 - o.queue_min >= 3;
+                const rising = !quickStale && x.wait_in_15 != null && o && x.wait_in_15 - o.queue_min >= 3;
+                const known = !!o && !quickStale && Number.isFinite(o.total_min);
                 return (
                   <Pressable
                     key={x.kind}
                     onPress={() => o && startRoute(o)}
                     disabled={!o || starting !== null}
                     accessibilityRole="button"
-                    accessibilityLabel={o ? `${x.label}: ${o.name}, ${Math.round(o.total_min)} minute. Du-mă acolo.` : `${x.label}: indisponibil acum`}
+                    accessibilityLabel={o ? `${x.label}: ${o.name}, ${known ? `${Math.round(o.total_min)} minute` : 'estimare indisponibilă'}. Du-mă acolo.` : `${x.label}: indisponibil acum`}
                     style={({ pressed }) => [styles.qWrap, pressed && { transform: [{ scale: 0.96 }] }]}>
                     <Glass style={styles.q}>
                       {/* cercul ia culoarea cozii ca sticlă nuanțată (nu umplut): verde = coadă mică, galben / roșu = mai mare */}
-                      <View style={[styles.qIcon, o ? tint(v4queue[queueLevel(o.queue_min)]) : null]}>
-                        <Ionicons name={NEED_ICON[x.kind]} size={19} color={o ? v4queue[queueLevel(o.queue_min)] : v4.text} />
+                      <View style={[styles.qIcon, known ? tint(v4queue[queueLevel(o.queue_min)]) : null]}>
+                        <Ionicons name={NEED_ICON[x.kind]} size={19} color={known ? v4queue[queueLevel(o!.queue_min)] : v4.text} />
                       </View>
                       <View>
-                        <View style={styles.qMinRow}>
-                          <Text style={styles.qMin}>{o ? Math.round(o.total_min) : '–'}</Text>
-                          <Text style={styles.qUnit}>min</Text>
-                        </View>
+                        {known ? (
+                          <View style={styles.qMinRow}>
+                            <Text style={styles.qMin}>{Math.round(o!.total_min)}</Text>
+                            <Text style={styles.qUnit}>min</Text>
+                          </View>
+                        ) : o ? (
+                          <Text style={styles.qUnknown}>Estimare indisponibilă</Text>
+                        ) : (
+                          <Text style={styles.qMin}>–</Text>
+                        )}
                         <Text style={styles.qLabel} numberOfLines={1}>
                           {/* doar locul: tipul îl spune deja iconița (altfel „Apă gratuită · Apă gratuită 3” nu încăpea) */}
                           {o ? o.name : `${x.label} · indisponibil`}
@@ -426,6 +442,7 @@ const styles = StyleSheet.create({
   qMin: { fontFamily: v4fonts.display, fontSize: 30, lineHeight: 32, letterSpacing: -0.8, color: v4.text, paddingRight: 3 },
   qUnit: { fontFamily: v4fonts.bold, fontSize: 13, color: v4.text2, marginBottom: 3 },
   qLabel: { fontFamily: v4fonts.medium, fontSize: 13, color: v4.text2, marginTop: 2 },
+  qUnknown: { fontFamily: v4fonts.bold, fontSize: 14, lineHeight: 18, color: v4.text2, marginTop: 6 },
   qRise: { fontFamily: v4fonts.medium, fontSize: 12, color: v4.mid, marginTop: 2 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, paddingHorizontal: 16, borderRadius: 18, marginTop: 10, backgroundColor: 'rgba(255,255,255,0.08)' },
   countLabel: { flex: 1, fontFamily: v4fonts.bold, fontSize: 15, color: v4.text },

@@ -19,11 +19,15 @@ type Props = {
   disabled?: boolean;
   /** Mai mic: minute 56 în loc de 88 (răspunsul rapid de pe Acum). */
   compact?: boolean;
+  /** Datele au rămas în urmă (nu s-au mai putut actualiza): nu mai arătăm minute. */
+  stale?: boolean;
 };
 
 /** Cardul de rezultat v4: minute uriașe, DRUM / COADĂ / PREP, bara de timp, „Du-mă acolo”. */
-export function ResultCard({ option: o, first, index = 0, onGo, onOrder, busy, disabled, compact }: Props) {
+export function ResultCard({ option: o, first, index = 0, onGo, onOrder, busy, disabled, compact, stale }: Props) {
   const m = splitMinutes(o);
+  const known = !stale && [o.walk_min, o.queue_min, o.prep_min].every(Number.isFinite);
+  const canGo = (o.route?.length ?? 0) >= 2;
   const qColor = v4queue[queueLevel(o.queue_min)];
   const canOrder = /^(bar|food)-/.test(o.place_id);
   const sum = Math.max(0.001, o.walk_min + o.queue_min + o.prep_min);
@@ -40,7 +44,7 @@ export function ResultCard({ option: o, first, index = 0, onGo, onOrder, busy, d
       <Glass style={[styles.card, compact && styles.cardCompact]} edge={first ? v4.edgeStrong : undefined}>
         <View
           accessible
-          accessibilityLabel={`${o.name}, ${o.label}. ${m.total} minute în total: ${m.walk} drum, ${m.queue} coadă, ${m.prep} preparare.${o.price_lei != null ? ` ${o.price_lei} lei.` : ''}${o.camera ? ` Cameră live: ${o.camera.lo}–${o.camera.hi} oameni la coadă.` : ''}`}>
+          accessibilityLabel={`${o.name}, ${o.label}. ${known ? `${m.total} minute în total: ${m.walk} drum, ${m.queue} coadă, ${m.prep} preparare.` : 'Estimare indisponibilă.'}${o.price_lei != null ? ` ${o.price_lei} lei.` : ''}${o.camera ? ` Cameră live: ${o.camera.lo}–${o.camera.hi} oameni la coadă.` : ''}`}>
           {first ? (
             <View style={styles.tag}>
               <Mark size={15} color={v4.text2} />
@@ -55,6 +59,7 @@ export function ResultCard({ option: o, first, index = 0, onGo, onOrder, busy, d
 
           {o.camera ? <CameraBadge lo={o.camera.lo} hi={o.camera.hi} /> : null}
 
+          {known ? (<>
           <View style={styles.tot}>
             <View style={styles.totalBox}>
               <Text style={[styles.total, compact && styles.totalCompact, first && { color: v4.accent }]}>{m.total}</Text>
@@ -73,9 +78,12 @@ export function ResultCard({ option: o, first, index = 0, onGo, onOrder, busy, d
             <View style={[styles.seg, { flex: o.queue_min / sum, backgroundColor: qColor }]} />
             <View style={[styles.seg, { flex: o.prep_min / sum, backgroundColor: v4.text3 }]} />
           </View>
+          </>) : (
+            <Text style={styles.unknown}>Estimare indisponibilă</Text>
+          )}
         </View>
 
-        {onGo ? (
+        {onGo && canGo ? (
           <View style={styles.actions}>
             <PrimaryButton
               label={busy ? 'Pornim…' : 'Du-mă acolo'}
@@ -150,4 +158,5 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', gap: 3, height: 6 },
   seg: { minWidth: 6, borderRadius: 3 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  unknown: { fontFamily: v4fonts.bold, fontSize: 17, color: v4.text2, marginTop: 14 },
 });

@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, type ComponentType } from 'react';
+import { useEffect } from 'react';
 import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { ChatScreenProps, Optiune } from '../../../../shared/types';
+import type { Optiune } from '../../../../shared/types';
 import ChatScreen from '@/chat/ChatScreen';
 import { LIT, LitFill } from '@/components/v4/Lit';
-import { useChatSheet, type ChatSeedMessage } from '@/lib/chatSheet';
+import { useChatSheet } from '@/lib/chatSheet';
 import { API_URL } from '@/lib/api';
 import { rememberPress, useZoom } from '@/lib/motion';
 import { usePosition } from '@/lib/position';
@@ -14,11 +14,6 @@ import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
 import { v4, v4fonts } from '@/theme';
 
-
-// Preluarea conversației cere ca ChatScreen să accepte `initialMessages` (adaptare la Alexandru,
-// vezi raportul). Până atunci prop-ul e ignorat de componentă, iar chatul pornește gol.
-type ChatScreenWithSeed = ComponentType<ChatScreenProps & { initialMessages?: ChatSeedMessage[] }>;
-const Chat = ChatScreen as unknown as ChatScreenWithSeed;
 
 /** Butonul rotund de chat, mereu în capătul din dreapta al capsulei de taburi. */
 export function ChatTabButton() {
@@ -74,7 +69,7 @@ export function ChatSheet() {
         </View>
         <View style={{ flex: 1 }}>
           {user && position ? (
-            <Chat key={seedKey} userId={user.id} position={position} apiUrl={API_URL} onShowOnMap={showOnMap} initialMessages={seed ?? undefined} />
+            <ChatScreen key={seedKey} userId={user.id} position={position} apiUrl={API_URL} onShowOnMap={showOnMap} initialMessages={seed ?? undefined} />
           ) : (
             <View style={styles.center}>
               <ActivityIndicator color={v4.accent} />

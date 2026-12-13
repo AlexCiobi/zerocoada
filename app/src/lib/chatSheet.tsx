@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 
 import type { Card } from '../../../shared/types';
 
@@ -21,9 +21,13 @@ export function ChatSheetProvider({ children }: { children: ReactNode }) {
   const [seed, setSeed] = useState<ChatSeedMessage[] | null>(null);
   const [seedKey, setSeedKey] = useState(0);
 
+  const last = useRef('');
   const open = useCallback((s?: ChatSeedMessage[]) => {
-    if (s?.length) {
-      setSeed(s);
+    const k = s?.length ? JSON.stringify(s) : '';
+    // aceeași preluare de două ori: păstrăm conversația în care omul a continuat
+    if (k && k !== last.current) {
+      last.current = k;
+      setSeed(s ?? null);
       setSeedKey((k) => k + 1);
     }
     setVisible(true);

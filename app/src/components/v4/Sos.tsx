@@ -15,8 +15,8 @@ import { v4, v4fonts } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 const KINDS: { kind: SosKind; title: string; hint: string; icon: IconName }[] = [
-  { kind: 'medical', title: 'Am nevoie de medic', hint: 'Echipa medicală vine la tine. Te ghidăm și spre punctul medical.', icon: 'medkit' },
-  { kind: 'lost', title: 'M-am pierdut', hint: 'De prieteni sau nu știi unde ești. Echipa vine la tine.', icon: 'help-buoy' },
+  { kind: 'medical', title: 'Am nevoie de medic', hint: 'Anunțăm echipa medicală unde ești. Te ghidăm și spre punctul medical.', icon: 'medkit' },
+  { kind: 'lost', title: 'M-am pierdut', hint: 'De prieteni sau nu știi unde ești. Anunțăm echipa unde ești.', icon: 'help-buoy' },
   { kind: 'other', title: 'Altă urgență', hint: 'Agresiune, accident, ceva periculos.', icon: 'alert-circle' },
 ];
 
@@ -156,13 +156,13 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
           {step.s === 'sent' && chosen ? (
             <View style={styles.center}>
               <Ionicons name="checkmark-circle-outline" size={44} color={v4.ok} />
-              <Text style={[styles.h, { textAlign: 'center' }]}>Cererea a fost trimisă</Text>
+              <Text style={[styles.h, { textAlign: 'center' }]}>Cerere înregistrată</Text>
               <Text style={[styles.p, { textAlign: 'center' }]}>
                 {step.kind === 'medical'
                   ? step.routed
-                    ? 'Vin spre tine. Pe hartă ai și drumul spre punctul medical.'
-                    : 'Vin spre tine. Nu am putut desena drumul spre punctul medical, rămâi pe loc.'
-                  : 'Vin spre tine. Rămâi pe loc dacă poți.'}
+                    ? 'Echipa festivalului o vede împreună cu locul tău. Pe hartă ai drumul spre punctul medical.'
+                    : 'Echipa festivalului o vede împreună cu locul tău. Nu am putut desena drumul spre punctul medical, rămâi pe loc.'
+                  : 'Echipa festivalului o vede împreună cu locul tău. Rămâi pe loc dacă poți.'}
               </Text>
               <PrimaryButton label={step.kind === 'medical' && step.routed ? 'Vezi drumul' : 'Gata'} onPress={onClose} style={{ alignSelf: 'stretch', marginTop: 8 }} />
             </View>
