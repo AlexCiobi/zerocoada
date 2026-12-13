@@ -156,8 +156,7 @@ export default function App() {
               onChange={e => setAdopt(+e.target.value)} onPointerUp={commitAdopt} onKeyUp={commitAdopt} onBlur={commitAdopt} />
           </label>
           <div className="seg" role="group" aria-label="Viteză">
-            <button aria-pressed={st?.speed === 1} onClick={() => control({ speed: 1 })}>x1</button>
-            <button aria-pressed={st?.speed === 60} onClick={() => control({ speed: 60 })}>x60</button>
+            <button aria-pressed={st?.speed !== 300} onClick={() => control({ speed: 60 })}>x60</button>
             <button aria-pressed={st?.speed === 300} onClick={() => control({ speed: 300 })}>x300</button>
           </div>
           <button className="btn" onClick={() => control({ reset_requested: true })}>De la capăt</button>
