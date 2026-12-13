@@ -76,7 +76,8 @@ function AlertsPane({ alerts, setAlerts, sos, setSos, places }: {
   const closeSos = async (s: Sos) => { setSos(l => l.map(x => (x.id === s.id ? { ...x, status: 'closed' } : x))); if (db) await db.from('sos').update({ status: 'closed' }).eq('id', s.id) }
   const sendTeam = async (a: Alert) => { setAlerts(l => l.map(x => (x.id === a.id ? { ...x, status: 'team_sent' } : x))); if (db) await db.from('alerts').update({ status: 'team_sent' }).eq('id', a.id) }
 
-  if (!openSos.length && !list.length) return <p className="empty">Nicio problemă deschisă. Alertele apar aici singure când o coadă trece de 15 minute sau când oamenii raportează ceva.</p>
+  const pending = usePending()
+  if (!openSos.length && !list.length && !pending.length) return <p className="empty">Nicio problemă deschisă. Alertele apar aici singure când o coadă trece de 15 minute sau când oamenii raportează ceva.</p>
   return (
     <>
       {openSos.map(s => (
@@ -98,8 +99,47 @@ function AlertsPane({ alerts, setAlerts, sos, setSos, places }: {
           </div>
         ))}
       </div>
+      {pending.length > 0 && (
+        <div className="pending">
+          <div className="sub pending-h">În verificare · devin alertă când le confirmă 5 oameni diferiți în 10 minute</div>
+          {pending.map(g => (
+            <div key={g.key} className="row">
+              <div className="grow">
+                <div className="name">{REPORT_KINDS.find(k => k.id === g.kind)?.label ?? g.kind} la {name(g.place_id)}</div>
+                <div className="sub">{g.people} {g.people === 1 ? 'om' : 'oameni'} din 5{g.spam > 0 ? ` · ${g.spam} raportări repetate ignorate` : ''}</div>
+              </div>
+              <div className="meter" aria-hidden="true"><i style={{ width: `${Math.min(100, (g.people / 5) * 100)}%` }} /></div>
+            </div>
+          ))}
+        </div>
+      )}
     </>
   )
+}
+
+/** Raportările care nu sunt încă alertă, grupate pe loc + problemă: câți oameni DIFERIȚI, în ultimele 10 min de festival. */
+type Pending = { key: string; place_id: string; kind: ReportKind; people: number; spam: number }
+function usePending(): Pending[] {
+  const [list, setList] = useState<Pending[]>([])
+  useEffect(() => {
+    if (!db) return
+    let stop = false
+    const load = async () => {
+      const st = await db!.from('sim_state').select('sim_time').eq('id', 1).maybeSingle()
+      const now = st.data?.sim_time ? new Date(st.data.sim_time).getTime() : Date.now()
+      const { data } = await db!.from('reports').select('user_id,place_id,kind,created_at').is('alert_id', null).gte('created_at', new Date(now - 10 * 60_000).toISOString()).limit(500)
+      const g = new Map<string, { place_id: string; kind: ReportKind; users: Set<string>; n: number }>()
+      for (const r of (data ?? []) as { user_id: string | null; place_id: string; kind: ReportKind }[]) {
+        const k = `${r.place_id}|${r.kind}`
+        const e = g.get(k) ?? { place_id: r.place_id, kind: r.kind, users: new Set<string>(), n: 0 }
+        e.users.add(r.user_id ?? `anon-${e.n}`); e.n++; g.set(k, e)
+      }
+      if (!stop) setList([...g.entries()].map(([key, e]) => ({ key, place_id: e.place_id, kind: e.kind, people: e.users.size, spam: e.n - e.users.size })).sort((a, b) => b.people - a.people).slice(0, 6))
+    }
+    load(); const t = setInterval(load, 5000)
+    return () => { stop = true; clearInterval(t) }
+  }, [])
+  return list
 }
 
 // ---------- locuri: coada acum, deschis/închis, case (panoul scrie doar open și servers) ----------

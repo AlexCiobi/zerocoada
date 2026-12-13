@@ -221,3 +221,19 @@ body.picking .maplibregl-canvas { cursor: crosshair; }
 /* prietenii sunt oameni 3D (models.ts): avatarul e doar eticheta mică de deasupra capului */
 .fr .av { width: 26px; height: 26px; font-size: 11px; }
 .fr .av::after { bottom: -6px; width: 6px; height: 6px; margin-left: -3px; }
+
+/* Raportează: meniul crește din butonul cu steag (colțul de jos-dreapta), cu arcul de la SOS / Prieteni. */
+.rep { position: fixed; z-index: 40; width: 232px; padding: 8px; border-radius: 22px;
+  background: linear-gradient(rgba(25,25,25,.47), rgba(25,25,25,.47)), rgba(38,40,38,.5);
+  backdrop-filter: saturate(1.8) blur(12px); -webkit-backdrop-filter: saturate(1.8) blur(12px);
+  border: 1px solid var(--glassEdge, rgba(255,255,255,.12)); box-shadow: 0 16px 48px rgba(0,0,0,.55);
+  transform-origin: calc(100% - 24px) calc(100% + 32px); transform: scale(.18); opacity: 0; filter: blur(4px);
+  transition: transform 520ms var(--spring-pop), opacity .18s ease, filter .25s ease; }
+.rep.in { transform: none; opacity: 1; filter: none; }
+.rep-t { margin: 6px 10px 8px; font-size: 13px; color: rgba(255,255,255,.6); }
+.rep button { display: block; width: 100%; text-align: left; padding: 13px 12px; min-height: 44px; border: 0; border-radius: 14px;
+  background: transparent; color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+  transition: transform 520ms var(--spring-pop), background .15s; }
+.rep button:hover { background: rgba(255,255,255,.07); }
+.rep button:active { transform: scale(.96); }
+.rep button.sent { background: rgba(0,224,90,.16); color: #00E05A; }

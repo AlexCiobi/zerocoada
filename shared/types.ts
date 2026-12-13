@@ -48,11 +48,21 @@ export type Transport = {
 export type Queue = {
   place_id: string; people: number; wait_min: number; wait_min_15: number
   trend: 'up' | 'down' | 'flat'; updated_at: string
-  /** sim = simulatorul; camera = numărat de camera de la coadă (simulatorul nu suprascrie 30 s). */
+  /** sim = simulatorul; camera = numărat de camera de la coadă. Regula de expirare: CONTRACT §14. */
   source?: 'sim' | 'camera'
   /** Intervalul estimat de cameră (doar când source = camera). */
   people_lo?: number | null; people_hi?: number | null
+  /** Ora reală (now()) a ultimei citiri de cameră; o scrie doar /api/sensor. CONTRACT §14. */
+  camera_at?: string | null
 }
+
+// ---------- cozi: de unde vine cifra (CONTRACT §14) ----------
+/** camera = citire de cameră proaspătă; sim = simulatorul, proaspăt; none = nu avem o estimare de încredere. */
+export type QueueSrc = 'camera' | 'sim' | 'none'
+/** O citire de cameră contează atât, în timp real. După aceea o înlocuiește simulatorul. */
+export const CAMERA_TTL_SEC = 90
+/** Cât poate fi de veche (timp real) ultima scriere a simulatorului: la viteza 1 scrie o dată pe minut. */
+export const simTtlSec = (speed: number) => Math.max(120, Math.ceil(2.5 * 60 / Math.max(1, speed || 60)))
 export type SensorRequest = { place_id: string; people: number; lo?: number; hi?: number; source?: 'camera' }
 export type SensorResponse = { ok: boolean; wait_min: number }
 export type CrowdCell = { cell_id: string; lng: number; lat: number; people: number; updated_at: string }
@@ -124,13 +134,15 @@ export type Cerere = {
   vegan?: boolean
   now: string
 }
-export type Stare = { places: Place[]; menu_items: MenuItem[]; queues: Queue[]; reservations: Reservation[] }
+export type Stare = { places: Place[]; menu_items: MenuItem[]; queues: Queue[]; reservations: Reservation[]; queue_src?: Record<string, QueueSrc> }
 export type Optiune = {
   place_id: string; name: string; label: string; menu_item_ids: string[]
   walk_min: number; queue_min: number; prep_min: number; total_min: number
   price_lei: number | null; route: Coord[]
   /** Coada e măsurată live de cameră: interval de oameni. */
   camera?: { lo: number; hi: number }
+  /** De unde e coada (CONTRACT §14). none = coada nu e cunoscută: queue_min = 0, total_min = drum + preparare, arată „coadă necunoscută”. */
+  queue_src?: QueueSrc
 }
 export type Engine = {
   fastest(cerere: Cerere, stare: Stare): Optiune[]
@@ -147,9 +159,12 @@ export type ChatMessage = { role: 'user' | 'assistant'; content: string; cards?:
 /** fast: doar calea fără model (bara de pe Acum); dacă nu se poate, răspunsul vine gol și aplicația deschide chatul. */
 export type ChatRequest = { messages: ChatMessage[]; user_id: string; position: LngLat; fast?: boolean }
 /** source: de unde a venit răspunsul (rapid = fără model, cache, qwen, claude, salvat, filtru = vulgar/droguri/hărțuire, fără model). */
-export type ChatResponse = { reply: string; cards: Card[]; source?: 'rapid' | 'cache' | 'qwen' | 'claude' | 'salvat' | 'filtru' }
+export type ChatResponse = { reply: string; cards: Card[]; source?: 'rapid' | 'cache' | 'qwen' | 'claude' | 'salvat' | 'filtru'; basis?: ChatBasis }
+/** Pe ce se sprijină cifrele răspunsului, afișat distinct în chat: date = măsurat sau fix (cameră, meniu, program, mers),
+ *  simulare = estimat de simulator (cozi sim, lume, prognoză, taxi, cât de plină e o plecare), rezerva = text salvat, fără model și fără calcul. */
+export type ChatBasis = 'date' | 'simulare' | 'rezerva'
 export type ReportRequest = { user_id: string; place_id: string; kind: ReportKind; text?: string }
-export type ReportResponse = { ok: boolean; alert_id?: string }
+export type ReportResponse = { ok: boolean; alert_id?: string; duplicate?: boolean }
 export type PlanRequest = { scenario: Scenario; result: ForwardResult }
 export type PlanResponse = { summary: string; actions: { title: string; detail: string; place_id?: string }[] }
 
@@ -195,7 +210,7 @@ export type FromMapMessage =
   | Msg<'ready'>
   | Msg<'positionChanged', LngLat>
   | Msg<'placeClicked', { place_id: string }>
-  | Msg<'placeAction', { place_id: string; action: 'go' | 'order' | 'report' }>
+  | Msg<'placeAction', { place_id: string; action: 'go' | 'order' | 'report'; kind?: ReportKind }>
   | Msg<'placeOpened', { place_id: string }>
   | Msg<'placeClosed'>
   | Msg<'friendClicked', { user_id: string }>

@@ -250,3 +250,8 @@ html, body { -webkit-font-smoothing: antialiased; }
 .btn, .seg button, .tile, .tab, .stepper button, .logo { transition: transform 770ms var(--spring-pop), background .3s, color .2s, box-shadow .3s, padding .5s var(--spring-pop); }
 .btn:active, .seg button:active, .tile:active, .tab:active, .stepper button:active { transform: scale(.96); transition-duration: 120ms; transition-timing-function: cubic-bezier(.3,0,.4,1); }
 @media (prefers-reduced-motion: reduce) { .btn, .seg button, .tile, .tab, .stepper button, .logo { transition: none; } }
+
+.pending { margin-top: 14px; }
+.pending-h { margin: 0 0 6px; }
+.meter { width: 72px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }
+.meter i { display: block; height: 100%; background: #F2D16B; border-radius: 3px; transition: width .4s; }

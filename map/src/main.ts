@@ -180,6 +180,7 @@ function openSheet(html: string, bind: (el: HTMLElement) => void, onClose: () =>
 const sheetPadding = () => innerWidth >= 900 ? { left: 460, top: INSET.top, right: 0, bottom: INSET.bottom } : { bottom: sheet.offsetHeight + 16, top: INSET.top, left: 0, right: 0 }
 
 function closeSheet() {
+  closeReport()
   if (!openId && !extraClose) return
   if (openId) { tags.get(openId)?.classList.remove('on'); openId = null; send({ type: 'placeClosed', payload: undefined }) }
   dropExtra()
@@ -251,11 +252,50 @@ function renderSheet(id: string) {
   sheet.querySelector('details')?.addEventListener('toggle', e => { menuOpen = (e.target as HTMLDetailsElement).open })
   sheet.querySelector('.x')?.addEventListener('click', closeSheet)
   sheet.querySelectorAll<HTMLButtonElement>('[data-a]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.a === 'report') { openReport(b, id); return }
     send({ type: 'placeAction', payload: { place_id: id, action: b.dataset.a as 'go' | 'order' | 'report' } })
     const p = places.find(q => q.id === id)
     if (b.dataset.a === 'go' && me && p && !embedded()) showRoute(walkRoute(me.getLngLat(), p), p.id)
   }))
 }
+
+// ---------- raportează o problemă: meniul crește din butonul cu steag (arc ca la SOS / Prieteni) ----------
+type RKind = 'long_queue' | 'out_of_stock' | 'dirty' | 'no_water' | 'other'
+const REASONS: Record<string, [RKind, string][]> = {
+  bar: [['long_queue', 'Coadă mare'], ['out_of_stock', 'S-a terminat ceva'], ['dirty', 'E murdar'], ['other', 'Altă problemă']],
+  food: [['long_queue', 'Coadă mare'], ['out_of_stock', 'S-a terminat ceva'], ['dirty', 'E murdar'], ['other', 'Altă problemă']],
+  wc: [['long_queue', 'Coadă mare'], ['dirty', 'Murdar sau fără hârtie'], ['no_water', 'Nu curge apa'], ['other', 'Altă problemă']],
+  water: [['no_water', 'Nu curge apa'], ['long_queue', 'Coadă mare'], ['dirty', 'E murdar'], ['other', 'Altă problemă']],
+}
+let rep: HTMLDivElement | null = null
+function closeReport() {
+  const r = rep; if (!r) return
+  rep = null
+  r.classList.remove('in')
+  setTimeout(() => r.remove(), 260)
+}
+function openReport(btn: HTMLElement, id: string) {
+  if (rep) { closeReport(); return }
+  const p = places.find(q => q.id === id); if (!p) return
+  const opts = REASONS[p.type] ?? [['long_queue', 'Coadă mare'], ['other', 'Altă problemă']] as [RKind, string][]
+  const b = btn.getBoundingClientRect()
+  const el = document.createElement('div')
+  el.className = 'rep'
+  el.setAttribute('role', 'menu')
+  el.style.right = `${Math.max(8, innerWidth - b.right)}px`
+  el.style.bottom = `${innerHeight - b.top + 8}px`
+  el.innerHTML = `<p class="rep-t">Ce nu merge la ${esc(p.name)}?</p>` + opts.map(([k, t]) => `<button type="button" role="menuitem" data-k="${k}">${esc(t)}</button>`).join('')
+  document.body.append(el)
+  rep = el
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')))
+  el.querySelectorAll<HTMLButtonElement>('[data-k]').forEach(o => o.addEventListener('click', () => {
+    send({ type: 'placeAction', payload: { place_id: id, action: 'report', kind: o.dataset.k as RKind } })
+    o.classList.add('sent')
+    setTimeout(closeReport, 220)
+  }))
+}
+addEventListener('pointerdown', e => { if (rep && !rep.contains(e.target as Node) && !(e.target as HTMLElement).closest?.('[data-a="report"]')) closeReport() }, true)
+addEventListener('keydown', e => { if (e.key === 'Escape') closeReport() })
 
 // Supabase care nu răspunde nu are voie să țină harta (și poziția omului) blocată: după 5 s mergem mai departe fără el.
 const within = <T,>(p: PromiseLike<T>, ms = 5000) => Promise.race([Promise.resolve(p), new Promise<null>(r => setTimeout(() => r(null), ms))])

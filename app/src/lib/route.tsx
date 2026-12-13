@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { Optiune } from '../../../shared/types';
-import { fastest, go } from './api';
+import { fastest, go, report } from './api';
 import { clockStatus, waitForClock } from './clock';
 import { onMapMessage, sendToMap } from './map';
 import { usePosition } from './position';
@@ -100,10 +100,17 @@ export function RouteProvider({ children }: { children: ReactNode }) {
           router.navigate({ pathname: '/comenzi', params: { place: place_id } });
           return;
         }
-        if (action !== 'go') {
-          flash('În curând'); // raportarea vine în etapa ei
+        if (action === 'report') {
+          if (!user) return;
+          try {
+            const r = await report({ user_id: user.id, place_id, kind: msg.payload.kind ?? 'other' });
+            flash(r.duplicate ? 'Ai raportat deja, mulțumim' : r.alert_id ? 'Raportat, echipa e anunțată' : 'Raportat, mulțumim');
+          } catch {
+            flash('Nu am putut trimite raportarea');
+          }
           return;
         }
+        if (action !== 'go') return;
         const pos = positionRef.current;
         if (!user || !pos) {
           flash('Se încarcă poziția…');
