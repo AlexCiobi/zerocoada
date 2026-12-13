@@ -219,6 +219,10 @@ function renderSheet(id: string) {
   const sells = p.type === 'bar' || p.type === 'food'
   const items = menu.filter(m => m.place_id === id).sort((a, b) => Number(b.in_stock) - Number(a.in_stock) || a.price_lei - b.price_lei)
   const w = q?.wait_min ?? 0, w15 = q?.wait_min_15 ?? w
+  // Cât faci: drumul pe jos (în linie dreaptă x1,3, 75 m/min) + coada de acum.
+  const here = me?.getLngLat()
+  const walk = here ? (metersBetween([here.lng, here.lat], [p.lng, p.lat]) * 1.3) / 75 : 0
+  const total = Math.max(1, Math.round(walk + w))
   const trend = q?.trend === 'up' ? 'crește' : q?.trend === 'down' ? 'scade' : 'stabilă'
   const meta = [KIND[p.type], p.open ? '' : 'închis', p.covered ? 'acoperit' : ''].filter(Boolean).join(' · ')
   const scroll = sheet.scrollTop
@@ -229,7 +233,7 @@ function renderSheet(id: string) {
       ${xBtn('Închide fișa')}
     </div>
     ${hasQueue && p.open ? `<div class="now">
-      <p class="big" aria-label="Coada acum: ${Math.round(w)} minute"><span class="dot" style="background:${waitColor(w)}"></span>${Math.round(w)}<small>MIN</small></p>
+      <p class="big" aria-label="Cât faci, cu drum și coadă: ${total} minute">${total}<small>MIN</small></p>
       <p class="later">Peste 15 min<br><b>${Math.round(w15)} min</b>, ${trend}</p>
     </div>` : ''}
     ${friends?.hereHtml(id) ?? ''}
