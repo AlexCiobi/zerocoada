@@ -9,7 +9,8 @@ import { send, onMessage } from './bridge'
 import type { placeModels } from './models'
 import { THEME } from './theme'
 import { createFriends } from './friends'
-import { crowdFigures, sceneFeatures, crowdZones, fence, trees, facing, siteRing, outskirts, lamps, people, WHEEL_AT, metersToLngLat } from './scene'
+import { crowdFigures, sceneFeatures, crowdZones, fence, trees, facing, siteRing, outskirts, lamps, people, activities, WHEEL_AT, metersToLngLat } from './scene'
+import type { Spot } from './scene'
 // shortcut: aleile vin din fișierul static (ca la engine/), nu din Supabase; de confirmat cu Alexandru
 import paths from '../../shared/data/paths.json'
 // shortcut: doar ca „Du-mă aici” să meargă când harta e deschisă singură (fără aplicație); în aplicație traseul vine prin showRoute
@@ -75,7 +76,7 @@ const crowd = new Map<string, CrowdCell>()
 const map = new maplibregl.Map({
   container: 'map',
   style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
-  center: [28.6254, 43.9590], zoom: 15, pitch: 0, bearing: 0,
+  center: [28.6235, 43.9584], zoom: 15, pitch: 0, bearing: 0,
   // în aplicație festivalul se vede mereu din unghi, niciodată de sus
   maxPitch: 72, minPitch: mode === 'user' ? 45 : 0, attributionControl: false,
   pixelRatio: Math.min(devicePixelRatio, 1.5), // shortcut: 1.5 în loc de 2 = cu ~45% mai puțini pixeli de desenat (etichetele sunt HTML, rămân clare); urcă la 2 dacă telefoanele țin 60 fps
@@ -332,8 +333,10 @@ map.on('load', async () => {
     const l = lamps(places, pathFC.features.filter(f => f.properties?.main).map(f => f.geometry.coordinates))
     map.addSource('ground', { type: 'geojson', data: fc([{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }]) })
     map.addLayer({ id: 'ground', type: 'fill', source: 'ground', paint: { 'fill-color': THEME.ground } })
-    map.addSource('decor', { type: 'geojson', data: fc(fence(ring)) })
-    models?.setSpots([...trees(places, pathPts, ring, zones, [wheelLL]), ...outskirts(places, ring), ...l.spots, { lng: wheelLL[0], lat: wheelLL[1], kind: 'wheel' }], ['pine', 'car', 'lamp', 'wheel'])
+    const act = activities(places, pathPts, ring, zones)
+    actPeople = act.people
+    map.addSource('decor', { type: 'geojson', data: fc([...fence(ring), ...act.boxes]) })
+    models?.setSpots([...trees(places, pathPts, ring, zones, [wheelLL, ...act.centers]), ...outskirts(places, ring), ...l.spots, { lng: wheelLL[0], lat: wheelLL[1], kind: 'wheel' }], ['pine', 'car', 'lamp', 'wheel'])
     map.addSource('people', { type: 'geojson', data: fc(people(places, pathPts)) })
   }
   map.addSource('crowd-zones', { type: 'geojson', data: fc(zones) })
@@ -438,6 +441,8 @@ map.on('load', async () => {
   }
 })
 let friends: ReturnType<typeof createFriends> | null = null
+// oamenii de la terenuri și peluze (fixi, nu vin din simulator)
+let actPeople: Spot[] = []
 
 // aglomerația (siluete 3D peste tot, hartă termică în panou): simulatorul scrie ~100 de celule odată, deci desenăm cel mult o dată pe secundă
 let crowdTimer = 0
@@ -446,7 +451,7 @@ function drawCrowd() {
   crowdTimer = setTimeout(() => {
     crowdTimer = 0
     const cells = [...crowd.values()]
-    models?.setSpots(crowdFigures(cells, places, queues, angles, pathLines), ['person'])
+    models?.setSpots([...crowdFigures(cells, places, queues, angles, pathLines), ...actPeople], ['person'])
     if (cells.length && map.getLayer('people')) map.setLayoutProperty('people', 'visibility', 'none')
     src('crowd')?.setData(fc(cells.map(c => ({ type: 'Feature', properties: { people: c.people }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } }))))
   }, 1000)

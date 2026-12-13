@@ -20,7 +20,7 @@ const RESTYLE: Record<string, string> = {
   screen: THEME.steel, siren: THEME.building, drop: THEME.building, tank: THEME.building2, water: THEME.building, cross: THEME.bad, pine: THEME.tree, leaf: THEME.tree,
 }
 const PLACE_KEYS = ['stage-main', 'stage-small', 'bar', 'food', 'wc', 'water', 'topup', 'gate', 'medical', 'station']
-const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 1200, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, person: { max: 7000, scale: 1.6 }, wheel: { max: 1, scale: 1 } }
+const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 1200, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, person: { max: 12000, scale: 1.6 }, wheel: { max: 1, scale: 1 } }
 export const modelKey = (p: Place) => (p.type === 'stage' ? (p.id === 'stage-main' ? 'stage-main' : 'stage-small') : p.type)
 
 const Y_UP_TO_Z_UP = new THREE.Matrix4().makeRotationX(Math.PI / 2)
@@ -139,7 +139,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
   const tmp = new THREE.Object3D(), tint = new THREE.Color()
 
   // mulțimea: fiecare om (după id) răsare treptat, dispare treptat, iar cei de pe alei merg continuu
-  type Fig = { x: number; y: number; a: number; s: number; k: number; alive: boolean; color: THREE.Color; walk?: Walk }
+  type Fig = { x: number; y: number; a: number; s: number; k: number; alive: boolean; color: THREE.Color; walk?: Walk; bob?: number }
   const figs = new Map<string, Fig>(), lines = new WeakMap<number[][], { pts: (readonly [number, number])[]; cum: number[] }>()
   function along(w: Walk, t: number): [number, number, number] {
     let c = lines.get(w.line)
@@ -157,8 +157,8 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     for (const f of figs.values()) f.alive = false
     for (const sp of list) {
       const id = sp.id ?? sp.lng + ',' + sp.lat, [x, y] = xy(sp.lng, sp.lat), f = figs.get(id)
-      if (f) Object.assign(f, { x, y, a: sp.a ?? 0, s: sp.s ?? 1, alive: true, walk: sp.walk }), f.color.set(sp.color ?? THEME.crowdCalm)
-      else figs.set(id, { x, y, a: sp.a ?? 0, s: sp.s ?? 1, k: 0, alive: true, color: new THREE.Color(sp.color ?? THEME.crowdCalm), walk: sp.walk })
+      if (f) Object.assign(f, { x, y, a: sp.a ?? 0, s: sp.s ?? 1, alive: true, walk: sp.walk, bob: sp.bob }), f.color.set(sp.color ?? THEME.crowdCalm)
+      else figs.set(id, { x, y, a: sp.a ?? 0, s: sp.s ?? 1, k: 0, alive: true, color: new THREE.Color(sp.color ?? THEME.crowdCalm), walk: sp.walk, bob: sp.bob })
     }
     if (!decor.has('person')) { spots.person = []; syncDecor('person') } // creează mesh-urile (dacă modelul s-a încărcat)
   }
@@ -176,7 +176,10 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
       if (n >= max) continue
       if (f.walk) { [f.x, f.y, f.a] = along(f.walk, t); moving = true }
       const sc = f.s * sc0, k = 1 - (1 - f.k) ** 3 // răsare din pământ, cu încetinire la final
-      tmp.position.set(f.x, f.y, 0); tmp.rotation.set(0, 0, f.a - Math.PI / 2); tmp.scale.set(sc, sc, sc * k); tmp.updateMatrix()
+      // publicul de la scena plină sare pe ritm (~2 sărituri pe secundă), fiecare cu faza lui
+      const z = f.bob != null ? Math.abs(Math.sin(t * 6.4 + f.bob)) * 0.45 : 0
+      if (f.bob != null) moving = true
+      tmp.position.set(f.x, f.y, z); tmp.rotation.set(0, 0, f.a - Math.PI / 2); tmp.scale.set(sc, sc, sc * k); tmp.updateMatrix()
       for (const im of meshes) { im.setMatrixAt(n, tmp.matrix); if (im.userData.tinted) im.setColorAt(n, im.userData.leaf ? tint.setScalar(1) : f.color) }
       n++
     }

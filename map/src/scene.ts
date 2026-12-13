@@ -125,7 +125,8 @@ type XY = [number, number]
 // un obiect de decor pus de three.js (models.ts): poziție, rotație (rad), mărime și culoare opționale
 /** walk: omul merge pe linia aleii (lng/lat), pornind de la s0 metri, cu v m/s (semnul = sensul), la off metri lateral de mijloc */
 export type Walk = { line: number[][]; s0: number; v: number; off: number }
-export type Spot = { lng: number; lat: number; a?: number; s?: number; sz?: number; color?: string; kind?: string; id?: string; walk?: Walk }
+// bob: faza săriturii (publicul dansează când scena e plină)
+export type Spot = { lng: number; lat: number; a?: number; s?: number; sz?: number; color?: string; kind?: string; id?: string; walk?: Walk; bob?: number }
 const rng = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
 // cadru local în metri în jurul unui punct (x spre est, y spre nord)
 const frame = (o: { lng: number; lat: number }) => {
@@ -182,7 +183,7 @@ export function trees(places: Place[], pathPts: number[][], ring: number[][], zo
 }
 
 // reperul festivalului: roata mare, în planul est-vest ca s-o vezi din unghiul de pornire
-export const WHEEL_AT: XY = [744, -42] // metri față de Poarta A (festivalul mărit de 1,75 ori, 13 dec)
+export const WHEEL_AT: XY = [552.5, -31.2] // metri față de Poarta A (festivalul de 1,3 ori mai mare decât la început, 13 dec)
 // în afara gardului: parcarea lângă gară, ca festivalul să aibă scară
 export function outskirts(places: Place[], ring: number[][]): Spot[] {
   const rnd = rng(23), F = frame(anchor(places)), R = ring.map(q => F.xy(q[0], q[1])), out: Spot[] = []
@@ -215,6 +216,85 @@ export function lamps(places: Place[], mains: number[][][]): { spots: Spot[]; li
     }
   }
   return { spots, lights }
+}
+
+
+// ce face festivalul viu între standuri: terenuri de baschet, volei pe nisip, peluze de chill, turnul LED, cortul de merch.
+// Se așază singure în cele mai mari goluri dintre locuri, alei, public și gard, deci urmează harta când se mută locurile.
+const ACTS: { kind: 'basket' | 'volley' | 'chill' | 'tower' | 'merch'; r: number }[] = [
+  { kind: 'basket', r: 24 }, { kind: 'chill', r: 20 }, { kind: 'volley', r: 18 }, { kind: 'basket', r: 24 },
+  { kind: 'tower', r: 9 }, { kind: 'merch', r: 12 }, { kind: 'chill', r: 20 }, { kind: 'volley', r: 18 }, { kind: 'chill', r: 18 },
+]
+const ACT = { court: '#3D5874', paint: '#6E5340', line: '#DADCD8', sand: '#9C8A62', grass: '#34503B', white: '#E8EAE6', pole: THEME.steel }
+export function activities(places: Place[], pathPts: number[][], ring: number[][], zones: Feature<Polygon>[]): { boxes: Feature<Polygon>[]; people: Spot[]; centers: number[][] } {
+  const F = frame(anchor(places)), R = ring.map(q => F.xy(q[0], q[1])), rnd = rng(41)
+  const P = places.filter(p => p.type !== 'station').map(p => ({ q: F.xy(p.lng, p.lat), r: p.type === 'stage' ? 70 : 18 }))
+  const A = pathPts.map(q => F.xy(q[0], q[1])), Z = zones.map(z => z.geometry.coordinates[0].map(q => F.xy(q[0], q[1])))
+  const xs = R.map(q => q[0]), ys = R.map(q => q[1])
+  // golul din jurul fiecărui punct al unei grile de 8 m: cât e până la cel mai apropiat loc, alee sau gard
+  const cand: { x: number; y: number; free: number }[] = []
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x += 8) for (let y = Math.min(...ys); y <= Math.max(...ys); y += 8) {
+    if (!inRing(x, y, R) || Z.some(z => inRing(x, y, z))) continue
+    let free = Infinity
+    for (const p of P) free = Math.min(free, Math.hypot(p.q[0] - x, p.q[1] - y) - p.r)
+    for (const q of A) free = Math.min(free, Math.hypot(q[0] - x, q[1] - y) - 5)
+    for (const q of R) free = Math.min(free, Math.hypot(q[0] - x, q[1] - y) - 6)
+    if (free > 8) cand.push({ x, y, free })
+  }
+  const boxes: Feature<Polygon>[] = [], people: Spot[] = [], centers: number[][] = [], taken: { x: number; y: number; r: number }[] = []
+  const circle = (x: number, y: number, r: number, base: number, h: number, color: string): Feature<Polygon> =>
+    ({ type: 'Feature', properties: { base, h, color }, geometry: { type: 'Polygon', coordinates: [Array.from({ length: 25 }, (_, i) => F.ll(x + Math.cos(i / 24 * Math.PI * 2) * r, y + Math.sin(i / 24 * Math.PI * 2) * r))] } })
+  ACTS.forEach((act, n) => {
+    let best: (typeof cand)[number] | null = null, bf = act.r
+    for (const c of cand) { const f = Math.min(c.free, ...taken.map(t => Math.hypot(t.x - c.x, t.y - c.y) - t.r - 6)); if (f >= bf) { bf = f; best = c } }
+    if (!best) return
+    const { x, y } = best; taken.push({ x, y, r: act.r }); centers.push(F.ll(x, y))
+    // latura lungă de-a lungul celei mai apropiate alei
+    let near = A[0] ?? [x + 1, y], nd = Infinity; for (const q of A) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < nd) { nd = d; near = q } }
+    const a = Math.atan2(near[1] - y, near[0] - x) + Math.PI / 2, [c, s] = [Math.cos(a), Math.sin(a)]
+    const at = (u: number, v: number): XY => [x + u * c - v * s, y + u * s + v * c]
+    const put = (u: number, v: number, w: number, d: number, base: number, h: number, color: string) => { const [px, py] = at(u, v); boxes.push(box(F, px, py, w, d, a, base, h, color)) }
+    const who = (u: number, v: number, face: number, sc = 1, walk?: [number, number][]) => {
+      const [px, py] = at(u, v), [lng, lat] = F.ll(px, py)
+      const line = walk?.map(([wu, wv]) => F.ll(...at(wu, wv)))
+      people.push({ id: 'act' + n + ':' + people.length, lng, lat, a: face + a, s: sc * (0.9 + rnd() * 0.2), color: THEME.crowdCalm, kind: 'person',
+        walk: line ? { line, s0: rnd() * 30, v: (0.8 + rnd() * 1.4) * (rnd() < 0.5 ? -1 : 1), off: (rnd() - 0.5) * 2 } : undefined })
+    }
+    if (act.kind === 'basket') {
+      const L = 34, W = 18
+      put(0, 0, L, W, 0, 0.06, ACT.court)
+      for (const e of [-1, 1]) {
+        put(e * (L / 2 - 3.5), 0, 7, 6, 0.06, 0.08, ACT.paint)
+        put(e * L / 2, 0, 0.3, W, 0.06, 0.09, ACT.line); put(e * (L / 2 + 0.8), 0, 0.4, 0.4, 0, 3.6, ACT.pole); put(e * (L / 2 - 0.2), 0, 0.15, 2.2, 3, 4.3, ACT.white)
+      }
+      put(0, W / 2, L, 0.3, 0.06, 0.09, ACT.line); put(0, -W / 2, L, 0.3, 0.06, 0.09, ACT.line); put(0, 0, 0.3, W, 0.06, 0.09, ACT.line)
+      for (let i = 0; i < 10; i++) who(0, 0, 0, 1, [[-L / 2 + 3, (rnd() - 0.5) * W * 0.7], [L / 2 - 3, (rnd() - 0.5) * W * 0.7]])
+      for (let i = 0; i < 9; i++) who((rnd() - 0.5) * L, (W / 2 + 2 + rnd() * 2) * (i % 2 ? 1 : -1), i % 2 ? -Math.PI / 2 : Math.PI / 2) // lumea de pe margine
+    } else if (act.kind === 'volley') {
+      const L = 22, W = 12
+      put(0, 0, L + 4, W + 4, 0, 0.07, ACT.sand)
+      put(0, 0, 0.15, W + 1, 1.1, 2.5, ACT.white); put(0, W / 2 + 0.8, 0.3, 0.3, 0, 2.6, ACT.pole); put(0, -W / 2 - 0.8, 0.3, 0.3, 0, 2.6, ACT.pole)
+      for (const e of [-1, 1]) for (let i = 0; i < 3; i++) who(e * (3 + rnd() * 6), (i - 1) * 3.5, e > 0 ? Math.PI : 0, 1, [[e * 2.5, (i - 1) * 3.5 - 1.5], [e * 9, (i - 1) * 3.5 + 1.5]])
+      for (let i = 0; i < 6; i++) who((rnd() - 0.5) * L, (W / 2 + 3) * (i % 2 ? 1 : -1), i % 2 ? -Math.PI / 2 : Math.PI / 2)
+    } else if (act.kind === 'chill') {
+      boxes.push(circle(x, y, act.r - 4, 0, 0.05, ACT.grass))
+      const bags = Object.values(THEME.kinds).map(k => k.roof)
+      for (let i = 0; i < 12; i++) {
+        const t = (i / 12) * Math.PI * 2 + rnd() * 0.3, d = 4 + rnd() * (act.r - 10), u = Math.cos(t) * d, v = Math.sin(t) * d, [px, py] = at(u, v)
+        boxes.push(circle(px, py, 0.9, 0.05, 0.65, bags[i % bags.length]))
+        who(u * 0.92, v * 0.92, t + Math.PI, 0.75)
+      }
+      for (let i = 0; i < 8; i++) { const t = rnd() * Math.PI * 2, d = rnd() * (act.r - 6); who(Math.cos(t) * d, Math.sin(t) * d, rnd() * 6.28) }
+    } else if (act.kind === 'tower') {
+      put(0, 0, 3.4, 3.4, 0, 15, ACT.pole); put(0, 0, 4, 4, 12, 15.5, ACT.white)
+      for (const [u, v] of [[-3, -3], [3, -3], [3, 3], [-3, 3]]) put(u, v, 0.25, 0.25, 0, 6, ACT.pole)
+      for (let i = 0; i < 10; i++) { const t = rnd() * Math.PI * 2, d = 4 + rnd() * 4; who(Math.cos(t) * d, Math.sin(t) * d, t + Math.PI) }
+    } else {
+      put(0, 0, 10, 7, 0, 3, THEME.building); put(0, 0, 11, 8, 3, 3.6, THEME.kinds.topup.roof); put(-4.2, 0, 1.2, 6, 0, 1.1, ACT.white)
+      for (let i = 0; i < 7; i++) who(-6.5 - i * 1.3, (rnd() - 0.5) * 0.6, 0)
+    }
+  })
+  return { boxes, people, centers }
 }
 
 // oamenii: mulțime deasă în fața scenelor, mai rară pe alei
@@ -267,7 +347,7 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
   const { kx, ky } = metersToLngLat(places[0].lat)
   // a = încotro privește omul (spre tejghea / scenă), cu o abatere mică
   // id stabil (grup:index): același om rămâne același între actualizări, deci apare/dispare treptat, nu sare
-  const figure = (id: string, lng: number, lat: number, color: string, s: number, a = 0, walk?: Walk) => out.push({ id, lng, lat, color, s, a: a + (((lng * 1e7) % 7) - 3.5) * 0.08, kind: 'person', walk })
+  const figure = (id: string, lng: number, lat: number, color: string, s: number, a = 0, walk?: Walk, bob?: number) => out.push({ id, lng, lat, color, s, a: a + (((lng * 1e7) % 7) - 3.5) * 0.08, kind: 'person', walk, bob })
   const meters = (lng: number, lat: number, p: { lng: number; lat: number }) => Math.hypot((p.lng - lng) / kx, (p.lat - lat) / ky)
   const inStand = (lng: number, lat: number) => places.some(p => meters(lng, lat, p) < (p.type === 'stage' ? 26 : p.type === 'station' ? 40 : 12))
   const seeded = (key: string) => { let h = 7; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0; return rng((Math.abs(h) % 2147483646) + 1) } // fiecare grup își păstrează oamenii pe loc
@@ -294,12 +374,14 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
     const near = cells.filter(cl => meters(cl.lng, cl.lat, st) < R * 1.1)
     near.forEach(cl => used.add(cl))
     const people = near.reduce((t, cl) => t + cl.people, 0)
-    const n = Math.min(big ? 1600 : 800, Math.round(people / PER_FIG))
-    const color = mix(CALM, HOT, people / (big ? 1800 : 700)), rnd = seeded(st.id)
+    // la scene: 2,5 siluete pe om simulat, ca vârful de noapte să se vadă plin; peste ~600 / 250 de oameni publicul sare
+    const n = Math.min(big ? 5000 : 2200, Math.round(people * 2.5))
+    const color = mix(CALM, HOT, people / (big ? 1200 : 450)), rnd = seeded(st.id), dance = people > (big ? 600 : 250)
     for (let i = 0; i < n; i++) {
       const ang = Math.PI / 2 + rnd() * Math.PI, d = (0.12 + 0.88 * Math.pow(rnd(), 1.6)) * R // aproape de scenă e mai plin
       const lng = st.lng + (x0 + Math.cos(ang) * d) * kx, lat = st.lat + Math.sin(ang) * d * 0.95 * ky
-      if (!inStand(lng, lat)) figure(st.id + ':' + i, lng, lat, color, 0.85 + rnd() * 0.3, Math.atan2(st.lat - lat, (st.lng - lng) * ky / kx))
+      const bob = rnd() * 6.28
+      if (!inStand(lng, lat)) figure(st.id + ':' + i, lng, lat, color, 0.85 + rnd() * 0.3, Math.atan2(st.lat - lat, (st.lng - lng) * ky / kx), undefined, dance ? bob : undefined)
     }
   }
 
@@ -308,7 +390,7 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
   const cum = (l: number[][]) => { let c = cums.get(l); if (!c) { c = [0]; for (let i = 1; i < l.length; i++) c.push(c[i - 1] + meters(l[i][0], l[i][1], { lng: l[i - 1][0], lat: l[i - 1][1] })); cums.set(l, c) } return c }
   for (const cl of cells) {
     if (used.has(cl)) continue
-    const n = Math.min(60, Math.round(cl.people / PER_FIG))
+    const n = Math.min(90, Math.round((cl.people / PER_FIG) * 1.5))
     if (!n) continue
     const near = lines.filter(l => l.some(q => meters(q[0], q[1], cl) < 20))
     if (!near.length) continue
