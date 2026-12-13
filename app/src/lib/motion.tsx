@@ -96,7 +96,7 @@ const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math
  */
 function morphFrames(S: Source, D: Rect, corners: number[], curve: ReturnType<typeof springCurve>, closing: boolean) {
   const N = 72;
-  const sheet: Keyframe[] = [], icon: Keyframe[] = [];
+  const sheet: Keyframe[] = [], icon: Keyframe[] = [], shade: Keyframe[] = [];
   for (let i = 0; i <= N; i++) {
     const s = curve.f((curve.T * i) / N);
     const e = i === N ? (closing ? 0 : 1) : closing ? 1 - s : s;
@@ -109,10 +109,11 @@ function morphFrames(S: Source, D: Rect, corners: number[], curve: ReturnType<ty
     const ghost = 1 - smooth(0.03, 0.18, e); // scurt: iconița nu apucă să crească mult (SOS, prieteni)
     const offset = i / N;
     sheet.push({ offset, transform: `translate(${(cx - (k * D.w) / 2 - D.x).toFixed(2)}px, ${(cy - (k * D.h) / 2 - D.y).toFixed(2)}px) scale(${k.toFixed(4)})`, clipPath: `inset(${iy.toFixed(2)}px ${ix.toFixed(2)}px round ${rad})`, opacity: closing ? smooth(0.0, 0.12, e) : 1 });
+    shade.push({ offset, opacity: Math.min(1, Math.max(0, e)) }); // fundalul se întunecă exact cât a crescut foaia
     icon.push({ offset, transform: `translate(${(cx - (g * S.w) / 2 - S.x).toFixed(2)}px, ${(cy - (g * S.h) / 2 - S.y).toFixed(2)}px) scale(${g.toFixed(4)})`, opacity: closing ? Math.max(ghost, e < 0.05 ? 1 : 0) : ghost });
   }
   if (!closing) { sheet[N] = { offset: 1, transform: 'none', clipPath: `inset(0px 0px round ${corners.map((c) => c + 'px').join(' ')})`, opacity: 1 }; icon[N].opacity = 0; }
-  return { sheet, icon, ms: curve.ms };
+  return { sheet, icon, shade, ms: curve.ms };
 }
 // „Iconița”: o copie a butonului peste foaie, care se topește în aplicație (deschidere) sau reapare (închidere).
 function iconGhost(s: Source) {
@@ -139,6 +140,7 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
   const { kind = 'zoom' } = opts;
   const p = useRef(new Animated.Value(0)).current; // fundalul întunecat și varianta fără morph
   const zoomRef = useRef<ComponentRef<typeof View>>(null);
+  const shadeRef = useRef<ComponentRef<typeof View>>(null); // fundalul întunecat: urmează morph-ul cadru cu cadru
   const [mounted, setMounted] = useState(visible);
   const [morph, setMorph] = useState<'none' | 'hidden' | 'on'>('none');
   const [anchor, setAnchor] = useState<{ top: number; left: number; width: number } | null>(null);
@@ -183,14 +185,13 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
         s.el.style.visibility = 'hidden'; // ca la iOS: locul iconiței rămâne gol cât e aplicația deschisă
         el.style.transformOrigin = '0 0';
         const fr = morphFrames(s, D, cornersOf(el), OPEN, false);
-        running.current = [
-          el.animate(fr.sheet, { duration: fr.ms, easing: 'linear', fill: 'both' }),
-          g.animate(fr.icon, { duration: fr.ms, easing: 'linear', fill: 'both' }),
-        ];
+        const shade = shadeRef.current as unknown as HTMLElement | null;
+        const o = { duration: fr.ms, easing: 'linear', fill: 'both' as const };
+        running.current = [el.animate(fr.sheet, o), g.animate(fr.icon, o), ...(shade ? [shade.animate(fr.shade, o)] : [])];
         const done = running.current;
-        setMorph('on');
-        done[0].finished.finally(() => g.remove()).catch(() => {});
-        Promise.all(done.map((a) => a.finished)).then(() => done.forEach((a) => a.cancel()), () => {});
+        // fără randare React cât rulează: o randare aici (foaia + chatul) oprea pagina ~120 ms și morph-ul sărea peste început.
+        // Animațiile țin cadrul final (fill both) până trece React pe 'on', abia apoi le scoatem (efectul de mai jos).
+        done[0].finished.then(() => { g.remove(); if (running.current === done) setMorph('on'); }, () => g.remove());
       }));
     } else {
       const s = src.current;
@@ -215,8 +216,10 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
         g = iconGhost({ ...S, el: s.el });
         el.style.transformOrigin = '0 0';
         const fr = morphFrames(S as Source, D, cornersOf(el), CLOSE, true);
-        const geo = el.animate(fr.sheet, { duration: fr.ms, easing: 'linear', fill: 'forwards' });
-        running.current = [geo, g.animate(fr.icon, { duration: fr.ms, easing: 'linear', fill: 'forwards' })];
+        const shade = shadeRef.current as unknown as HTMLElement | null;
+        const o = { duration: fr.ms, easing: 'linear', fill: 'forwards' as const };
+        const geo = el.animate(fr.sheet, o);
+        running.current = [geo, g.animate(fr.icon, o), ...(shade ? [shade.animate(fr.shade, o)] : [])];
         geo.finished.then(end, () => {});
       } else {
         animate(p, 0, 'close', 0, false).start(({ finished }) => finished && end());
@@ -224,6 +227,11 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
+  useEffect(() => {
+    if (morph !== 'on' || !running.current.length) return;
+    const id = requestAnimationFrame(() => stop()); // React a scos opacity 0: scoatem animațiile fără clipire
+    return () => cancelAnimationFrame(id);
+  }, [morph]);
   useEffect(() => () => { stop(); if (src.current) src.current.el.style.visibility = ''; }, []);
 
   const fade = p.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' });
@@ -235,7 +243,7 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
         : kind === 'sheet'
           ? { transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 0 : h + 40, 0] }) }], opacity: reduce ? fade : 1 }
           : { opacity: fade, transform: [{ scale: p.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 1 : 0.94, 1] }) }] };
-  return { p, zoomRef, mounted, fade, zoom, anchor };
+  return { p, zoomRef, shadeRef, mounted, fade, zoom, anchor };
 }
 
 /**
@@ -259,7 +267,7 @@ export function ZoomModal({ visible, onClose, kind = 'zoom', style, children, cl
   const pos = kind === 'popover' ? [styles.pop, z.anchor ?? { top: 100, left: 8, right: 8 }] : style;
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <Animated.View style={[StyleSheet.absoluteFill, kind === 'popover' ? styles.shadeLight : styles.shade, { opacity: z.fade }]}>
+      <Animated.View ref={z.shadeRef} style={[StyleSheet.absoluteFill, kind === 'popover' ? styles.shadeLight : styles.shade, { opacity: z.fade }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />
       </Animated.View>
       <View style={[pos, kind === 'popover' ? style : null]} pointerEvents={visible ? 'box-none' : 'none'} accessibilityViewIsModal>

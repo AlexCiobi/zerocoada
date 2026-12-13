@@ -56,7 +56,7 @@ export function ChatSheet() {
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={visible ? 'auto' : 'none'} accessibilityElementsHidden={!visible} importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'} aria-hidden={!visible}>
-      <Animated.View style={[styles.shade, { opacity: z.fade }]}>
+      <Animated.View ref={z.shadeRef} style={[styles.shade, { opacity: z.fade }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="Închide chatul" />
       </Animated.View>
       {/* închis: nimic din foaie nu prinde atingeri (box-none ar lăsa copiii să le prindă și ar bloca bara de taburi) */}
