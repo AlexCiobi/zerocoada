@@ -70,7 +70,8 @@ export default function App() {
     const c = db
     c.from('sim_state').select('*').eq('id', 1).single().then(r => { if (r.data) setSt(r.data) })
     const ch = c.channel('panou-sim').on('postgres_changes', { event: '*', schema: 'public', table: 'sim_state' }, p => setSt(p.new as SimState)).subscribe()
-    const countOrders = () => c.from('orders').select('id', { count: 'exact', head: true }).then(r => setOrders(r.count ?? 0))
+    // doar cât e panoul deschis în față (tab ascuns = fără cereri)
+    const countOrders = () => { if (!document.hidden) c.from('orders').select('id', { count: 'exact', head: true }).then(r => setOrders(r.count ?? 0)) }
     countOrders()
     const iv = setInterval(countOrders, 5000)
     return () => { c.removeChannel(ch); clearInterval(iv) }

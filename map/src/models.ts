@@ -1,6 +1,6 @@
 // Locurile și decorul ca modele 3D (map/models/*.pipe → sculta → public/models/*.glb), desenate cu three.js peste hartă.
 // telefon (deget) = ~20 cadre/s pentru mulțime, desktop ~30: pasul 1 din HANDOFF "De făcut" 1, fără test pe telefon real
-const FRAME_MS = matchMedia('(pointer: coarse)').matches ? 50 : 33
+const FRAME_MS = LITE ? 50 : 33
 // Materialele cu nume au rol: „queue” arată doar dacă locul e deschis, „paint” culoarea locului / a obiectului; restul rămân cum vin din model.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -9,7 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import * as maplibregl from 'maplibre-gl'
 import type { Place } from '../../shared/types'
 import type { Spot, Walk } from './scene'
-import { THEME } from './theme'
+import { THEME, LITE } from './theme'
 
 // aceeași mărire ca vechiul decor din scene.ts (să se vadă de pe telefon)
 const S = 1.6, H = 1.35
@@ -20,7 +20,7 @@ const RESTYLE: Record<string, string> = {
   screen: THEME.steel, siren: THEME.building, drop: THEME.building, tank: THEME.building2, water: THEME.building, cross: THEME.bad, pine: THEME.tree, leaf: THEME.tree,
 }
 const PLACE_KEYS = ['stage-main', 'stage-small', 'bar', 'food', 'wc', 'water', 'topup', 'gate', 'medical', 'station']
-const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 1200, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, person: { max: 12000, scale: 1.6 }, wheel: { max: 1, scale: 1 }, friend: { max: 32, scale: 5 } }
+const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 1200, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, person: { max: LITE ? 4000 : 12000, scale: 1.6 }, wheel: { max: 1, scale: 1 }, friend: { max: 32, scale: 5 } }
 export const modelKey = (p: Place) => (p.type === 'stage' ? (p.id === 'stage-main' ? 'stage-main' : 'stage-small') : p.type)
 
 const Y_UP_TO_Z_UP = new THREE.Matrix4().makeRotationX(Math.PI / 2)
