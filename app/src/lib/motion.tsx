@@ -190,10 +190,12 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
   const src = useRef<Source | null>(null);
   const running = useRef<Animation[]>([]);
   const first = useRef(true);
+  const want = useRef(visible); // ce s-a cerut ultima dată: o animație anulată nu trebuie să lase modalul montat (strat invizibil peste aplicație)
   const unlift = useRef<() => void>(() => {});
   const stop = () => { running.current.forEach((a) => a.cancel()); running.current = []; unlift.current(); unlift.current = () => {}; };
 
   useEffect(() => {
+    want.current = visible;
     if (first.current) { first.current = false; if (!visible) return; }
     p.stopAnimation();
     const node = () => zoomRef.current as unknown as HTMLElement | null;
@@ -228,7 +230,11 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
         // tot morph-ul se calcula de la locul provizoriu și sărea ~90 px în sus la jumătate (ieșea din ecran)
         const box = el.parentElement;
         if (placed && box) Object.assign(box.style, { top: placed.top + 'px', left: placed.left + 'px', width: placed.width + 'px', right: 'auto' });
+        // măsurăm foaia fără scale(0.94) de la varianta fără morph, dacă React n-a apucat s-o scoată (altfel D iese mai mic și mutat ~12 px)
+        const was = el.style.transform;
+        el.style.transform = 'none';
         const r = el.getBoundingClientRect();
+        el.style.transform = was;
         const D = { x: r.left, y: r.top, w: r.width, h: r.height };
         const g = iconGhost(s);
         s.el.style.visibility = 'hidden'; // ca la iOS: locul iconiței rămâne gol cât e aplicația deschisă
@@ -271,17 +277,18 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
         const o = { duration: fr.ms, easing: 'linear', fill: 'forwards' as const };
         const geo = el.animate(fr.sheet, o);
         running.current = [geo, g.animate(fr.icon, o), ...(shade ? [shade.animate(fr.shade, o)] : [])];
-        geo.finished.then(end, () => {});
+        // anulată (de alt stop) tot închidem, dacă între timp nu s-a cerut deschiderea din nou
+        geo.finished.then(end, () => { if (!want.current) end(); });
       } else {
         if (el && WEB) { unlift.current(); unlift.current = liftBlur(el); }
-        animate(p, 0, 'close', 0, false).start(({ finished }) => finished && end());
+        animate(p, 0, 'close', 0, false).start(() => { if (!want.current) end(); });
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   useEffect(() => {
     if (morph !== 'on' || !running.current.length) return;
-    const id = requestAnimationFrame(() => stop()); // React a scos opacity 0: scoatem animațiile fără clipire
+    const id = requestAnimationFrame(() => { if (want.current) stop(); }); // nu anula închiderea, dacă s-a apăsat „Închide” chiar acum // React a scos opacity 0: scoatem animațiile fără clipire
     return () => cancelAnimationFrame(id);
   }, [morph]);
   useEffect(() => () => { stop(); if (src.current) src.current.el.style.visibility = ''; }, []);
@@ -319,7 +326,7 @@ export function ZoomModal({ visible, onClose, kind = 'zoom', style, children, cl
   const pos = kind === 'popover' ? [styles.pop, z.anchor ?? { top: 100, left: 8, right: 8 }] : style;
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <Animated.View ref={z.shadeRef} style={[StyleSheet.absoluteFill, kind === 'popover' ? styles.shadeLight : styles.shade, { opacity: z.fade }]}>
+      <Animated.View ref={z.shadeRef} pointerEvents={visible ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, kind === 'popover' ? styles.shadeLight : styles.shade, { opacity: z.fade }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />
       </Animated.View>
       <View style={[pos, kind === 'popover' ? style : null]} pointerEvents={visible ? 'box-none' : 'none'} accessibilityViewIsModal>
