@@ -219,36 +219,55 @@ export function lamps(places: Place[], mains: number[][][]): { spots: Spot[]; li
 }
 
 
-// ce face festivalul viu între standuri: terenuri de baschet, volei pe nisip, peluze de chill, turnul LED, cortul de merch.
-// Se așază singure în cele mai mari goluri dintre locuri, alei, public și gard, deci urmează harta când se mută locurile.
-const ACTS: { kind: 'basket' | 'volley' | 'chill' | 'tower' | 'merch'; r: number }[] = [
-  { kind: 'basket', r: 24 }, { kind: 'chill', r: 20 }, { kind: 'volley', r: 18 }, { kind: 'basket', r: 24 },
-  { kind: 'tower', r: 9 }, { kind: 'merch', r: 12 }, { kind: 'chill', r: 20 }, { kind: 'volley', r: 18 }, { kind: 'chill', r: 18 },
+// ce face festivalul viu între standuri: un teren de fotbal cu nocturnă, terenuri de baschet în grupuri de 3-4 (mai multe meciuri deodată),
+// volei pe nisip, peluze de chill, turnul LED, cortul de merch. Se așază singure în cele mai mari goluri; tot terenul (nu doar centrul)
+// stă departe de alei, locuri, public și gard, deci nu acoperă niciun drum.
+type ActKind = 'soccer' | 'basket' | 'volley' | 'chill' | 'tower' | 'merch'
+const BL = 28, BW = 15, BG = 2.5 // un teren de baschet: 28 x 15 m, 2,5 m între terenuri
+const ACTS: { kind: ActKind; n?: number[] }[] = [
+  { kind: 'soccer' }, { kind: 'basket', n: [4, 3] }, { kind: 'basket', n: [4, 3, 2] }, { kind: 'volley', n: [2, 1] }, { kind: 'chill' },
+  { kind: 'basket', n: [3, 2] }, { kind: 'chill' }, { kind: 'tower' }, { kind: 'merch' }, { kind: 'volley', n: [2, 1] }, { kind: 'chill' },
 ]
-const ACT = { court: '#3D5874', paint: '#6E5340', line: '#DADCD8', sand: '#9C8A62', grass: '#34503B', white: '#E8EAE6', pole: THEME.steel }
-export function activities(places: Place[], pathPts: number[][], ring: number[][], zones: Feature<Polygon>[]): { boxes: Feature<Polygon>[]; people: Spot[]; centers: number[][] } {
+// dimensiunea (lungime x lățime, metri) a fiecărui teren sau grup de terenuri
+const size = (k: ActKind, n = 1): [number, number] => k === 'soccer' ? [64, 42] : k === 'basket' ? [BL, n * BW + (n - 1) * BG] : k === 'volley' ? [24, n * 15] : k === 'chill' ? [30, 30] : k === 'tower' ? [12, 12] : [18, 14]
+const ACT = { court: '#3D5874', paint: '#6E5340', line: '#DADCD8', sand: '#9C8A62', grass: '#34503B', pitch: '#2F5A3A', white: '#E8EAE6', light: '#FFF4C8', pole: THEME.steel }
+export function activities(places: Place[], lines: number[][][], ring: number[][], zones: Feature<Polygon>[]): { boxes: Feature<Polygon>[]; people: Spot[]; centers: number[][] } {
   const F = frame(anchor(places)), R = ring.map(q => F.xy(q[0], q[1])), rnd = rng(41)
   const P = places.filter(p => p.type !== 'station').map(p => ({ q: F.xy(p.lng, p.lat), r: p.type === 'stage' ? 70 : 18 }))
-  const A = pathPts.map(q => F.xy(q[0], q[1])), Z = zones.map(z => z.geometry.coordinates[0].map(q => F.xy(q[0], q[1])))
+  // aleile cu un punct la fiecare 3 m (și pe legăturile lungi, care au doar două capete)
+  const A: XY[] = []
+  for (const l of lines) for (let i = 1; i < l.length; i++) {
+    const a = F.xy(l[i - 1][0], l[i - 1][1]), b = F.xy(l[i][0], l[i][1]), n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3))
+    for (let k = 0; k <= n; k++) A.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n])
+  }
+  const Z = zones.map(z => z.geometry.coordinates[0].map(q => F.xy(q[0], q[1])))
   const xs = R.map(q => q[0]), ys = R.map(q => q[1])
-  // golul din jurul fiecărui punct al unei grile de 8 m: cât e până la cel mai apropiat loc, alee sau gard
+  // golul din jurul fiecărui punct al unei grile de 6 m: cât e până la cel mai apropiat loc, alee (cu 4 m de trotuar), public sau gard
   const cand: { x: number; y: number; free: number }[] = []
-  for (let x = Math.min(...xs); x <= Math.max(...xs); x += 8) for (let y = Math.min(...ys); y <= Math.max(...ys); y += 8) {
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x += 6) for (let y = Math.min(...ys); y <= Math.max(...ys); y += 6) {
     if (!inRing(x, y, R) || Z.some(z => inRing(x, y, z))) continue
     let free = Infinity
     for (const p of P) free = Math.min(free, Math.hypot(p.q[0] - x, p.q[1] - y) - p.r)
-    for (const q of A) free = Math.min(free, Math.hypot(q[0] - x, q[1] - y) - 5)
+    for (const q of A) free = Math.min(free, Math.hypot(q[0] - x, q[1] - y) - 4)
     for (const q of R) free = Math.min(free, Math.hypot(q[0] - x, q[1] - y) - 6)
-    if (free > 8) cand.push({ x, y, free })
+    if (free > 7) cand.push({ x, y, free })
   }
   const boxes: Feature<Polygon>[] = [], people: Spot[] = [], centers: number[][] = [], taken: { x: number; y: number; r: number }[] = []
   const circle = (x: number, y: number, r: number, base: number, h: number, color: string): Feature<Polygon> =>
     ({ type: 'Feature', properties: { base, h, color }, geometry: { type: 'Polygon', coordinates: [Array.from({ length: 25 }, (_, i) => F.ll(x + Math.cos(i / 24 * Math.PI * 2) * r, y + Math.sin(i / 24 * Math.PI * 2) * r))] } })
+  // cel mai bun loc pentru un dreptunghi L x W: cercul care îl cuprinde (jumătate din diagonală) încape în gol
+  const fit = (L: number, W: number) => {
+    const r = Math.hypot(L, W) / 2 + 2
+    let best: (typeof cand)[number] | null = null, bf = r
+    for (const c of cand) { const f = Math.min(c.free, ...taken.map(t => Math.hypot(t.x - c.x, t.y - c.y) - t.r - 5)); if (f >= bf) { bf = f; best = c } }
+    return best && { ...best, r }
+  }
   ACTS.forEach((act, n) => {
-    let best: (typeof cand)[number] | null = null, bf = act.r
-    for (const c of cand) { const f = Math.min(c.free, ...taken.map(t => Math.hypot(t.x - c.x, t.y - c.y) - t.r - 6)); if (f >= bf) { bf = f; best = c } }
-    if (!best) return
-    const { x, y } = best; taken.push({ x, y, r: act.r }); centers.push(F.ll(x, y))
+    let count = 1, spot: ReturnType<typeof fit> = null
+    for (const k of act.n ?? [1]) { spot = fit(...size(act.kind, k)); if (spot) { count = k; break } }
+    if (!spot) return
+    const [L, W] = size(act.kind, count), { x, y } = spot
+    taken.push(spot); centers.push(F.ll(x, y))
     // latura lungă de-a lungul celei mai apropiate alei
     let near = A[0] ?? [x + 1, y], nd = Infinity; for (const q of A) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < nd) { nd = d; near = q } }
     const a = Math.atan2(near[1] - y, near[0] - x) + Math.PI / 2, [c, s] = [Math.cos(a), Math.sin(a)]
@@ -258,40 +277,56 @@ export function activities(places: Place[], pathPts: number[][], ring: number[][
       const [px, py] = at(u, v), [lng, lat] = F.ll(px, py)
       const line = walk?.map(([wu, wv]) => F.ll(...at(wu, wv)))
       people.push({ id: 'act' + n + ':' + people.length, lng, lat, a: face + a, s: sc * (0.9 + rnd() * 0.2), color: THEME.crowdCalm, kind: 'person',
-        walk: line ? { line, s0: rnd() * 30, v: (0.8 + rnd() * 1.4) * (rnd() < 0.5 ? -1 : 1), off: (rnd() - 0.5) * 2 } : undefined })
+        walk: line ? { line, s0: rnd() * 30, v: (0.8 + rnd() * 1.6) * (rnd() < 0.5 ? -1 : 1), off: (rnd() - 0.5) * 2 } : undefined })
     }
-    if (act.kind === 'basket') {
-      const L = 34, W = 18
-      put(0, 0, L, W, 0, 0.06, ACT.court)
+    const fans = (len: number, half: number, k: number) => { for (let i = 0; i < k; i++) who((rnd() - 0.5) * len, (half + 1.5 + rnd() * 2) * (i % 2 ? 1 : -1), i % 2 ? -Math.PI / 2 : Math.PI / 2) }
+    if (act.kind === 'soccer') {
+      put(0, 0, L + 6, W + 6, 0, 0.05, ACT.grass); put(0, 0, L, W, 0.05, 0.08, ACT.pitch)
+      put(0, W / 2, L, 0.3, 0.08, 0.1, ACT.line); put(0, -W / 2, L, 0.3, 0.08, 0.1, ACT.line); put(0, 0, 0.3, W, 0.08, 0.1, ACT.line)
       for (const e of [-1, 1]) {
-        put(e * (L / 2 - 3.5), 0, 7, 6, 0.06, 0.08, ACT.paint)
-        put(e * L / 2, 0, 0.3, W, 0.06, 0.09, ACT.line); put(e * (L / 2 + 0.8), 0, 0.4, 0.4, 0, 3.6, ACT.pole); put(e * (L / 2 - 0.2), 0, 0.15, 2.2, 3, 4.3, ACT.white)
+        put(e * L / 2, 0, 0.3, W, 0.08, 0.1, ACT.line); put(e * (L / 2 - 6), 0, 0.3, 16, 0.08, 0.1, ACT.line)
+        put(e * (L / 2 + 0.6), 0, 1.2, 6, 0, 2.2, ACT.white); put(e * (L / 2 + 1.1), 0, 0.4, 5.4, 0.1, 2, ACT.pole) // poarta
       }
-      put(0, W / 2, L, 0.3, 0.06, 0.09, ACT.line); put(0, -W / 2, L, 0.3, 0.06, 0.09, ACT.line); put(0, 0, 0.3, W, 0.06, 0.09, ACT.line)
-      for (let i = 0; i < 10; i++) who(0, 0, 0, 1, [[-L / 2 + 3, (rnd() - 0.5) * W * 0.7], [L / 2 - 3, (rnd() - 0.5) * W * 0.7]])
-      for (let i = 0; i < 9; i++) who((rnd() - 0.5) * L, (W / 2 + 2 + rnd() * 2) * (i % 2 ? 1 : -1), i % 2 ? -Math.PI / 2 : Math.PI / 2) // lumea de pe margine
+      // nocturna: patru stâlpi înalți la colțuri, cu panouri de lumină
+      for (const [eu, ev] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { put(eu * (L / 2 + 2.5), ev * (W / 2 + 2.5), 0.6, 0.6, 0, 18, ACT.pole); put(eu * (L / 2 + 2.2), ev * (W / 2 + 2.2), 2.6, 1.2, 17, 19, ACT.light) }
+      for (const e of [-1, 1]) for (let i = 0; i < 7; i++) who(e * (4 + rnd() * (L / 2 - 8)), (rnd() - 0.5) * W * 0.8, e > 0 ? Math.PI : 0, 1, [[-L / 2 + 6, (rnd() - 0.5) * W * 0.7], [L / 2 - 6, (rnd() - 0.5) * W * 0.7]])
+      fans(L, W / 2 + 3, 26)
+    } else if (act.kind === 'basket') {
+      for (let k = 0; k < count; k++) {
+        const v0 = -W / 2 + BW / 2 + k * (BW + BG)
+        put(0, v0, BL, BW, 0, 0.06, ACT.court)
+        put(0, v0 + BW / 2, BL, 0.25, 0.06, 0.09, ACT.line); put(0, v0 - BW / 2, BL, 0.25, 0.06, 0.09, ACT.line); put(0, v0, 0.25, BW, 0.06, 0.09, ACT.line)
+        for (const e of [-1, 1]) {
+          put(e * (BL / 2 - 2.9), v0, 5.8, 4.9, 0.06, 0.08, ACT.paint); put(e * BL / 2, v0, 0.25, BW, 0.06, 0.09, ACT.line)
+          put(e * (BL / 2 + 0.6), v0, 0.35, 0.35, 0, 3.6, ACT.pole); put(e * (BL / 2 - 0.3), v0, 0.15, 1.8, 2.9, 4, ACT.white)
+        }
+        for (let i = 0; i < 10; i++) who(0, v0, 0, 1, [[-BL / 2 + 2.5, v0 + (rnd() - 0.5) * BW * 0.7], [BL / 2 - 2.5, v0 + (rnd() - 0.5) * BW * 0.7]])
+      }
+      for (let i = 0; i < 6 * count; i++) who((BL / 2 + 1.5 + rnd() * 2) * (i % 2 ? 1 : -1), (rnd() - 0.5) * W, i % 2 ? Math.PI : 0) // lumea de pe margine
     } else if (act.kind === 'volley') {
-      const L = 22, W = 12
-      put(0, 0, L + 4, W + 4, 0, 0.07, ACT.sand)
-      put(0, 0, 0.15, W + 1, 1.1, 2.5, ACT.white); put(0, W / 2 + 0.8, 0.3, 0.3, 0, 2.6, ACT.pole); put(0, -W / 2 - 0.8, 0.3, 0.3, 0, 2.6, ACT.pole)
-      for (const e of [-1, 1]) for (let i = 0; i < 3; i++) who(e * (3 + rnd() * 6), (i - 1) * 3.5, e > 0 ? Math.PI : 0, 1, [[e * 2.5, (i - 1) * 3.5 - 1.5], [e * 9, (i - 1) * 3.5 + 1.5]])
-      for (let i = 0; i < 6; i++) who((rnd() - 0.5) * L, (W / 2 + 3) * (i % 2 ? 1 : -1), i % 2 ? -Math.PI / 2 : Math.PI / 2)
+      for (let k = 0; k < count; k++) {
+        const v0 = -W / 2 + 7.5 + k * 15
+        put(0, v0, 22, 13, 0, 0.07, ACT.sand)
+        put(0, v0, 0.15, 10, 1.1, 2.5, ACT.white); put(0, v0 + 5.4, 0.3, 0.3, 0, 2.6, ACT.pole); put(0, v0 - 5.4, 0.3, 0.3, 0, 2.6, ACT.pole)
+        for (const e of [-1, 1]) for (let i = 0; i < 3; i++) who(e * (3 + rnd() * 5), v0 + (i - 1) * 3.2, e > 0 ? Math.PI : 0, 1, [[e * 2.5, v0 + (i - 1) * 3.2 - 1.5], [e * 9, v0 + (i - 1) * 3.2 + 1.5]])
+      }
+      fans(L, W / 2, 5 * count)
     } else if (act.kind === 'chill') {
-      boxes.push(circle(x, y, act.r - 4, 0, 0.05, ACT.grass))
+      boxes.push(circle(x, y, 14, 0, 0.05, ACT.grass))
       const bags = Object.values(THEME.kinds).map(k => k.roof)
       for (let i = 0; i < 12; i++) {
-        const t = (i / 12) * Math.PI * 2 + rnd() * 0.3, d = 4 + rnd() * (act.r - 10), u = Math.cos(t) * d, v = Math.sin(t) * d, [px, py] = at(u, v)
+        const t = (i / 12) * Math.PI * 2 + rnd() * 0.3, d = 4 + rnd() * 8, u = Math.cos(t) * d, v = Math.sin(t) * d, [px, py] = at(u, v)
         boxes.push(circle(px, py, 0.9, 0.05, 0.65, bags[i % bags.length]))
         who(u * 0.92, v * 0.92, t + Math.PI, 0.75)
       }
-      for (let i = 0; i < 8; i++) { const t = rnd() * Math.PI * 2, d = rnd() * (act.r - 6); who(Math.cos(t) * d, Math.sin(t) * d, rnd() * 6.28) }
+      for (let i = 0; i < 8; i++) { const t = rnd() * Math.PI * 2, d = rnd() * 12; who(Math.cos(t) * d, Math.sin(t) * d, rnd() * 6.28) }
     } else if (act.kind === 'tower') {
       put(0, 0, 3.4, 3.4, 0, 15, ACT.pole); put(0, 0, 4, 4, 12, 15.5, ACT.white)
       for (const [u, v] of [[-3, -3], [3, -3], [3, 3], [-3, 3]]) put(u, v, 0.25, 0.25, 0, 6, ACT.pole)
-      for (let i = 0; i < 10; i++) { const t = rnd() * Math.PI * 2, d = 4 + rnd() * 4; who(Math.cos(t) * d, Math.sin(t) * d, t + Math.PI) }
+      for (let i = 0; i < 10; i++) { const t = rnd() * Math.PI * 2, d = 4 + rnd() * 3; who(Math.cos(t) * d, Math.sin(t) * d, t + Math.PI) }
     } else {
       put(0, 0, 10, 7, 0, 3, THEME.building); put(0, 0, 11, 8, 3, 3.6, THEME.kinds.topup.roof); put(-4.2, 0, 1.2, 6, 0, 1.1, ACT.white)
-      for (let i = 0; i < 7; i++) who(-6.5 - i * 1.3, (rnd() - 0.5) * 0.6, 0)
+      for (let i = 0; i < 7; i++) who(-6.5 - i * 1.0, (rnd() - 0.5) * 0.6, 0)
     }
   })
   return { boxes, people, centers }

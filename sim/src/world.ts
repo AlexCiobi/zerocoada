@@ -135,8 +135,9 @@ export class World {
     const s = p.spot
     if (isStage(s)) {
       const st = this.place(s)!
-      const w = s === 'stage-main' ? 0.0007 : 0.00045
-      return { lng: st.lng + this.jitter(w), lat: st.lat - 0.00045 + this.jitter(w * 0.6) }
+      // publicul stă în fața scenei, spre vest (scenele privesc spre porți), ca evantaiul de oameni de pe hartă
+      const [near, far, side] = s === 'stage-main' ? [0.0004, 0.0011, 0.0004] : [0.0002, 0.0006, 0.00025]
+      return { lng: st.lng - near - this.rand() * (far - near), lat: st.lat + this.jitter(side) }
     }
     const pool = s === 'food' ? this.places.filter(x => x.type === 'food') : s === 'bars' ? this.places.filter(x => x.type === 'bar') : this.places.filter(x => x.type === 'water')
     const a = pool[Math.floor(this.rand() * pool.length)] ?? this.places[0]

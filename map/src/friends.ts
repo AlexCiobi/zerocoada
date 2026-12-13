@@ -22,7 +22,11 @@ type Ctx = {
   focus: (at: LngLat, zoom: number) => void
   route: (coords: Coord[], name: string) => void
   tag: (place_id: string) => HTMLElement | undefined
+  /** prietenii ca oameni 3D (modelul mulțimii, mai mare, în culoarea lor); avatarul rămâne doar eticheta de deasupra capului */
+  figures?: (list: { id: string; lng: number; lat: number; color: string; a: number }[]) => void
 }
+// înălțimea omuleului 3D al unui prieten, în metri (modelul ~1,8 m x scara din models.ts)
+const FIG_M = 1.8 * 5
 
 const STALE_MIN = 10, ARRIVED_M = 25
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -59,7 +63,7 @@ export function createFriends(ctx: Ctx) {
   let openF: string | null = null, openMeet = false
   let picking = false, suggestion: string | null = null
   // path/cum: drumul pe alei pe care merge avatarul acum (metri cumulați), dur: cât durează în ms reale
-  const marks = new Map<string, { m: maplibregl.Marker; el: HTMLButtonElement; lb: HTMLElement; to: LngLat; path: Coord[]; cum: number[]; t0: number; dur: number }>()
+  const marks = new Map<string, { m: maplibregl.Marker; el: HTMLButtonElement; lb: HTMLElement; to: LngLat; path: Coord[]; cum: number[]; t0: number; dur: number; a: number; ox: number; oy: number }>()
   const placeOf = (id: string | null) => id ? ctx.places().find(p => p.id === id) ?? null : null
 
   // ---------- unde e fiecare ----------
@@ -97,7 +101,7 @@ export function createFriends(ctx: Ctx) {
       el.addEventListener('click', e => { e.stopPropagation(); open(f.user_id) })
       const pin = Object.assign(document.createElement('div'), { className: 'pin' }); pin.append(el)
       const m = new maplibregl.Marker({ element: pin, anchor: 'bottom', subpixelPositioning: true }).setLngLat(to).addTo(map)
-      k = { m, el, lb: el.querySelector('.lb') as HTMLElement, to, path: [], cum: [], t0: 0, dur: 0 }
+      k = { m, el, lb: el.querySelector('.lb') as HTMLElement, to, path: [], cum: [], t0: 0, dur: 0, a: 0, ox: 0, oy: 0 }
       marks.set(f.user_id, k)
     } else if (meters(k.to, to) > 0.5) {
       // merge pe alei până la poziția nouă, cu pas de om (1,25 m/s = 75 m pe minut, ca în engine), nu sare
@@ -126,8 +130,10 @@ export function createFriends(ctx: Ctx) {
         let i = 1; while (i < k.cum.length - 1 && k.cum[i] < u) i++
         const a = k.path[i - 1], b = k.path[i], f = (u - k.cum[i - 1]) / ((k.cum[i] - k.cum[i - 1]) || 1)
         k.m.setLngLat(b ? [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f] : [k.to.lng, k.to.lat])
+        if (b && (b[0] !== a[0] || b[1] !== a[1])) k.a = Math.atan2(b[1] - a[1], (b[0] - a[0]) * Math.cos((a[1] * Math.PI) / 180)) // privește încotro merge
         if (t < 1) busy = true; else k.t0 = 0
       }
+      figs()
       if (busy) raf = requestAnimationFrame(step)
     }
     raf = requestAnimationFrame(step)
@@ -145,7 +151,8 @@ export function createFriends(ctx: Ctx) {
       g.sort((a, b) => a.name.localeCompare(b.name, 'ro'))
       g.forEach((f, i) => {
         const k = marks.get(f.user_id); if (!k) return
-        k.m.setOffset([i * 22 - (g.length - 1) * 11, dy])
+        k.ox = i * 22 - (g.length - 1) * 11; k.oy = dy
+        k.m.setOffset([k.ox, k.oy - lift()])
         const last = i === g.length - 1
         k.el.classList.toggle('nolb', !last)
         if (last) k.lb.innerHTML = `<b>${esc(list(g.map(x => first(x.name))))}</b><span>${esc(g.length > 1 && g.every(x => x.activity === f.activity) ? where(f) : g.length > 1 ? 'la ' + (spot(f)?.name ?? '') : status(f))}</span>`
@@ -154,6 +161,16 @@ export function createFriends(ctx: Ctx) {
   }
   const zoomed = () => { const z = map.getZoom(); for (const k of marks.values()) { k.el.classList.toggle('compact', z < 16.2); k.el.classList.toggle('tiny', z < 15.3) } }
   map.on('zoom', zoomed)
+  // eticheta stă deasupra capului: cât de înalt se vede omul pe ecran la zoom-ul și înclinarea de acum
+  function lift() {
+    const pxPerM = (512 * 2 ** map.getZoom()) / (40075016 * Math.cos((map.getCenter().lat * Math.PI) / 180))
+    return Math.min(140, FIG_M * pxPerM * Math.sin((map.getPitch() * Math.PI) / 180))
+  }
+  const relift = () => { const l = lift(); for (const k of marks.values()) k.m.setOffset([k.ox, k.oy - l]) }
+  map.on('zoom', relift); map.on('pitch', relift)
+  function figs() {
+    ctx.figures?.(shown ? [...marks].map(([id, k]) => { const p = k.m.getLngLat(); return { id, lng: p.lng, lat: p.lat, color: hue(id), a: k.a } }) : [])
+  }
 
   // ---------- întâlnirea ----------
   const meetEl = Object.assign(document.createElement('button'), { type: 'button', className: 'meet' })
@@ -294,7 +311,7 @@ export function createFriends(ctx: Ctx) {
     friends = all.filter(inside)
     for (const [id, k] of marks) if (!friends.some(f => f.user_id === id)) { k.m.remove(); marks.delete(id) }
     friends.forEach(upsert)
-    layout(); zoomed(); drawMeetup()
+    layout(); zoomed(); figs(); drawMeetup()
     if (openF) friends.some(f => f.user_id === openF) ? open(openF, false) : ctx.closeSheet()
     else if (openMeet) openMeetup()
   }
@@ -345,6 +362,7 @@ export function createFriends(ctx: Ctx) {
       else if (msg.type === 'showFriends') {
         shown = msg.payload.visible
         for (const k of marks.values()) k.el.hidden = !shown
+        figs()
         if (!shown && openF) ctx.closeSheet()
         drawMeetup()
       }

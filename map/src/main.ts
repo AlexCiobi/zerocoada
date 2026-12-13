@@ -333,7 +333,7 @@ map.on('load', async () => {
     const l = lamps(places, pathFC.features.filter(f => f.properties?.main).map(f => f.geometry.coordinates))
     map.addSource('ground', { type: 'geojson', data: fc([{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }]) })
     map.addLayer({ id: 'ground', type: 'fill', source: 'ground', paint: { 'fill-color': THEME.ground } })
-    const act = activities(places, pathPts, ring, zones)
+    const act = activities(places, pathLines, ring, zones)
     actPeople = act.people
     map.addSource('decor', { type: 'geojson', data: fc([...fence(ring), ...act.boxes]) })
     models?.setSpots([...trees(places, pathPts, ring, zones, [wheelLL, ...act.centers]), ...outskirts(places, ring), ...l.spots, { lng: wheelLL[0], lat: wheelLL[1], kind: 'wheel' }], ['pine', 'car', 'lamp', 'wheel'])
@@ -436,7 +436,8 @@ map.on('load', async () => {
     report()
     friends = createFriends({ map, db, places: () => places, me: () => me?.getLngLat() ?? null, clock, calm, send, openSheet, closeSheet,
       focus: (at, zoom) => map.easeTo({ center: [at.lng, at.lat], zoom: Math.max(map.getZoom(), zoom), pitch: Math.max(map.getPitch(), 50), duration: calm ? 0 : 1100, easing: ease, padding: sheetPadding() }),
-      route: (coords, name) => showRoute(coords, undefined, name), tag: id => tags.get(id) })
+      route: (coords, name) => showRoute(coords, undefined, name), tag: id => tags.get(id),
+      figures: list => models?.setSpots(list.map(f => ({ ...f, kind: 'friend' })), ['friend']) })
     friends.install()
   }
 })

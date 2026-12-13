@@ -20,7 +20,7 @@ const RESTYLE: Record<string, string> = {
   screen: THEME.steel, siren: THEME.building, drop: THEME.building, tank: THEME.building2, water: THEME.building, cross: THEME.bad, pine: THEME.tree, leaf: THEME.tree,
 }
 const PLACE_KEYS = ['stage-main', 'stage-small', 'bar', 'food', 'wc', 'water', 'topup', 'gate', 'medical', 'station']
-const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 1200, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, person: { max: 12000, scale: 1.6 }, wheel: { max: 1, scale: 1 } }
+const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 1200, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, person: { max: 12000, scale: 1.6 }, wheel: { max: 1, scale: 1 }, friend: { max: 32, scale: 5 } }
 export const modelKey = (p: Place) => (p.type === 'stage' ? (p.id === 'stage-main' ? 'stage-main' : 'stage-small') : p.type)
 
 const Y_UP_TO_Z_UP = new THREE.Matrix4().makeRotationX(Math.PI / 2)
@@ -204,7 +204,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     const n = Math.min(list.length, cfg.max)
     for (let i = 0; i < n; i++) {
       const sp = list[i], [x, y] = xy(sp.lng, sp.lat), sc = (sp.s ?? 1) * cfg.scale
-      tmp.position.set(x, y, 0); tmp.rotation.set(0, 0, (sp.a ?? 0) - (kind === 'person' ? Math.PI / 2 : 0)); tmp.scale.set(sc, sc, (sp.sz ?? sp.s ?? 1) * cfg.scale); tmp.updateMatrix()
+      tmp.position.set(x, y, 0); tmp.rotation.set(0, 0, (sp.a ?? 0) - (kind === 'person' || kind === 'friend' ? Math.PI / 2 : 0)); tmp.scale.set(sc, sc, (sp.sz ?? sp.s ?? 1) * cfg.scale); tmp.updateMatrix()
       for (const im of meshes) {
         im.setMatrixAt(i, tmp.matrix)
         // frunzișul variază ușor de la copac la copac; „paint” ia culoarea obiectului
@@ -244,7 +244,11 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
   const loader = new GLTFLoader()
   const load = (key: string) => loader.loadAsync(`${import.meta.env.BASE_URL}models/${key}.glb`).then(g => { parts.set(key, flatten(g.scene, key)) }, e => console.warn('model', key, e))
   const ready = Promise.all(PLACE_KEYS.map(key => load(key).then(() => { syncPlaces(); map.triggerRepaint() })))
-  Promise.all(Object.keys(DECOR).map(kind => load(kind).then(() => { syncDecor(kind); map.triggerRepaint() })))
+  // prietenii folosesc modelul omului (nu au fișier al lor)
+  Promise.all(Object.keys(DECOR).filter(kind => kind !== 'friend').map(kind => load(kind).then(() => {
+    if (kind === 'person' && parts.has('person')) { parts.set('friend', parts.get('person')!); syncDecor('friend') }
+    syncDecor(kind); map.triggerRepaint()
+  })))
 
   return {
     layer, ready,

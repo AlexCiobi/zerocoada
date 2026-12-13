@@ -218,3 +218,7 @@ body.picking .maplibregl-canvas { cursor: crosshair; }
 .menu::details-content { height: 0; overflow: clip; transition: height 640ms var(--spring-open), content-visibility 640ms allow-discrete; }
 .menu[open]::details-content { height: auto; }
 @media (prefers-reduced-motion: reduce) { .menu::details-content { transition: none; } }
+
+/* prietenii sunt oameni 3D (models.ts): avatarul e doar eticheta mică de deasupra capului */
+.fr .av { width: 26px; height: 26px; font-size: 10px; }
+.fr .av::after { bottom: -6px; width: 6px; height: 6px; margin-left: -3px; }

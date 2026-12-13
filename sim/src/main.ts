@@ -21,6 +21,7 @@ let sentCells = new Map<string, { lng: number; lat: number }>() // ultimele celu
 let tick = 0
 let acc = 0 // minute de festival strânse: cu speed < 60 (ex. 1 = timp real) pasul vine o dată la câteva secunde
 let crowdAt = 0
+let liveAt = 0 // ultima scriere a prietenilor, live.json și a încărcării plecărilor
 let fcKey = '' // prognoza se reface la pornire, la reset, la schimbarea scenariului și la fiecare oră de festival
 async function writeForecast() {
   const key = `${world.scenario}|${Math.floor(world.t / 60)}`
@@ -48,7 +49,10 @@ async function writeOut(st: SimState) {
     sentCells = new Map(crowd.map(c => [c.cell_id, { lng: c.lng, lat: c.lat }]))
     jobs.push(db.from('crowd').upsert([...crowd, ...gone])) // o singură cerere, cu celulele golite la 0
   }
-  if (tick % 5 === 0) {
+  // după ceas, nu după tick: la viteza 1 scriem o dată la 60 de tick-uri (59, 119...), care nu cad niciodată pe multiplu de 5,
+  // deci prietenii și live.json rămâneau înghețați
+  if (Date.now() - liveAt >= 5000) {
+    liveAt = Date.now()
     // câtă lume e și unde (LiveCounts din shared/types.ts): un fișier mic în Storage, fără tabel nou
     const live = new Blob([JSON.stringify(world.live())], { type: 'application/json' })
     jobs.push(db.storage.from('config').upload('live.json', live, { upsert: true, contentType: 'application/json', cacheControl: '0' }))
