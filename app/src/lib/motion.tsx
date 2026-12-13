@@ -105,7 +105,8 @@ function morphFrames(S: Source, D: Rect, corners: number[], curve: ReturnType<ty
     const cx = V.x + V.w / 2, cy = V.y + V.h / 2;
     const ix = (D.w - V.w / k) / 2, iy = (D.h - V.h / k) / 2;
     const rad = corners.map((c) => `${(lerp(S.r, c, Math.min(1, Math.max(0, e))) / k).toFixed(2)}px`).join(' ');
-    const g = Math.min(V.w / S.w, V.h / S.h);
+    // butoanele noastre nu sunt iconițe pline (contur + text): crescute mult arătau ca un inel uriaș peste foaie
+    const g = Math.min(V.w / S.w, V.h / S.h, 1.3);
     const ghost = 1 - smooth(0.03, 0.18, e); // scurt: iconița nu apucă să crească mult (SOS, prieteni)
     const offset = i / N;
     sheet.push({ offset, transform: `translate(${(cx - (k * D.w) / 2 - D.x).toFixed(2)}px, ${(cy - (k * D.h) / 2 - D.y).toFixed(2)}px) scale(${k.toFixed(4)})`, clipPath: `inset(${iy.toFixed(2)}px ${ix.toFixed(2)}px round ${rad})`, opacity: closing ? smooth(0.0, 0.12, e) : 1 });
@@ -122,6 +123,25 @@ function iconGhost(s: Source) {
   g.setAttribute('aria-hidden', 'true');
   document.body.appendChild(g);
   return g;
+}
+/**
+ * Blur-ul sticlei (backdrop-filter) e pe un copil al foii. Cât timp foaia are clip-path / transform / opacity animate,
+ * browserul îi dă copilului doar „fundalul” din interiorul foii: sticla apare transparentă și blur-ul sare la final.
+ * Pe durata morph-ului mutăm blur-ul pe foaia însăși (ea vede pagina de dedesubt), apoi îl dăm înapoi.
+ */
+function liftBlur(el: HTMLElement) {
+  const kids = Array.from(el.querySelectorAll<HTMLElement>('*')).slice(0, 600).filter((n) => { const f = getComputedStyle(n).backdropFilter; return !!f && f !== 'none'; });
+  if (!kids.length) return () => {};
+  const f = getComputedStyle(kids[0]).backdropFilter;
+  const saved = kids.map((k) => k.style.backdropFilter);
+  kids.forEach((k) => { k.style.backdropFilter = 'none'; k.style.setProperty('-webkit-backdrop-filter', 'none'); });
+  el.style.backdropFilter = f;
+  el.style.setProperty('-webkit-backdrop-filter', f);
+  return () => {
+    kids.forEach((k, i) => { k.style.backdropFilter = saved[i]; k.style.removeProperty('-webkit-backdrop-filter'); });
+    el.style.backdropFilter = '';
+    el.style.removeProperty('-webkit-backdrop-filter');
+  };
 }
 const cornersOf = (el: HTMLElement) => radiusOf(el).split(' ').map((v) => parseFloat(v) || 0);
 
@@ -148,7 +168,8 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
   const src = useRef<Source | null>(null);
   const running = useRef<Animation[]>([]);
   const first = useRef(true);
-  const stop = () => { running.current.forEach((a) => a.cancel()); running.current = []; };
+  const unlift = useRef<() => void>(() => {});
+  const stop = () => { running.current.forEach((a) => a.cancel()); running.current = []; unlift.current(); unlift.current = () => {}; };
 
   useEffect(() => {
     if (first.current) { first.current = false; if (!visible) return; }
@@ -173,8 +194,8 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
         const el = node();
         if (!s || !el) {
           setMorph('none');
-          if (el && WEB) setH(el.getBoundingClientRect().height);
-          animate(p, 1, 'open', 0, false).start();
+          if (el && WEB) { setH(el.getBoundingClientRect().height); unlift.current(); unlift.current = liftBlur(el); }
+          animate(p, 1, 'open', 0, false).start(() => { unlift.current(); unlift.current = () => {}; });
           return;
         }
         stop();
@@ -184,6 +205,7 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
         const g = iconGhost(s);
         s.el.style.visibility = 'hidden'; // ca la iOS: locul iconiței rămâne gol cât e aplicația deschisă
         el.style.transformOrigin = '0 0';
+        unlift.current = liftBlur(el);
         const fr = morphFrames(s, D, cornersOf(el), OPEN, false);
         const shade = shadeRef.current as unknown as HTMLElement | null;
         const o = { duration: fr.ms, easing: 'linear', fill: 'both' as const };
@@ -215,6 +237,7 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
         const S = sourceOf(s.el) ?? s; // butonul s-ar fi putut muta (scroll)
         g = iconGhost({ ...S, el: s.el });
         el.style.transformOrigin = '0 0';
+        unlift.current = liftBlur(el);
         const fr = morphFrames(S as Source, D, cornersOf(el), CLOSE, true);
         const shade = shadeRef.current as unknown as HTMLElement | null;
         const o = { duration: fr.ms, easing: 'linear', fill: 'forwards' as const };
@@ -222,6 +245,7 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
         running.current = [geo, g.animate(fr.icon, o), ...(shade ? [shade.animate(fr.shade, o)] : [])];
         geo.finished.then(end, () => {});
       } else {
+        if (el && WEB) { unlift.current(); unlift.current = liftBlur(el); }
         animate(p, 0, 'close', 0, false).start(({ finished }) => finished && end());
       }
     }
