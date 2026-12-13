@@ -105,14 +105,19 @@ function morphFrames(S: Source, D: Rect, corners: number[], curve: ReturnType<ty
   const N = 72;
   const sheet: Keyframe[] = [], icon: Keyframe[] = [], shade: Keyframe[] = [];
   const sx = S.x + S.w / 2, sy = S.y + S.h / 2, dx = D.x + D.w / 2, dy = D.y + D.h / 2;
+  // ce se vede rămâne pe ecran: arcul alunecă pe margine în loc să iasă (marginea = cât are foaia la final, max 8 px)
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const mx = Math.max(0, Math.min(8, D.x, vw - D.x - D.w)), my = Math.max(0, Math.min(8, D.y, vh - D.y - D.h));
+  // sărirea de la capăt poate folosi marginea, dar nu trece de ecran
+  const fit = (c: number, size: number, m: number, max: number) => { const g = Math.max(0, Math.min(m, (max - size) / 2)); return Math.min(max - g - size / 2, Math.max(g + size / 2, c)); };
   for (let i = 0; i <= N; i++) {
     const s = curve.f((curve.T * i) / N);
     const e = i === N ? (closing ? 0 : 1) : closing ? 1 - s : s;
     // drumul e un arc, nu o linie dreaptă: centrul urcă întâi din buton, apoi se arcuiește spre locul foii
     // (Bézier pătratic cu punctul de control sub centrul foii, pe verticala butonului); la închidere, același arc înapoi
     const u = 1 - e;
-    const cx = u * u * sx + 2 * u * e * sx + e * e * dx, cy = u * u * sy + 2 * u * e * dy + e * e * dy;
-    const V = { w: Math.max(1, lerp(S.w, D.w, e)), h: Math.max(1, lerp(S.h, D.h, e)) };
+    const V = { w: Math.min(vw, Math.max(1, lerp(S.w, D.w, e))), h: Math.min(vh, Math.max(1, lerp(S.h, D.h, e))) };
+    const cx = fit(u * u * sx + 2 * u * e * sx + e * e * dx, V.w, mx, vw), cy = fit(u * u * sy + 2 * u * e * dy + e * e * dy, V.h, my, vh);
     const k = Math.max(V.w / D.w, V.h / D.h);
     const ix = (D.w - V.w / k) / 2, iy = (D.h - V.h / k) / 2;
     const rad = corners.map((c) => `${(lerp(S.r, c, Math.min(1, Math.max(0, e))) / k).toFixed(2)}px`).join(' ');
@@ -190,13 +195,15 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
       setMounted(true);
       const s = WEB && !reduce ? takeSource() : null;
       src.current = s;
+      let placed: { top: number; left: number; width: number } | null = null;
       if (kind === 'popover') {
         const W = Dimensions.get('window').width;
         const width = Math.min(W - 16, 414);
         const ref = s ?? { x: W - 60, y: 100, w: 44, h: 44 };
         // meniul se lipește de butonul apăsat: de marginea lui din stânga sau din dreapta, după partea ecranului
         const left = ref.x + ref.w / 2 < W / 2 ? ref.x - 4 : ref.x + ref.w + 4 - width;
-        setAnchor({ top: Math.max(8, ref.y - 4), left: Math.min(Math.max(8, left), W - width - 8), width });
+        placed = { top: Math.max(8, ref.y - 4), left: Math.min(Math.max(8, left), W - width - 8), width };
+        setAnchor(placed);
       }
       if (s) setMorph('hidden');
       Animated.timing(p, { toValue: 1, duration: 260, useNativeDriver: false }).start();
@@ -211,6 +218,10 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
         }
         stop();
         el.style.visibility = '';
+        // meniul la locul lui înainte de măsurare: dacă React n-a apucat să-l mute (prima deschidere, aplicația ocupată),
+        // tot morph-ul se calcula de la locul provizoriu și sărea ~90 px în sus la jumătate (ieșea din ecran)
+        const box = el.parentElement;
+        if (placed && box) Object.assign(box.style, { top: placed.top + 'px', left: placed.left + 'px', width: placed.width + 'px', right: 'auto' });
         const r = el.getBoundingClientRect();
         const D = { x: r.left, y: r.top, w: r.width, h: r.height };
         const g = iconGhost(s);
