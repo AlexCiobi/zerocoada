@@ -89,5 +89,40 @@
     "artist": "Dune Radio",
     "starts_at": "2027-07-11T02:30:00+03:00",
     "ends_at": "2027-07-11T04:00:00+03:00"
+  },
+  {
+    "id": "stage-3-0",
+    "stage_id": "stage-3",
+    "artist": "Saltwater Dub",
+    "starts_at": "2027-07-10T19:30:00+03:00",
+    "ends_at": "2027-07-10T21:00:00+03:00"
+  },
+  {
+    "id": "stage-3-1",
+    "stage_id": "stage-3",
+    "artist": "Lighthouse Static",
+    "starts_at": "2027-07-10T21:15:00+03:00",
+    "ends_at": "2027-07-10T22:45:00+03:00"
+  },
+  {
+    "id": "stage-3-2",
+    "stage_id": "stage-3",
+    "artist": "Mareea (live)",
+    "starts_at": "2027-07-10T23:00:00+03:00",
+    "ends_at": "2027-07-11T00:30:00+03:00"
+  },
+  {
+    "id": "stage-3-3",
+    "stage_id": "stage-3",
+    "artist": "Pebble Machine",
+    "starts_at": "2027-07-11T00:45:00+03:00",
+    "ends_at": "2027-07-11T02:30:00+03:00"
+  },
+  {
+    "id": "stage-3-4",
+    "stage_id": "stage-3",
+    "artist": "Sunrise Protocol",
+    "starts_at": "2027-07-11T02:45:00+03:00",
+    "ends_at": "2027-07-11T05:00:00+03:00"
   }
 ]

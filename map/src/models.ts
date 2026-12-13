@@ -20,7 +20,7 @@ const RESTYLE: Record<string, string> = {
   screen: THEME.steel, siren: THEME.building, drop: THEME.building, tank: THEME.building2, water: THEME.building, cross: THEME.bad, pine: THEME.tree, leaf: THEME.tree,
 }
 const PLACE_KEYS = ['stage-main', 'stage-small', 'bar', 'food', 'wc', 'water', 'topup', 'gate', 'medical', 'station']
-const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 600, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, person: { max: 2500, scale: 1.6 }, wheel: { max: 1, scale: 1 } }
+const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 1200, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, person: { max: 7000, scale: 1.6 }, wheel: { max: 1, scale: 1 } }
 export const modelKey = (p: Place) => (p.type === 'stage' ? (p.id === 'stage-main' ? 'stage-main' : 'stage-small') : p.type)
 
 const Y_UP_TO_Z_UP = new THREE.Matrix4().makeRotationX(Math.PI / 2)

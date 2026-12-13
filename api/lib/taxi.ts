@@ -4,7 +4,7 @@ import { walkMin } from './engine'
 import type { LiveCounts, LngLat, TaxiQuote, TaxiResponse } from '../../shared/types'
 
 /** Zona de îmbarcare (parcarea de lângă Poarta A). Andrei o pune pe hartă cu acest nume. */
-export const TAXI_PICKUP = { name: 'Zona taxi Bolt / Uber (lângă Poarta A)', lng: 28.6171, lat: 43.9579 }
+export const TAXI_PICKUP = { name: 'Zona taxi Bolt / Uber (lângă Poarta A)', lng: 28.6163, lat: 43.959 }
 
 // destinații din jur: km pe drum și minute de mers cu mașina noaptea
 const DEST: Record<string, { name: string; km: number; min: number }> = {

@@ -20,7 +20,9 @@ export interface WorldData { places: Place[]; menu_items: MenuItem[]; lineup: Li
 // out = încă n-a venit; idle = în festival, stă la `spot`
 type State = 'out' | 'idle' | 'walk' | 'queue' | 'leave' | 'gone'
 // unde stă omul când nu are nevoie de nimic
-type Spot = 'stage-main' | 'stage-2' | 'food' | 'bars' | 'chill'
+type Spot = 'stage-main' | 'stage-2' | 'stage-3' | 'food' | 'bars' | 'chill'
+const STAGES: Spot[] = ['stage-main', 'stage-2', 'stage-3']
+const isStage = (s: string) => (STAGES as string[]).includes(s)
 interface Person {
   lng: number; lat: number; thirst: number; hunger: number; bladder: number
   fav: string; u: number; state: State; target: string; arriveAt: number
@@ -90,7 +92,7 @@ export class World {
       this.people.push({
         lng: gate.lng - 0.0006 + this.jitter(0.0002), lat: gate.lat + this.jitter(0.0002),
         thirst: this.rand() * 0.5, hunger: this.rand() * 0.4, bladder: this.rand() * 0.5,
-        fav: stages[this.rand() < 0.65 ? 0 : 1] ?? 'stage-main', u: this.rand(), state: 'out', target: '', arriveAt: 0,
+        fav: ((f) => stages[f < 0.5 ? 0 : f < 0.78 ? 1 : 2] ?? stages[0] ?? 'stage-main')(this.rand()), u: this.rand(), state: 'out', target: '', arriveAt: 0,
         need: null, leaveAt, dest, trip: '', arrive, gate: gate.id, spot: 'chill',
       })
     }
@@ -120,10 +122,10 @@ export class World {
 
   /** unde stă omul acum: la scena lui dacă cântă cineva, altfel la cealaltă scenă, la mâncare, lângă baruri sau la chill */
   pickSpot(p: Person, t: number): Spot {
-    const other = p.fav === 'stage-main' ? 'stage-2' : 'stage-main'
     const r = this.rand()
     if (this.playing(p.fav, t) && r < 0.8) return p.fav as Spot
-    if (this.playing(other, t) && r < 0.55) return other as Spot
+    const others = STAGES.filter(s => s !== p.fav && this.place(s) && this.playing(s, t))
+    if (others.length && r < 0.55) return others[Math.floor(this.rand() * others.length)]
     const h = this.rand()
     return h < 0.35 ? 'food' : h < 0.7 ? 'bars' : 'chill'
   }
@@ -131,7 +133,7 @@ export class World {
   /** o poziție în zona respectivă: publicul stă în fața scenei, restul lângă barurile și tarabele din zonă */
   spotPos(p: Person): { lng: number; lat: number } {
     const s = p.spot
-    if (s === 'stage-main' || s === 'stage-2') {
+    if (isStage(s)) {
       const st = this.place(s)!
       const w = s === 'stage-main' ? 0.0007 : 0.00045
       return { lng: st.lng + this.jitter(w), lat: st.lat - 0.00045 + this.jitter(w * 0.6) }
@@ -225,7 +227,7 @@ export class World {
       if (need) { this.choose(p, need, stare); continue }
 
       // se mută între zone: când începe sau se termină un concert, sau din când în când
-      const atStage = p.spot === 'stage-main' || p.spot === 'stage-2'
+      const atStage = isStage(p.spot)
       const showChanged = (atStage && !this.playing(p.spot, t)) || (!atStage && this.playing(p.fav, t) && this.rand() < 0.25)
       if (showChanged || this.rand() < 0.03) this.moveTo(p, this.pickSpot(p, t))
       else if (atStage && this.rand() < 0.15 && stagePos.has(p.spot)) { const q = this.spotPos(p); p.lng = q.lng; p.lat = q.lat }
@@ -370,7 +372,7 @@ export class World {
       const pos = { lng: r6(p.lng), lat: r6(p.lat) }
       if (p.state === 'queue') return { ...base, ...pos, place_id: p.target, activity: (p.need === 'entry' ? 'gate' : 'queue') as Friend['activity'] }
       if (p.state === 'walk') return { ...base, ...pos, place_id: p.target, activity: 'walk' as const }
-      const stage = p.spot === 'stage-main' || p.spot === 'stage-2'
+      const stage = isStage(p.spot)
       return { ...base, ...pos, place_id: stage ? p.spot : null, activity: (stage ? 'stage' : p.spot) as Friend['activity'] }
     })
   }
@@ -400,7 +402,7 @@ export class World {
   /** Câtă lume e și unde, ACUM. Asta citește AI-ul (config/live.json) ca să răspundă la „câtă lume e la scena mare”. */
   live(): LiveCounts {
     const c = { out: 0, gate: 0, inside: 0, left: 0, walking: 0, queue: 0 }
-    const spots: Record<string, number> = { 'stage-main': 0, 'stage-2': 0, food: 0, bars: 0, chill: 0 }
+    const spots: Record<string, number> = { 'stage-main': 0, 'stage-2': 0, 'stage-3': 0, food: 0, bars: 0, chill: 0 }
     for (const p of this.people) {
       if (p.state === 'out') { c.out++; continue }
       if (p.state === 'gone' || p.state === 'leave') { c.left++; continue }
@@ -416,7 +418,7 @@ export class World {
     return {
       sim_time: now, scale: SCALE, total: this.people.length * SCALE, not_arrived: c.out * SCALE, at_gates: c.gate * SCALE, inside: c.inside * SCALE, left: c.left * SCALE,
       walking: c.walking * SCALE, in_queues: c.queue * SCALE, leaving_30: this.leaving30() * SCALE,
-      stages: (['stage-main', 'stage-2'] as const).map(id => ({ stage_id: id, people: spots[id] * SCALE, artist: lineupArtist(id) })),
+      stages: STAGES.filter(id => this.place(id)).map(id => ({ stage_id: id, people: spots[id] * SCALE, artist: lineupArtist(id) })),
       areas: { food: spots.food * SCALE, bars: spots.bars * SCALE, chill: spots.chill * SCALE },
       places: this.places.filter(p => QUEUE_TYPES.includes(p.type)).map(p => ({ place_id: p.id, queue: this.queues[p.id].length * SCALE, wait_min: r1(this.waitMin(p)) })),
       updated_at: new Date().toISOString(),

@@ -39,7 +39,7 @@ const HINTS: { icon: IconName; text: string }[] = [
 const SOURCE: Record<string, string> = { rapid: 'INSTANT', cache: 'INSTANT', filtru: 'INSTANT', qwen: 'AI', claude: 'AI', salvat: 'OFFLINE' };
 
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Bucharest' });
-const stageName = (id: string) => (id === 'stage-main' ? 'Scena mare' : id === 'stage-2' ? 'Scena 2' : 'Scena');
+const stageName = (id: string) => (id === 'stage-main' ? 'Scena mare' : id === 'stage-2' ? 'Scena 2' : id === 'stage-3' ? 'Scena Plajă' : 'Scena');
 
 type Answer =
   | { s: 'loading'; q: string }

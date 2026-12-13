@@ -5,7 +5,7 @@ import type { Lineup, Scenario } from '../../shared/types'
 
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })
 const mins = (a: string, b: string) => Math.round((new Date(a).getTime() - new Date(b).getTime()) / 60_000)
-const STAGE: Record<string, string> = { 'stage-main': 'scena mare', 'stage-2': 'scena 2' }
+const STAGE: Record<string, string> = { 'stage-main': 'scena mare', 'stage-2': 'scena 2', 'stage-3': 'scena plajă' }
 
 /** acum: răspunsul gata scris pentru „cine cântă / cât mai durează”, fără model. */
 export type Situatie = { scenario: Scenario; text: string; sets: Lineup[]; acum: string }

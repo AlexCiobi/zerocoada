@@ -19,7 +19,7 @@ async function places(): Promise<Place[]> {
   placesCache = { at: Date.now(), v: (data ?? []) as Place[] }
   return placesCache.v
 }
-const STAGE: Record<string, string> = { 'stage-main': 'scena mare', 'stage-2': 'scena 2' }
+const STAGE: Record<string, string> = { 'stage-main': 'scena mare', 'stage-2': 'scena 2', 'stage-3': 'scena plajă' }
 
 /** „e la scena mare”, „stă la coadă la Bar 2”, „merge spre Toaleta 4”... */
 export async function whereText(f: Friend): Promise<string> {

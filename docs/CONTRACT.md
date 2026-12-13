@@ -6,7 +6,7 @@ Doar Alexandru modifică acest fișier, `shared/types.ts`, `shared/schema.sql` �
 Toată lumea ia ora din `sim_state.sim_time`, nu din ceasul telefonului. Noaptea de festival începe la `2027-07-10 20:00`, ora României, și ține până la `2027-07-11 07:00`. Toate orele din bază sunt `timestamptz` și se afișează în ora României. Simulatorul avansează cu 1 minut de festival pe secundă reală (viteza x60). Programul artiștilor, trenurile, orele de ridicare, `eta` și estimările folosesc ora aceasta.
 
 ## 2. Id-uri și valori fixe
-- **Locuri:** `bar-1`..`bar-6`, `food-1`..`food-4`, `wc-1`..`wc-4`, `water-1`..`water-3`, `topup-1`..`topup-2`, `gate-a`..`gate-c`, `med-1`, `stage-main`, `stage-2`, `station`. Le desenează Andrei în `shared/data/places.geojson`.
+- **Locuri:** `bar-1`..`bar-10`, `food-1`..`food-8`, `wc-1`..`wc-7`, `water-1`..`water-5`, `topup-1`..`topup-3`, `gate-a`..`gate-c`, `med-1`..`med-2`, `stage-main`, `stage-2`, `stage-3` (Scena Plajă), `station` (13 dec: festivalul mărit de 1,75 ori, locurile noi în zona `stage2`). Le desenează Andrei în `shared/data/places.geojson`.
 - **Produse:** `cola`, `fanta`, `apa`, `bere`, `pizza`, `burger`, `shaorma`, `hotdog`, `cartofi`.
 - **Zone:** `main`, `stage2`, `food`, `entrance`. Fiecare loc are o zonă. Zona unui om este zona locului cel mai apropiat de el.
 - **Destinații de transport:** text liber = capătul de linie (ex. `Mangalia`, `Constanța`, `Aeroport Otopeni`). Navetele festivalului au `gara`. Căutarea se face după `stops[].slug` (fără diacritice), nu după `destination`.

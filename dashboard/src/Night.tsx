@@ -7,7 +7,7 @@ const START = Date.parse('2027-07-10T20:00:00+03:00')
 const END = Date.parse('2027-07-11T07:00:00+03:00')
 const pct = (iso: string) => Math.min(100, Math.max(0, ((Date.parse(iso) - START) / (END - START)) * 100))
 const HOURS = [20, 22, 0, 2, 4, 6].map((h, i) => ({ h, at: ((i * 2) / 11) * 100 }))
-const STAGES: [string, string][] = [['stage-main', 'Scena mare'], ['stage-2', 'Scena 2']]
+const STAGES: [string, string][] = [['stage-main', 'Scena mare'], ['stage-2', 'Scena 2'], ['stage-3', 'Scena Plajă']]
 
 const MOCK_LINEUP: Lineup[] = [
   { id: 'm1', stage_id: 'stage-main', artist: 'Deschidere', starts_at: '2027-07-10T20:30:00+03:00', ends_at: '2027-07-10T21:30:00+03:00' },

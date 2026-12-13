@@ -171,8 +171,8 @@ export function trees(places: Place[], pathPts: number[][], ring: number[][], zo
   const far = (x: number, y: number, pts: XY[], m: number) => pts.every(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 > m * m)
   const xs = R.map(q => q[0]), ys = R.map(q => q[1]), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, spots: XY[] = []
-  const groves = Array.from({ length: 12 }, () => [x0 + rnd() * (x1 - x0), y0 + rnd() * (y1 - y0)])
-  for (let i = 0; i < 1600 && spots.length < 170; i++) {
+  const groves = Array.from({ length: 22 }, () => [x0 + rnd() * (x1 - x0), y0 + rnd() * (y1 - y0)])
+  for (let i = 0; i < 4000 && spots.length < 330; i++) {
     const g = groves[i % groves.length], x = g[0] + (rnd() - 0.5) * 40, y = g[1] + (rnd() - 0.5) * 30
     if (inRing(x, y, R) && far(x, y, P, 34) && far(x, y, A, 10) && !Z.some(z => inRing(x, y, z))) spots.push([x, y])
   }
@@ -182,7 +182,7 @@ export function trees(places: Place[], pathPts: number[][], ring: number[][], zo
 }
 
 // reperul festivalului: roata mare, în planul est-vest ca s-o vezi din unghiul de pornire
-export const WHEEL_AT: XY = [425, -24] // metri față de Poarta A
+export const WHEEL_AT: XY = [744, -42] // metri față de Poarta A (festivalul mărit de 1,75 ori, 13 dec)
 // în afara gardului: parcarea lângă gară, ca festivalul să aibă scară
 export function outskirts(places: Place[], ring: number[][]): Spot[] {
   const rnd = rng(23), F = frame(anchor(places)), R = ring.map(q => F.xy(q[0], q[1])), out: Spot[] = []
@@ -252,7 +252,8 @@ export function beams(places: Place[], t: number): Feature<Point>[] {
 // mulțimea (siluete minimaliste: corp + cap), pusă unde stă lumea în realitate:
 // - la coadă, în șir în fața tejghelei (din queues); - publicul în evantaiul din fața scenelor;
 // - restul pe alei, lângă celula din tabela crowd. Culoarea: gri-lavandă → roz (--hot) unde e aglomerat.
-const PER_FIG = 5
+// o siluetă = un om simulat (= SCALE oameni reali); mai des arăta gol
+const PER_FIG = 1
 type Cell = { cell_id?: string; lng: number; lat: number; people: number }
 type QueueInfo = { people: number; wait_min: number }
 const mix = (a: number[], b: number[], t: number) => '#' + a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, t))).toString(16).padStart(2, '0')).join('')
@@ -293,7 +294,7 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
     const near = cells.filter(cl => meters(cl.lng, cl.lat, st) < R * 1.1)
     near.forEach(cl => used.add(cl))
     const people = near.reduce((t, cl) => t + cl.people, 0)
-    const n = Math.min(big ? 520 : 240, Math.round(people / PER_FIG))
+    const n = Math.min(big ? 1600 : 800, Math.round(people / PER_FIG))
     const color = mix(CALM, HOT, people / (big ? 1800 : 700)), rnd = seeded(st.id)
     for (let i = 0; i < n; i++) {
       const ang = Math.PI / 2 + rnd() * Math.PI, d = (0.12 + 0.88 * Math.pow(rnd(), 1.6)) * R // aproape de scenă e mai plin
@@ -307,13 +308,23 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
   const cum = (l: number[][]) => { let c = cums.get(l); if (!c) { c = [0]; for (let i = 1; i < l.length; i++) c.push(c[i - 1] + meters(l[i][0], l[i][1], { lng: l[i - 1][0], lat: l[i - 1][1] })); cums.set(l, c) } return c }
   for (const cl of cells) {
     if (used.has(cl)) continue
-    const n = Math.min(14, Math.round(cl.people / (PER_FIG * 2)))
+    const n = Math.min(60, Math.round(cl.people / PER_FIG))
     if (!n) continue
     const near = lines.filter(l => l.some(q => meters(q[0], q[1], cl) < 20))
     if (!near.length) continue
     const key = cl.cell_id ?? cl.lng + ',' + cl.lat
     const color = mix(CALM, HOT, (cl.people - 80) / 100), rnd = seeded(key)
-    for (let i = 0; i < n; i++) {
+    // o parte stă în grupuri de 2-5 lângă alee (vorbesc, beau), cu fața spre centrul grupului
+    const still = Math.floor(n * 0.4)
+    for (let i = 0; i < still;) {
+      const size = Math.min(still - i, 2 + Math.floor(rnd() * 4)), gl = cl.lng + (rnd() - 0.5) * 22 * S * kx, gt = cl.lat + (rnd() - 0.5) * 22 * S * ky
+      for (let j = 0; j < size; j++, i++) {
+        const ang = (j / size) * Math.PI * 2 + rnd() * 0.4, rr = (0.7 + size * 0.15) * S
+        const lng = gl + Math.cos(ang) * rr * kx, lat = gt + Math.sin(ang) * rr * ky
+        if (!inStand(lng, lat)) figure(key + ':g' + i, lng, lat, color, 0.85 + rnd() * 0.3, ang + Math.PI)
+      }
+    }
+    for (let i = still; i < n; i++) {
       const l = near[Math.floor(rnd() * near.length)], c = cum(l)
       let j = 0; l.forEach((q, k) => { if (meters(q[0], q[1], cl) < meters(l[j][0], l[j][1], cl)) j = k })
       const walk: Walk = { line: l, s0: c[j] + (rnd() - 0.5) * 16, v: (1 + rnd() * 0.5) * (rnd() < 0.5 ? -1 : 1), off: (rnd() - 0.5) * 3 }

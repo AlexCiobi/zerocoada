@@ -27,7 +27,7 @@ const n = (x: number) => x.toLocaleString('ro-RO')
 const om = (x: number) => `${n(x)}${x % 100 >= 20 || (x % 100 === 0 && x > 0) ? ' de' : ''} oameni`
 const NAME: Record<string, string> = { bar: 'Bar', food: 'Mâncare', wc: 'Toaleta', water: 'Apă', topup: 'Încărcare', gate: 'Poarta' }
 const pname = (id: string) => { const [k, v] = id.split('-'); return NAME[k] ? `${NAME[k]} ${v.toUpperCase()}` : id }
-const STAGE: Record<string, string> = { 'stage-main': 'scena mare', 'stage-2': 'scena 2' }
+const STAGE: Record<string, string> = { 'stage-main': 'scena mare', 'stage-2': 'scena 2', 'stage-3': 'scena plajă' }
 const stageLine = (s: LiveCounts['stages'][number]) => `${STAGE[s.stage_id] ?? s.stage_id}: ${om(s.people)}${s.artist ? ` (cântă ${s.artist})` : ' (pauză)'}`
 
 /** Paragraful pentru prompt. */
