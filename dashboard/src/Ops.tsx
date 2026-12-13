@@ -106,6 +106,7 @@ function AlertsPane({ alerts, setAlerts, sos, setSos, places }: {
             <div key={g.key} className="row">
               <div className="grow">
                 <div className="name">{REPORT_KINDS.find(k => k.id === g.kind)?.label ?? g.kind} la {name(g.place_id)}</div>
+                {g.texts.map((t, i) => <div key={i} className="quote">„{t}”</div>)}
                 <div className="sub">{g.people} {g.people === 1 ? 'om' : 'oameni'} din 5{g.spam > 0 ? ` · ${g.spam} raportări repetate ignorate` : ''}</div>
               </div>
               <div className="meter" aria-hidden="true"><i style={{ width: `${Math.min(100, (g.people / 5) * 100)}%` }} /></div>
@@ -118,7 +119,7 @@ function AlertsPane({ alerts, setAlerts, sos, setSos, places }: {
 }
 
 /** Raportările care nu sunt încă alertă, grupate pe loc + problemă: câți oameni DIFERIȚI, în ultimele 10 min de festival. */
-type Pending = { key: string; place_id: string; kind: ReportKind; people: number; spam: number }
+type Pending = { key: string; place_id: string; kind: ReportKind; people: number; spam: number; texts: string[] }
 function usePending(): Pending[] {
   const [list, setList] = useState<Pending[]>([])
   useEffect(() => {
@@ -127,14 +128,15 @@ function usePending(): Pending[] {
     const load = async () => {
       const st = await db!.from('sim_state').select('sim_time').eq('id', 1).maybeSingle()
       const now = st.data?.sim_time ? new Date(st.data.sim_time).getTime() : Date.now()
-      const { data } = await db!.from('reports').select('user_id,place_id,kind,created_at').is('alert_id', null).gte('created_at', new Date(now - 10 * 60_000).toISOString()).limit(500)
-      const g = new Map<string, { place_id: string; kind: ReportKind; users: Set<string>; n: number }>()
-      for (const r of (data ?? []) as { user_id: string | null; place_id: string; kind: ReportKind }[]) {
+      const { data } = await db!.from('reports').select('user_id,place_id,kind,text,created_at').is('alert_id', null).gte('created_at', new Date(now - 10 * 60_000).toISOString()).limit(500)
+      const g = new Map<string, { place_id: string; kind: ReportKind; users: Set<string>; n: number; texts: string[] }>()
+      for (const r of (data ?? []) as { user_id: string | null; place_id: string; kind: ReportKind; text: string | null }[]) {
         const k = `${r.place_id}|${r.kind}`
-        const e = g.get(k) ?? { place_id: r.place_id, kind: r.kind, users: new Set<string>(), n: 0 }
+        const e = g.get(k) ?? { place_id: r.place_id, kind: r.kind, users: new Set<string>(), n: 0, texts: [] as string[] }
+        if (r.kind === 'other' && r.text && !e.texts.includes(r.text)) e.texts.push(r.text)
         e.users.add(r.user_id ?? `anon-${e.n}`); e.n++; g.set(k, e)
       }
-      if (!stop) setList([...g.entries()].map(([key, e]) => ({ key, place_id: e.place_id, kind: e.kind, people: e.users.size, spam: e.n - e.users.size })).sort((a, b) => b.people - a.people).slice(0, 6))
+      if (!stop) setList([...g.entries()].map(([key, e]) => ({ key, place_id: e.place_id, kind: e.kind, people: e.users.size, spam: e.n - e.users.size, texts: e.texts })).sort((a, b) => b.people - a.people).slice(0, 6))
     }
     load(); const t = setInterval(load, 5000)
     return () => { stop = true; clearInterval(t) }

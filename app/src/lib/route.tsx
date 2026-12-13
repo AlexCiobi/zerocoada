@@ -103,7 +103,7 @@ export function RouteProvider({ children }: { children: ReactNode }) {
         if (action === 'report') {
           if (!user) return;
           try {
-            const r = await report({ user_id: user.id, place_id, kind: msg.payload.kind ?? 'other' });
+            const r = await report({ user_id: user.id, place_id, kind: msg.payload.kind ?? 'other', ...(msg.payload.text ? { text: msg.payload.text.slice(0, 200) } : {}) });
             flash(r.duplicate ? 'Ai raportat deja, mulțumim' : r.alert_id ? 'Raportat, echipa e anunțată' : 'Raportat, mulțumim');
           } catch {
             flash('Nu am putut trimite raportarea');

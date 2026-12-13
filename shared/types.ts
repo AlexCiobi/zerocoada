@@ -59,10 +59,7 @@ export type Queue = {
 // ---------- cozi: de unde vine cifra (CONTRACT §14) ----------
 /** camera = citire de cameră proaspătă; sim = simulatorul, proaspăt; none = nu avem o estimare de încredere. */
 export type QueueSrc = 'camera' | 'sim' | 'none'
-/** O citire de cameră contează atât, în timp real. După aceea o înlocuiește simulatorul. */
-export const CAMERA_TTL_SEC = 90
-/** Cât poate fi de veche (timp real) ultima scriere a simulatorului: la viteza 1 scrie o dată pe minut. */
-export const simTtlSec = (speed: number) => Math.max(120, Math.ceil(2.5 * 60 / Math.max(1, speed || 60)))
+// Pragurile (timp real): camera 90 s; simulatorul max(120 s, 2,5 × 60 / speed s). Sunt în api/lib/cozi.ts și în trigger-ul din shared/migrations/cozi-camera.sql.
 export type SensorRequest = { place_id: string; people: number; lo?: number; hi?: number; source?: 'camera' }
 export type SensorResponse = { ok: boolean; wait_min: number }
 export type CrowdCell = { cell_id: string; lng: number; lat: number; people: number; updated_at: string }
@@ -210,7 +207,7 @@ export type FromMapMessage =
   | Msg<'ready'>
   | Msg<'positionChanged', LngLat>
   | Msg<'placeClicked', { place_id: string }>
-  | Msg<'placeAction', { place_id: string; action: 'go' | 'order' | 'report'; kind?: ReportKind }>
+  | Msg<'placeAction', { place_id: string; action: 'go' | 'order' | 'report'; kind?: ReportKind; text?: string }>
   | Msg<'placeOpened', { place_id: string }>
   | Msg<'placeClosed'>
   | Msg<'friendClicked', { user_id: string }>

@@ -237,3 +237,9 @@ body.picking .maplibregl-canvas { cursor: crosshair; }
 .rep button:hover { background: rgba(255,255,255,.07); }
 .rep button:active { transform: scale(.96); }
 .rep button.sent { background: rgba(0,224,90,.16); color: #00E05A; }
+
+.rep-in { display: block; width: 100%; box-sizing: border-box; resize: none; margin: 0 0 8px; padding: 12px; border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.25); color: #fff; font: inherit; font-size: 16px; outline: none; }
+.rep-in:focus { border-color: rgba(0,224,90,.5); }
+.rep .rep-send { text-align: center; background: rgba(0,224,90,.16); color: #00E05A; }
+.rep .rep-send:disabled { opacity: .4; cursor: default; }

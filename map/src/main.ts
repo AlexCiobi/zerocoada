@@ -289,6 +289,19 @@ function openReport(btn: HTMLElement, id: string) {
   rep = el
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')))
   el.querySelectorAll<HTMLButtonElement>('[data-k]').forEach(o => o.addEventListener('click', () => {
+    if (o.dataset.k === 'other') {
+      // Altă problemă: omul scrie ce e, apoi trimite.
+      el.innerHTML = `<p class="rep-t">Ce nu merge la ${esc(p.name)}?</p><textarea class="rep-in" maxlength="200" rows="3" placeholder="Scrie pe scurt, ex: s-a spart un pahar"></textarea><button type="button" class="rep-send" disabled>Trimite</button>`
+      const ta = el.querySelector<HTMLTextAreaElement>('textarea')!, go = el.querySelector<HTMLButtonElement>('.rep-send')!
+      ta.focus()
+      ta.addEventListener('input', () => { go.disabled = ta.value.trim().length < 3 })
+      go.addEventListener('click', () => {
+        send({ type: 'placeAction', payload: { place_id: id, action: 'report', kind: 'other', text: ta.value.trim().slice(0, 200) } })
+        go.classList.add('sent'); go.textContent = 'Trimis'
+        setTimeout(closeReport, 400)
+      })
+      return
+    }
     send({ type: 'placeAction', payload: { place_id: id, action: 'report', kind: o.dataset.k as RKind } })
     o.classList.add('sent')
     setTimeout(closeReport, 220)
