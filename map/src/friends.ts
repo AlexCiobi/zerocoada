@@ -58,7 +58,8 @@ export function createFriends(ctx: Ctx) {
   const clock = () => local ? anchor + performance.now() - t0 : ctx.clock()
   let openF: string | null = null, openMeet = false
   let picking = false, suggestion: string | null = null
-  const marks = new Map<string, { m: maplibregl.Marker; el: HTMLButtonElement; lb: HTMLElement; from: LngLat; to: LngLat; t0: number }>()
+  // path/cum: drumul pe alei pe care merge avatarul acum (metri cumulați), dur: cât durează în ms reale
+  const marks = new Map<string, { m: maplibregl.Marker; el: HTMLButtonElement; lb: HTMLElement; to: LngLat; path: Coord[]; cum: number[]; t0: number; dur: number }>()
   const placeOf = (id: string | null) => id ? ctx.places().find(p => p.id === id) ?? null : null
 
   // ---------- unde e fiecare ----------
@@ -86,7 +87,9 @@ export function createFriends(ctx: Ctx) {
 
   // ---------- avatarele ----------
   function upsert(f: Here) {
-    const to = { lng: f.lng, lat: f.lat }
+    // pe drum, simulatorul îl lasă pe loc până ajunge: îl ducem noi spre locul unde merge
+    const dest = f.activity === 'walk' ? placeOf(f.place_id) : null
+    const to = dest ? { lng: dest.lng, lat: dest.lat } : { lng: f.lng, lat: f.lat }
     let k = marks.get(f.user_id)
     if (!k) {
       const el = Object.assign(document.createElement('button'), { type: 'button', className: 'fr' })
@@ -94,11 +97,16 @@ export function createFriends(ctx: Ctx) {
       el.addEventListener('click', e => { e.stopPropagation(); open(f.user_id) })
       const pin = Object.assign(document.createElement('div'), { className: 'pin' }); pin.append(el)
       const m = new maplibregl.Marker({ element: pin, anchor: 'bottom', subpixelPositioning: true }).setLngLat(to).addTo(map)
-      k = { m, el, lb: el.querySelector('.lb') as HTMLElement, from: to, to, t0: 0 }
+      k = { m, el, lb: el.querySelector('.lb') as HTMLElement, to, path: [], cum: [], t0: 0, dur: 0 }
       marks.set(f.user_id, k)
     } else if (meters(k.to, to) > 0.5) {
-      // alunecă până la poziția nouă, nu sare
-      k.from = k.m.getLngLat(); k.to = to; k.t0 = performance.now()
+      // merge pe alei până la poziția nouă, cu pas de om (1,25 m/s = 75 m pe minut, ca în engine), nu sare
+      const from = k.m.getLngLat(), d = meters(from, to)
+      k.path = d < 12 ? [[from.lng, from.lat], [to.lng, to.lat]] : walkRoute(from, to)
+      k.cum = [0]; for (let i = 1; i < k.path.length; i++) k.cum.push(k.cum[i - 1] + meters({ lng: k.path[i - 1][0], lat: k.path[i - 1][1] }, { lng: k.path[i][0], lat: k.path[i][1] }))
+      // shortcut: pasul presupune simulatorul la viteza 1; la viteză mai mare o poziție nouă pornește drumul din locul unde a ajuns
+      k.dur = Math.max(800, Math.min(90_000, (k.cum[k.cum.length - 1] / 1.25) * 1000))
+      k.to = to; k.t0 = performance.now()
       if (ctx.calm) k.m.setLngLat(to); else tween()
     }
     k.el.classList.toggle('stale', stale(f))
@@ -114,8 +122,10 @@ export function createFriends(ctx: Ctx) {
       let busy = false
       for (const k of marks.values()) {
         if (!k.t0) continue
-        const t = Math.min(1, (now - k.t0) / 1200), e = 1 - Math.pow(1 - t, 3)
-        k.m.setLngLat([k.from.lng + (k.to.lng - k.from.lng) * e, k.from.lat + (k.to.lat - k.from.lat) * e])
+        const t = Math.min(1, (now - k.t0) / k.dur), L = k.cum[k.cum.length - 1], u = L * t
+        let i = 1; while (i < k.cum.length - 1 && k.cum[i] < u) i++
+        const a = k.path[i - 1], b = k.path[i], f = (u - k.cum[i - 1]) / ((k.cum[i] - k.cum[i - 1]) || 1)
+        k.m.setLngLat(b ? [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f] : [k.to.lng, k.to.lat])
         if (t < 1) busy = true; else k.t0 = 0
       }
       if (busy) raf = requestAnimationFrame(step)
