@@ -404,10 +404,12 @@ map.on('load', async () => {
       const box = { l: 8, t: INSET.top + 8, r: c.clientWidth - 8, b: c.clientHeight - INSET.bottom - 8 }
       if (box.r - box.l < 50 || box.b - box.t < 50) return
       let best = { center: map.getCenter(), zoom: -1, bearing: 0 }
-      // alegem rotirea la care festivalul iese cel mai mare (pe telefon: latura lungă pe înălțime)
+      // privim din dreapta Porții A (cum intri, puțin spre sud) spre centrul festivalului: se vede clar că e 3D, fără să fie agresiv
+      const gA = places.find(p => p.id === 'gate-a'), cx = ll.reduce((s, q) => s + q[0], 0) / ll.length, cy = ll.reduce((s, q) => s + q[1], 0) / ll.length
+      const view = gA ? (Math.atan2((cx - gA.lng) * Math.cos((cy * Math.PI) / 180), cy - gA.lat) * 180) / Math.PI - 27 : 0
       // pe telefon înclinăm mai puțin: la 55° adâncimea se turtește și festivalul umple doar o fâșie din înălțime
       const pitch = c.clientWidth < c.clientHeight ? 50 : 55
-      for (let bearing = -90; bearing <= 90; bearing += 15) {
+      for (const bearing of [view]) {
       map.jumpTo({ center: ll[0], zoom: 15, pitch, bearing })
       for (let i = 0; i < 8; i++) {
         const xy = ll.map(q => map.project(q)), xs = xy.map(p => p.x), ys = xy.map(p => p.y)

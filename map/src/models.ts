@@ -20,7 +20,7 @@ const RESTYLE: Record<string, string> = {
   screen: THEME.steel, siren: THEME.building, drop: THEME.building, tank: THEME.building2, water: THEME.building, cross: THEME.bad, pine: THEME.tree, leaf: THEME.tree,
 }
 const PLACE_KEYS = ['stage-main', 'stage-small', 'bar', 'food', 'wc', 'water', 'topup', 'gate', 'medical', 'station']
-const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 1200, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, person: { max: 12000, scale: 1.6 }, wheel: { max: 1, scale: 1 }, friend: { max: 32, scale: 5 } }
+const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 1200, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, person: { max: 12000, scale: 1.6 }, wheel: { max: 1, scale: 1 }, friend: { max: 32, scale: 1.75 } }
 export const modelKey = (p: Place) => (p.type === 'stage' ? (p.id === 'stage-main' ? 'stage-main' : 'stage-small') : p.type)
 
 const Y_UP_TO_Z_UP = new THREE.Matrix4().makeRotationX(Math.PI / 2)
@@ -199,11 +199,22 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     if (!meshes) {
       meshes = parts.get(kind)!.map(({ geo, mat }) => {
         const tinted = mat.name === 'paint' || mat.name === 'leaf' || mat.name === 'pine'
-        const mt = tinted ? refine(Object.assign(mat.clone(), { userData: {} })) : mat
+        // prietenii: tricoul în culoarea lor, fără umbră (strălucește), ca să-i găsești în mulțime
+        const mt = kind === 'friend' && mat.name === 'paint' ? new THREE.MeshBasicMaterial({ color: '#ffffff' }) : tinted ? refine(Object.assign(mat.clone(), { userData: {} })) : mat
         if (mat.name === 'paint') mt.color.set('#ffffff') // culoarea vine pe fiecare instanță
         const im = new THREE.InstancedMesh(geo, mt, cfg.max); im.frustumCulled = false; im.userData.tinted = tinted; im.userData.leaf = mat.name !== 'paint'
         world.add(im); return im
       })
+      if (kind === 'friend') {
+        // halo pe jos în culoarea prietenului (aditiv, moale), sub figură
+        const c = document.createElement('canvas'); c.width = c.height = 64
+        const g = c.getContext('2d')!, gr = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+        gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)')
+        g.fillStyle = gr; g.fillRect(0, 0, 64, 64)
+        const halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.4, 3.4).translate(0, 0, 0.04), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), cfg.max)
+        halo.frustumCulled = false; halo.userData.tinted = true; halo.userData.leaf = false
+        world.add(halo); meshes.push(halo)
+      }
       decor.set(kind, meshes)
     }
     const n = Math.min(list.length, cfg.max)

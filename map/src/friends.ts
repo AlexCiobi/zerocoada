@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Place, LngLat, Coord, Friend, Meetup, ToMapMessage, FromMapMessage } from '../../shared/types'
 import type { Feature } from 'geojson'
 import { THEME } from './theme'
+import paths from '../../shared/data/paths.json'
 import { walkMin, route as walkRoute, meetSpot } from '../../engine'
 
 /** Un prieten care e acum în festival și își arată poziția. */
@@ -89,11 +90,38 @@ export function createFriends(ctx: Ctx) {
   }
   const status = (f: Here) => stale(f) ? `acum ${ago(f)} min, ${where(f)}` : where(f)
 
+  // ---------- unde stă figura pe hartă ----------
+  // Poziția din simulator poate fi oriunde (tufișuri, alt plan al festivalului): figura stă doar unde stă lumea.
+  // La scenă: în public, în fața ei. La un stand: pe alee, în fața lui. Altfel: pe cea mai apropiată alee.
+  const SEGS = paths.features.flatMap(f => f.geometry.coordinates.slice(1).map((q, i) => [f.geometry.coordinates[i], q]))
+  function onPath(ll: LngLat): LngLat {
+    const kx = Math.cos((ll.lat * Math.PI) / 180)
+    let best = ll, bd = Infinity
+    for (const [a, b] of SEGS) {
+      const dx = (b[0] - a[0]) * kx, dy = b[1] - a[1], L = dx * dx + dy * dy
+      const t = L ? Math.max(0, Math.min(1, (((ll.lng - a[0]) * kx) * dx + (ll.lat - a[1]) * dy) / L)) : 0
+      const p = { lng: a[0] + (b[0] - a[0]) * t, lat: a[1] + (b[1] - a[1]) * t }, d = ((p.lng - ll.lng) * kx) ** 2 + (p.lat - ll.lat) ** 2
+      if (d < bd) { bd = d; best = p }
+    }
+    return best
+  }
+  const seed = (id: string) => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h }
+  function settle(id: string, p: Place | null, raw: LngLat): LngLat {
+    const h = seed(id), kx = 1 / (111320 * Math.cos(((p ?? raw).lat * Math.PI) / 180)), ky = 1 / 111320
+    if (p?.type === 'stage') {
+      // scenele privesc spre vest: publicul e la vest de ele, în evantai
+      const big = p.id === 'stage-main', r = (big ? 38 : 22) + (h % (big ? 40 : 18)), a = Math.PI + (((h >>> 6) % 100) / 100 - 0.5) * 1.3
+      return { lng: p.lng + Math.cos(a) * r * kx, lat: p.lat + Math.sin(a) * r * ky }
+    }
+    const q = onPath(p ?? raw), side = ((h >>> 3) % 2 ? 1 : -1) * 1.4 // puțin într-o parte a aleii, nu exact pe mijloc
+    return { lng: q.lng + side * kx * 0.7, lat: q.lat + side * ky * 0.7 }
+  }
+
   // ---------- avatarele ----------
   function upsert(f: Here) {
     // pe drum, simulatorul îl lasă pe loc până ajunge: îl ducem noi spre locul unde merge
     const dest = f.activity === 'walk' ? placeOf(f.place_id) : null
-    const to = dest ? { lng: dest.lng, lat: dest.lat } : { lng: f.lng, lat: f.lat }
+    const to = settle(f.user_id, dest ?? spot(f), { lng: f.lng, lat: f.lat })
     let k = marks.get(f.user_id)
     if (!k) {
       const el = Object.assign(document.createElement('button'), { type: 'button', className: 'fr' })
@@ -106,7 +134,8 @@ export function createFriends(ctx: Ctx) {
     } else if (meters(k.to, to) > 0.5) {
       // merge pe alei până la poziția nouă, cu pas de om (1,25 m/s = 75 m pe minut, ca în engine), nu sare
       const from = k.m.getLngLat(), d = meters(from, to)
-      k.path = d < 12 ? [[from.lng, from.lat], [to.lng, to.lat]] : walkRoute(from, to)
+      // pe alei, chiar și pe distanțe scurte (în linie dreaptă tăia prin tufișuri); în publicul scenei, direct
+      k.path = d < 4 ? [[from.lng, from.lat], [to.lng, to.lat]] : walkRoute(from, to)
       k.cum = [0]; for (let i = 1; i < k.path.length; i++) k.cum.push(k.cum[i - 1] + meters({ lng: k.path[i - 1][0], lat: k.path[i - 1][1] }, { lng: k.path[i][0], lat: k.path[i][1] }))
       // shortcut: pasul presupune simulatorul la viteza 1; la viteză mai mare o poziție nouă pornește drumul din locul unde a ajuns
       k.dur = Math.max(800, Math.min(90_000, (k.cum[k.cum.length - 1] / 1.25) * 1000))

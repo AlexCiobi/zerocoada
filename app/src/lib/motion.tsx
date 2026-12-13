@@ -115,9 +115,13 @@ function morphFrames(S: Source, D: Rect, corners: number[], curve: ReturnType<ty
     const e = i === N ? (closing ? 0 : 1) : closing ? 1 - s : s;
     // drumul e un arc, nu o linie dreaptă: centrul urcă întâi din buton, apoi se arcuiește spre locul foii
     // (Bézier pătratic cu punctul de control sub centrul foii, pe verticala butonului); la închidere, același arc înapoi
-    const u = 1 - e;
-    const V = { w: Math.min(vw, Math.max(1, lerp(S.w, D.w, e))), h: Math.min(vh, Math.max(1, lerp(S.h, D.h, e))) };
-    const cx = fit(u * u * sx + 2 * u * e * sx + e * e * dx, V.w, mx, vw), cy = fit(u * u * sy + 2 * u * e * dy + e * e * dy, V.h, my, vh);
+    // același arc ca înainte (Bézier cu punctul de control sub foaie, pe verticala butonului): pe orizontală merge e², pe verticală 2e − e².
+    // Interpolăm marginile, nu centrul + mărimea: un amestec de două dreptunghiuri de pe ecran rămâne pe ecran, deci arcul e curat, fără să-l
+    // împingem de margini cadru cu cadru. Sărirea de la capăt (e în afara 0..1) e liniară și „fit” o ține în ecran.
+    const ex = e < 0 || e > 1 ? e : e * e, ey = e < 0 || e > 1 ? e : e * (2 - e);
+    const L = lerp(S.x, D.x, ex), R = lerp(S.x + S.w, D.x + D.w, ex), T = lerp(S.y, D.y, ey), B = lerp(S.y + S.h, D.y + D.h, ey);
+    const V = { w: Math.min(vw, Math.max(1, R - L)), h: Math.min(vh, Math.max(1, B - T)) };
+    const cx = fit((L + R) / 2, V.w, mx, vw), cy = fit((T + B) / 2, V.h, my, vh);
     const k = Math.max(V.w / D.w, V.h / D.h);
     const ix = (D.w - V.w / k) / 2, iy = (D.h - V.h / k) / 2;
     const rad = corners.map((c) => `${(lerp(S.r, c, Math.min(1, Math.max(0, e))) / k).toFixed(2)}px`).join(' ');
