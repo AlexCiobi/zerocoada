@@ -18,8 +18,8 @@ export const springs = {
   press: spring(0.16, 1),
   /** eliberarea: revine cu arc */
   release: spring(0.42, 0.55),
-  /** pastila taburilor alunecă */
-  slide: spring(0.42, 0.82),
+  /** pastila taburilor: ajunge repede sub tabul apăsat (lentă, părea că sunt două taburi alese) */
+  slide: spring(0.26, 0.86),
 } as const;
 export type Spring = keyof typeof springs;
 
@@ -85,24 +85,35 @@ function springCurve(response: number, dampingFraction: number) {
   while (T < 3 && [0, 0.05, 0.1, 0.2].some((d) => Math.abs(1 - f(T + d)) > 0.0015)) T += 0.01;
   return { f, ms: Math.round(T * 1000), T };
 }
+/** Același arc ca CSS: linear(...) + durata, pentru tranziții pe care le rulează browserul (nu blochează JS-ul). */
+export function cssSpring(response: number, dampingFraction: number) {
+  const c = springCurve(response, dampingFraction);
+  const pts = Array.from({ length: 41 }, (_, i) => +c.f((c.T * i) / 40).toFixed(4));
+  pts[40] = 1;
+  return { easing: `linear(${pts.join(', ')})`, ms: c.ms };
+}
 const lerp = (a: number, b: number, e: number) => a + (b - a) * e;
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /**
  * Cadrele morph-ului, ca la o aplicație care se deschide din iconița ei în iOS. e = 0 butonul, 1 foaia.
- * Pe ecran, dreptunghiul vizibil și colțurile trec liniar de la buton la foaie; conținutul foii e scalat uniform
+ * Pe ecran, centrul merge pe un arc, mărimea și colțurile trec liniar de la buton la foaie; conținutul foii e scalat uniform
  * cât să acopere dreptunghiul (centrat), restul e tăiat. Iconița (copia butonului) stă centrată în dreptunghi,
  * scalată uniform (fără deformare), și se topește în primul cincime al drumului.
  */
 function morphFrames(S: Source, D: Rect, corners: number[], curve: ReturnType<typeof springCurve>, closing: boolean) {
   const N = 72;
   const sheet: Keyframe[] = [], icon: Keyframe[] = [], shade: Keyframe[] = [];
+  const sx = S.x + S.w / 2, sy = S.y + S.h / 2, dx = D.x + D.w / 2, dy = D.y + D.h / 2;
   for (let i = 0; i <= N; i++) {
     const s = curve.f((curve.T * i) / N);
     const e = i === N ? (closing ? 0 : 1) : closing ? 1 - s : s;
-    const V = { x: lerp(S.x, D.x, e), y: lerp(S.y, D.y, e), w: Math.max(1, lerp(S.w, D.w, e)), h: Math.max(1, lerp(S.h, D.h, e)) };
+    // drumul e un arc, nu o linie dreaptă: centrul urcă întâi din buton, apoi se arcuiește spre locul foii
+    // (Bézier pătratic cu punctul de control sub centrul foii, pe verticala butonului); la închidere, același arc înapoi
+    const u = 1 - e;
+    const cx = u * u * sx + 2 * u * e * sx + e * e * dx, cy = u * u * sy + 2 * u * e * dy + e * e * dy;
+    const V = { w: Math.max(1, lerp(S.w, D.w, e)), h: Math.max(1, lerp(S.h, D.h, e)) };
     const k = Math.max(V.w / D.w, V.h / D.h);
-    const cx = V.x + V.w / 2, cy = V.y + V.h / 2;
     const ix = (D.w - V.w / k) / 2, iy = (D.h - V.h / k) / 2;
     const rad = corners.map((c) => `${(lerp(S.r, c, Math.min(1, Math.max(0, e))) / k).toFixed(2)}px`).join(' ');
     // butoanele noastre nu sunt iconițe pline (contur + text): crescute mult arătau ca un inel uriaș peste foaie

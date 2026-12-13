@@ -3,7 +3,7 @@ import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import type { ComponentProps } from 'react';
 import { usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatTabButton } from '@/components/v4/ChatSheet';
@@ -11,7 +11,7 @@ import { Glass } from '@/components/v4/Glass';
 import { useDesktop } from '@/lib/desktop';
 import { TAB_BAR_BOTTOM, TAB_BAR_HEIGHT } from '@/lib/layout';
 import { useMapLayout } from '@/lib/mapLayout';
-import { animate } from '@/lib/motion';
+import { animate, cssSpring } from '@/lib/motion';
 import { v4, v4fonts } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -43,7 +43,7 @@ export function CapsuleTabBar({ state, descriptors, emitter, navigateToTab }: Bo
   const activeKey = pending ?? routeKey;
   const target = activeKey ? spots[activeKey] : undefined;
   useEffect(() => {
-    if (target === undefined) return;
+    if (target === undefined || WEB) return;
     if (!placed.current) { x.setValue(target); placed.current = true; }
     else animate(x, target, 'slide').start();
   }, [target, x]);
@@ -54,7 +54,12 @@ export function CapsuleTabBar({ state, descriptors, emitter, navigateToTab }: Bo
       aria-hidden={hidden}>
       <Glass style={styles.capsule}>
         <View style={styles.row} accessibilityRole="tablist">
-          {target !== undefined ? <Animated.View pointerEvents="none" style={[styles.pill, styles.pillOn, { transform: [{ translateX: x }] }]} /> : null}
+          {target === undefined ? null : WEB ? (
+            // pe web pastila o mută browserul (tranziție CSS): nu se oprește cât React randează ecranul nou
+            <View pointerEvents="none" style={[styles.pill, styles.pillOn, { transform: [{ translateX: target }] }, PILL_WEB]} />
+          ) : (
+            <Animated.View pointerEvents="none" style={[styles.pill, styles.pillOn, { transform: [{ translateX: x }] }]} />
+          )}
           {state.routes.map((route, i) => {
             if (!TAB_ICONS[route.name]) return null; // pagini fără tab (Caută)
             if (desktop && route.name === 'harta') return null; // pe desktop harta e mereu în dreapta
@@ -109,6 +114,9 @@ function Tab({ title, icon, focused, onPress, onX }: { title: string; icon: Icon
 }
 
 const PILL_W = 76;
+const WEB = Platform.OS === 'web';
+const SLIDE = cssSpring(0.26, 0.86);
+const PILL_WEB = { transitionProperty: 'transform', transitionDuration: `${SLIDE.ms}ms`, transitionTimingFunction: SLIDE.easing } as object;
 // react-native-web așteaptă implicit 50 ms până „apasă” (delayPressIn, lipsește din tipurile RN)
 const NO_DELAY = { delayPressIn: 0 } as object;
 
