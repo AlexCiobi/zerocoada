@@ -105,23 +105,35 @@ function morphFrames(S: Source, D: Rect, corners: number[], curve: ReturnType<ty
   const N = 72;
   const sheet: Keyframe[] = [], icon: Keyframe[] = [], shade: Keyframe[] = [];
   const sx = S.x + S.w / 2, sy = S.y + S.h / 2, dx = D.x + D.w / 2, dy = D.y + D.h / 2;
-  // ce se vede rămâne pe ecran: arcul alunecă pe margine în loc să iasă (marginea = cât are foaia la final, max 8 px)
-  const vw = window.innerWidth, vh = window.innerHeight;
-  const mx = Math.max(0, Math.min(8, D.x, vw - D.x - D.w)), my = Math.max(0, Math.min(8, D.y, vh - D.y - D.h));
-  // sărirea de la capăt poate folosi marginea, dar nu trece de ecran
-  const fit = (c: number, size: number, m: number, max: number) => { const g = Math.max(0, Math.min(m, (max - size) / 2)); return Math.min(max - g - size / 2, Math.max(g + size / 2, c)); };
-  for (let i = 0; i <= N; i++) {
+  // întâi drumul (neschimbat), apoi cât ar ieși din ecran fiecare cadru
+  const geo = Array.from({ length: N + 1 }, (_, i) => {
     const s = curve.f((curve.T * i) / N);
     const e = i === N ? (closing ? 0 : 1) : closing ? 1 - s : s;
     // drumul e un arc, nu o linie dreaptă: centrul urcă întâi din buton, apoi se arcuiește spre locul foii
     // (Bézier pătratic cu punctul de control sub centrul foii, pe verticala butonului); la închidere, același arc înapoi
-    // același arc ca înainte (Bézier cu punctul de control sub foaie, pe verticala butonului): pe orizontală merge e², pe verticală 2e − e².
-    // Interpolăm marginile, nu centrul + mărimea: un amestec de două dreptunghiuri de pe ecran rămâne pe ecran, deci arcul e curat, fără să-l
-    // împingem de margini cadru cu cadru. Sărirea de la capăt (e în afara 0..1) e liniară și „fit” o ține în ecran.
-    const ex = e < 0 || e > 1 ? e : e * e, ey = e < 0 || e > 1 ? e : e * (2 - e);
-    const L = lerp(S.x, D.x, ex), R = lerp(S.x + S.w, D.x + D.w, ex), T = lerp(S.y, D.y, ey), B = lerp(S.y + S.h, D.y + D.h, ey);
-    const V = { w: Math.min(vw, Math.max(1, R - L)), h: Math.min(vh, Math.max(1, B - T)) };
-    const cx = fit((L + R) / 2, V.w, mx, vw), cy = fit((T + B) / 2, V.h, my, vh);
+    const u = 1 - e;
+    const cx = u * u * sx + 2 * u * e * sx + e * e * dx, cy = u * u * sy + 2 * u * e * dy + e * e * dy;
+    const V = { w: Math.max(1, lerp(S.w, D.w, e)), h: Math.max(1, lerp(S.h, D.h, e)) };
+    return { e, cx, cy, V };
+  });
+  // Arcul rămâne același; dacă la mijloc foaia ar ieși din ecran (butonul e lângă margine), mutăm tot arcul puțin înăuntru,
+  // lin: corecția crește și scade ca un clopot (Gauss) în jurul cadrelor care ies, deci nu se vede nicio împingere bruscă
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const mx = Math.max(0, Math.min(8, D.x, vw - D.x - D.w)), my = Math.max(0, Math.min(8, D.y, vh - D.y - D.h));
+  // cât se poate muta fiecare cadru fără să iasă pe partea cealaltă: [lo, hi] (0 e înăuntru dacă cadrul încape)
+  const room = (c: number, size: number, m: number, max: number) => { const g = Math.max(0, Math.min(m, (max - size) / 2)); return [g + size / 2 - c, max - g - size / 2 - c]; };
+  const smoothShift = (rooms: number[][]) => {
+    const n = rooms.map(([lo, hi]) => Math.min(hi, Math.max(lo, 0)));
+    return n.map((_, i) => {
+      let up = 0, down = 0;
+      n.forEach((v, j) => { const w = Math.exp(-(((i - j) / (N / 6)) ** 2)); up = Math.max(up, v * w); down = Math.min(down, v * w); });
+      const [lo, hi] = rooms[i];
+      return Math.min(hi, Math.max(lo, up + down));
+    });
+  };
+  const shx = smoothShift(geo.map((f) => room(f.cx, f.V.w, mx, vw))), shy = smoothShift(geo.map((f) => room(f.cy, f.V.h, my, vh)));
+  for (let i = 0; i <= N; i++) {
+    const { e, V } = geo[i], cx = geo[i].cx + shx[i], cy = geo[i].cy + shy[i];
     const k = Math.max(V.w / D.w, V.h / D.h);
     const ix = (D.w - V.w / k) / 2, iy = (D.h - V.h / k) / 2;
     const rad = corners.map((c) => `${(lerp(S.r, c, Math.min(1, Math.max(0, e))) / k).toFixed(2)}px`).join(' ');
