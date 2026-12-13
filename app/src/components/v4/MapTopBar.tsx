@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Glass } from '@/components/v4/Glass';
@@ -7,7 +6,7 @@ import { useChatSheet } from '@/lib/chatSheet';
 import { formatTime, useClock } from '@/lib/clock';
 import { v4, v4fonts } from '@/theme';
 
-/** Antetul hărții (app.html #mapNav): simbol, butoane rotunde Prieteni și Caută, pastila lila cu ceasul festivalului. */
+/** Antetul hărții (app.html #mapNav): simbol, butonul rotund Prieteni, pastila lila cu ceasul festivalului. */
 export function MapTopBar({ onFriends, hideClock = false }: { onFriends?: () => void; /** desktop: ceasul e deja în coloana din stânga */ hideClock?: boolean }) {
   const clock = useClock();
   const chat = useChatSheet();
@@ -29,11 +28,6 @@ export function MapTopBar({ onFriends, hideClock = false }: { onFriends?: () => 
             </Glass>
           </Pressable>
         ) : null}
-        <Pressable onPress={() => router.navigate('/cauta')} accessibilityRole="button" accessibilityLabel="Caută">
-          <Glass style={styles.round}>
-            <Ionicons name="search" size={20} color={v4.text} />
-          </Glass>
-        </Pressable>
       </View>
     </View>
   );

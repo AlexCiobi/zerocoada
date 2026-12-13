@@ -5,13 +5,12 @@ import { ChatSheet } from '@/components/v4/ChatSheet';
 import { MessageBanner } from '@/components/v4/MessageBanner';
 import { v4 } from '@/theme';
 
-// Taburi vizibile: Acum · Hartă · Plecare. Caută (de pe Acum) și Comenzi (butonul „Comandă” din fișa locului de pe hartă) sunt pagini fără tab.
+// Taburi vizibile: Acum · Hartă · Plecare. Comenzi (butonul „Comandă” din fișa locului de pe hartă) sunt pagini fără tab.
 const TABS: { name: string; title: string; hidden?: boolean }[] = [
   { name: 'index', title: 'Acum' },
   { name: 'harta', title: 'Hartă' },
   { name: 'comenzi', title: 'Comenzi', hidden: true },
   { name: 'transport', title: 'Plecare' },
-  { name: 'cauta', title: 'Caută', hidden: true },
 ];
 
 export default function TabLayout() {
