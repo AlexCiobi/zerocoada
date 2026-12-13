@@ -11,9 +11,10 @@ import { colors as C, fonts } from '@/theme'
 const F = { display: fonts.title, body: fonts.body, bold: fonts.bodyBold }
 /** Ce scriem cât așteptăm modelul (Qwen pe PC răspunde în ~10 s). */
 const THINKING = ['Mă uit la cozi…', 'Calculez drumul…', 'Compar locurile…', 'Aproape gata…']
-const SUGGESTIONS = ['Vreau ceva rece sub 15 lei', 'Unde e cea mai liberă toaletă?', 'Cum ajung la gară după concert?', 'Ce cântă acum?']
-const CHIPS = ['Bere', 'Pizza', 'Toaletă', 'Apă', 'Gara', 'Cine cântă']
-const CHIP_Q: Record<string, string> = { 'Bere': 'vreau o bere', 'Pizza': 'vreau pizza', 'Toaletă': 'unde e toaleta', 'Apă': 'unde e apa gratuita', 'Gara': 'cum ajung la gara', 'Cine cântă': 'ce canta acum' }
+// Chatul e pentru ce cere gândire (plan, prieteni, buget); nevoile simple le rezolvă bara de pe Acum.
+const SUGGESTIONS = ['Fă-mi un plan pentru diseară', 'Unde ne vedem cu prietenii?', 'Vreau ceva rece sub 15 lei', 'Cum ajung acasă după ultimul concert?']
+const CHIPS = ['Plan pentru diseară', 'Mai ieftin', 'Cu prietenii', 'Acasă după concert']
+const CHIP_Q: Record<string, string> = { 'Plan pentru diseară': 'fa-mi un plan pentru diseara', 'Mai ieftin': 'ceva mai ieftin', 'Cu prietenii': 'unde ne vedem cu prietenii', 'Acasă după concert': 'cum ajung acasa dupa ultimul concert' }
 const SOURCE: Record<string, string> = { rapid: 'Instant', cache: 'Instant', qwen: 'AI', claude: 'AI', salvat: 'Offline', filtru: 'Instant' }
 
 type Item = ChatMessage & { id: string; cards?: Card[]; source?: string; retry?: string }
@@ -22,8 +23,12 @@ const waitColor = (m: number) => (m < 5 ? C.ok : m <= 12 ? C.mid : C.bad)
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })
 const r = (n: number) => Math.round(n)
 
-export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: ChatScreenProps) {
-  const [items, setItems] = useState<Item[]>([])
+export default function ChatScreen({ userId, position, apiUrl, onShowOnMap, initialMessages }: ChatScreenProps & { initialMessages?: (ChatMessage & { cards?: Card[] })[] }) {
+  // conversația adusă de pe Acum; o întrebare rămasă fără răspuns (ultima, a omului) o trimitem imediat
+  const seed = initialMessages ?? []
+  const pending = seed[seed.length - 1]?.role === 'user' ? seed[seed.length - 1].content : null
+  const [items, setItems] = useState<Item[]>(() => (pending ? seed.slice(0, -1) : seed).map((m, i) => ({ ...m, id: `s${i}` })))
+  useEffect(() => { if (pending) send(pending) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const list = useRef<FlatList<Item>>(null)
@@ -109,7 +114,7 @@ export default function ChatScreen({ userId, position, apiUrl, onShowOnMap }: Ch
           style={s.input}
           value={text}
           onChangeText={setText}
-          placeholder="Ce vrei? (ex: o bere și un hotdog)"
+          placeholder="Un plan, prietenii, bugetul…"
           placeholderTextColor={C.muted}
           onSubmitEditing={() => send(text)}
           returnKeyType="send"

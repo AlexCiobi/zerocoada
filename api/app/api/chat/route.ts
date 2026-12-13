@@ -177,6 +177,9 @@ export async function POST(req: Request) {
     if (ctx.cards.length) return done({ reply: fb.reply, cards: ctx.cards, source: 'rapid' })
   }
 
+  // Bara de pe Acum: fără model. Gol = „întreabă în chat”.
+  if (body.fast) return json(pre({ reply: '', cards: [], source: 'rapid' }))
+
   // 3) Modelul, cu limită de cereri simultane: peste limită, nu așteptăm la coadă, trecem pe răspunsul salvat.
   if (inflight < LLM_MAX) {
     inflight++

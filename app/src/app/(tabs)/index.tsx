@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -35,7 +34,7 @@ const HINTS: { icon: IconName; text: string }[] = [
   { icon: 'beer', text: 'O bere' },
   { icon: 'male-female', text: 'Toaletă liberă' },
   { icon: 'train', text: 'Cum ajung acasă' },
-  { icon: 'musical-notes', text: 'Plan pentru diseară' },
+  { icon: 'water', text: 'Apă gratuită' },
 ];
 const SOURCE: Record<string, string> = { rapid: 'INSTANT', cache: 'INSTANT', filtru: 'INSTANT', qwen: 'AI', claude: 'AI', salvat: 'OFFLINE' };
 
@@ -95,17 +94,24 @@ export default function AcumTab() {
         const res = await fetch(`${API_URL}/api/chat`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ messages: [{ role: 'user', content: question }], user_id: user.id, position }),
+          body: JSON.stringify({ messages: [{ role: 'user', content: question }], user_id: user.id, position, fast: true }),
         });
         if (!res.ok) throw new Error(`/api/chat: HTTP ${res.status}`);
         const d = (await res.json()) as ChatResponse;
+        if (id !== askId.current) return;
+        // nu e o nevoie simplă (plan, prieteni, buget): o preia chatul, cu întrebarea deja trimisă
+        if (!d.reply && !d.cards?.length) {
+          setAnswer(null);
+          chat.open([{ role: 'user', content: question }]);
+          return;
+        }
         if (id === askId.current)
           setAnswer({ s: 'done', q: question, reply: d.reply ?? '', cards: d.cards ?? [], source: d.source, secs: (Date.now() - t0) / 1000 });
       } catch (e) {
         if (id === askId.current) setAnswer({ s: 'error', q: question, message: e instanceof Error ? e.message : String(e) });
       }
     },
-    [user, position],
+    [user, position, chat],
   );
 
   const continueInChat = () => {
@@ -292,8 +298,6 @@ export default function AcumTab() {
             </View>
           </>
         ) : null}
-
-        <PrimaryButton label="Toate produsele și locurile" icon="grid" variant="secondary" onPress={() => router.navigate('/cauta')} style={{ marginTop: 12 }} />
 
         {/* ---- ultima navetă ---- */}
         {data?.last_ride ? <LastRide data={data} departs={data.last_ride.departs_at} /> : null}
