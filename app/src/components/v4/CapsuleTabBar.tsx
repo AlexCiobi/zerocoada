@@ -35,7 +35,12 @@ export function CapsuleTabBar({ state, descriptors, emitter, navigateToTab }: Bo
   const hidden = !desktop && path === '/harta' && sheetOpen;
   const hide = useRef(new Animated.Value(hidden ? 1 : 0)).current;
   useEffect(() => { animate(hide, hidden ? 1 : 0, hidden ? 'close' : 'open').start(); }, [hidden, hide]);
-  const activeKey = state.routes[state.index]?.key;
+  // tabul apăsat se aprinde la atingere (ca în iOS), nu după ce se schimbă ecranul (150–340 ms mai târziu)
+  const [pending, setPending] = useState<string | null>(null);
+  const pendingRef = useRef<string | null>(null);
+  const routeKey = state.routes[state.index]?.key;
+  useEffect(() => { setPending(null); pendingRef.current = null; }, [routeKey]);
+  const activeKey = pending ?? routeKey;
   const target = activeKey ? spots[activeKey] : undefined;
   useEffect(() => {
     if (target === undefined) return;
@@ -53,11 +58,16 @@ export function CapsuleTabBar({ state, descriptors, emitter, navigateToTab }: Bo
           {state.routes.map((route, i) => {
             if (!TAB_ICONS[route.name]) return null; // pagini fără tab (Caută)
             if (desktop && route.name === 'harta') return null; // pe desktop harta e mereu în dreapta
-            const focused = state.index === i;
+            const focused = activeKey === route.key;
             const title = descriptors[route.key].options.title ?? route.name;
             const onPress = () => {
+              if (route.key === routeKey || pendingRef.current === route.key) return;
               const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (!focused && !e.defaultPrevented) navigateToTab(route.key);
+              if (e.defaultPrevented) return;
+              pendingRef.current = route.key;
+              setPending(route.key);
+              // întâi se desenează tabul aprins, abia apoi schimbăm ecranul (randarea lui e grea)
+              requestAnimationFrame(() => setTimeout(() => navigateToTab(route.key), 0));
             };
             return (
               <Tab
@@ -80,7 +90,9 @@ export function CapsuleTabBar({ state, descriptors, emitter, navigateToTab }: Bo
 function Tab({ title, icon, focused, onPress, onX }: { title: string; icon: IconName; focused: boolean; onPress: () => void; onX: (x: number) => void }) {
   return (
     <Pressable
-      onPress={onPress}
+      onPressIn={onPress}
+      {...NO_DELAY}
+      onPress={onPress} // tastatura (Enter) nu trece prin onPressIn; a doua chemare nu mai face nimic
       accessibilityRole="tab"
       accessibilityLabel={title}
       accessibilityState={{ selected: focused }}
@@ -97,6 +109,8 @@ function Tab({ title, icon, focused, onPress, onX }: { title: string; icon: Icon
 }
 
 const PILL_W = 76;
+// react-native-web așteaptă implicit 50 ms până „apasă” (delayPressIn, lipsește din tipurile RN)
+const NO_DELAY = { delayPressIn: 0 } as object;
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 12, right: 12, maxWidth: 520, marginHorizontal: 'auto' },
