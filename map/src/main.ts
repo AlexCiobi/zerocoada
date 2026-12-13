@@ -9,7 +9,7 @@ import { send, onMessage } from './bridge'
 import type { placeModels } from './models'
 import { THEME } from './theme'
 import { createFriends } from './friends'
-import { crowdFigures, sceneFeatures, crowdZones, fence, trees, facing, siteRing, outskirts, lamps, people, activities, WHEEL_AT, metersToLngLat } from './scene'
+import { crowdFigures, sceneFeatures, crowdZones, fence, trees, facing, siteRing, outskirts, lamps, people, activities, footprint, WHEEL_AT, metersToLngLat } from './scene'
 import type { Spot } from './scene'
 // shortcut: aleile vin din fișierul static (ca la engine/), nu din Supabase; de confirmat cu Alexandru
 import paths from '../../shared/data/paths.json'
@@ -330,13 +330,15 @@ map.on('load', async () => {
     ring = siteRing(places, pathPts)
     const gate = places.find(p => p.id === 'gate-a') ?? site[0], k = metersToLngLat(gate.lat)
     const wheelLL = [gate.lng + WHEEL_AT[0] * k.kx, gate.lat + WHEEL_AT[1] * k.ky]
-    const l = lamps(places, pathFC.features.filter(f => f.properties?.main).map(f => f.geometry.coordinates))
     map.addSource('ground', { type: 'geojson', data: fc([{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }]) })
     map.addLayer({ id: 'ground', type: 'fill', source: 'ground', paint: { 'fill-color': THEME.ground } })
-    const act = activities(places, pathLines, ring, zones)
+    // tot ce stă pe sol (clădiri, terenuri, roata): copacii și stâlpii nu intră în ele
+    const built = footprint(places, angles), act = activities(places, pathLines, ring, zones, built)
+    const wheelXY = WHEEL_AT, solid = [...built, ...act.solid, { x: wheelXY[0], y: wheelXY[1], c: 1, s: 0, hw: 30, hd: 10 }]
+    const l = lamps(places, pathFC.features.filter(f => f.properties?.main).map(f => f.geometry.coordinates), solid)
     actPeople = act.people
     map.addSource('decor', { type: 'geojson', data: fc([...fence(ring), ...act.boxes]) })
-    models?.setSpots([...trees(places, pathPts, ring, zones, [wheelLL, ...act.centers]), ...outskirts(places, ring), ...l.spots, { lng: wheelLL[0], lat: wheelLL[1], kind: 'wheel' }], ['pine', 'car', 'lamp', 'wheel'])
+    models?.setSpots([...trees(places, pathPts, ring, zones, solid), ...outskirts(places, ring), ...l.spots, { lng: wheelLL[0], lat: wheelLL[1], kind: 'wheel' }], ['pine', 'car', 'lamp', 'wheel'])
     map.addSource('people', { type: 'geojson', data: fc(people(places, pathPts)) })
   }
   map.addSource('crowd-zones', { type: 'geojson', data: fc(zones) })

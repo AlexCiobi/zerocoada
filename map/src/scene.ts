@@ -141,6 +141,27 @@ const box = (F: ReturnType<typeof frame>, x: number, y: number, w: number, d: nu
 }
 const anchor = (places: Place[]) => places.find(p => p.id === 'gate-a') ?? places[0]
 
+// ce ocupă ceva pe sol: dreptunghi rotit, în metri, în cadrul Porții A (x spre est, y spre nord)
+export type Box = { x: number; y: number; c: number; s: number; hw: number; hd: number }
+// distanța de la punct la marginea dreptunghiului (negativă înăuntru)
+const segDist = (x: number, y: number, a: number[], b: number[]) => {
+  const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)))
+  return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)
+}
+export const boxDist = (B: Box, x: number, y: number) => {
+  const dx = x - B.x, dy = y - B.y, u = Math.abs(dx * B.c + dy * B.s) - B.hw, v = Math.abs(-dx * B.s + dy * B.c) - B.hd
+  return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0)
+}
+const clear = (bs: Box[], x: number, y: number, m: number) => bs.every(B => boxDist(B, x, y) > m)
+// clădirile: fiecare bucată a fiecărui loc, rotită ca pe hartă
+export function footprint(places: Place[], angles: Map<string, number>): Box[] {
+  const F = frame(anchor(places))
+  return places.flatMap(p => {
+    const [px, py] = F.xy(p.lng, p.lat), a = angles.get(p.id) ?? 0, [c, s] = [Math.cos(a), Math.sin(a)]
+    return parts(p).map(q => ({ x: px + (q.x * c - q.y * s) * S, y: py + (q.x * s + q.y * c) * S, c, s, hw: q.w * S / 2, hd: q.d * S / 2 }))
+  })
+}
+
 // conturul festivalului: învelitoarea locurilor și aleilor, umflată neregulat și rotunjită (porțile stau pe gard)
 export function siteRing(places: Place[], pathPts: number[][]): number[][] {
   const F = frame(anchor(places))
@@ -167,18 +188,19 @@ export function fence(ring: number[][]): Feature<Polygon>[] {
 }
 
 // copaci: pâlcuri în festival, departe de locuri și alei, și o centură deasă chiar după gard
-export function trees(places: Place[], pathPts: number[][], ring: number[][], zones: Feature<Polygon>[], avoid: number[][] = []): Spot[] {
+export function trees(places: Place[], pathPts: number[][], ring: number[][], zones: Feature<Polygon>[], solid: Box[]): Spot[] {
   const rnd = rng(11), F = frame(anchor(places)), R = ring.map(q => F.xy(q[0], q[1]))
-  const P = [...places.map(p => F.xy(p.lng, p.lat)), ...avoid.map(q => F.xy(q[0], q[1]))], A = pathPts.map(q => F.xy(q[0], q[1])), Z = zones.map(z => z.geometry.coordinates[0].map(q => F.xy(q[0], q[1])))
+  // scenele țin copacii mai departe: au ecrane și boxe în lateral
+  const P = places.map(p => ({ q: F.xy(p.lng, p.lat), r: p.id === 'stage-main' ? 85 : p.type === 'stage' ? 45 : 20 })), A = pathPts.map(q => F.xy(q[0], q[1])), Z = zones.map(z => z.geometry.coordinates[0].map(q => F.xy(q[0], q[1])))
   const far = (x: number, y: number, pts: XY[], m: number) => pts.every(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 > m * m)
   const xs = R.map(q => q[0]), ys = R.map(q => q[1]), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, spots: XY[] = []
   const groves = Array.from({ length: 22 }, () => [x0 + rnd() * (x1 - x0), y0 + rnd() * (y1 - y0)])
   for (let i = 0; i < 4000 && spots.length < 330; i++) {
     const g = groves[i % groves.length], x = g[0] + (rnd() - 0.5) * 40, y = g[1] + (rnd() - 0.5) * 30
-    if (inRing(x, y, R) && far(x, y, P, 34) && far(x, y, A, 10) && !Z.some(z => inRing(x, y, z))) spots.push([x, y])
+    if (inRing(x, y, R) && P.every(p => Math.hypot(p.q[0] - x, p.q[1] - y) > p.r) && clear(solid, x, y, 4) && far(x, y, A, 10) && !Z.some(z => inRing(x, y, z))) spots.push([x, y])
   }
-  R.forEach(([x, y], i) => { if (i % 2 || x < 15) return; const L = Math.hypot(x - cx, y - cy); for (let k = 0; k < 2; k++) { const d = 6 + rnd() * 30; spots.push([x + (x - cx) / L * d + (rnd() - 0.5) * 8, y + (y - cy) / L * d + (rnd() - 0.5) * 8]) } })
+  R.forEach(([x, y], i) => { if (i % 2 || x < 15) return; const L = Math.hypot(x - cx, y - cy); for (let k = 0; k < 2; k++) { const d = 6 + rnd() * 30, tx = x + (x - cx) / L * d + (rnd() - 0.5) * 8, ty = y + (y - cy) / L * d + (rnd() - 0.5) * 8; if (clear(solid, tx, ty, 4) && far(tx, ty, A, 8)) spots.push([tx, ty]) } })
   // doar brazi, 4-13 m (mai mulți mici, câțiva înalți), lățimea după înălțime ca să nu iasă bețe sau turtiți
   return spots.map(([x, y]) => { const [lng, lat] = F.ll(x, y), h = 4 + rnd() ** 1.6 * 9, sz = h / 6.4; return { lng, lat, a: rnd() * Math.PI * 2, s: sz ** 0.7 * (0.85 + rnd() * 0.3), sz, kind: 'pine' } })
 }
@@ -199,7 +221,7 @@ export function outskirts(places: Place[], ring: number[][]): Spot[] {
 }
 
 // stâlpi de lumină pe marginile promenadelor (în locul bulinelor din mijlocul drumului)
-export function lamps(places: Place[], mains: number[][][]): { spots: Spot[]; lights: Feature<Point>[] } {
+export function lamps(places: Place[], mains: number[][][], solid: Box[] = []): { spots: Spot[]; lights: Feature<Point>[] } {
   const F = frame(anchor(places)), spots: Spot[] = [], lights: Feature<Point>[] = []
   let side = 1
   for (const line of mains) {
@@ -209,6 +231,7 @@ export function lamps(places: Place[], mains: number[][][]): { spots: Spot[]; li
       for (acc += L; acc >= 26; acc -= 26) {
         const t = 1 - (acc - 26) / L, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L
         const [px, py] = [x + nx * 8 * side, y + ny * 8 * side], [lng, lat] = F.ll(px, py)
+        if (!clear(solid, px, py, 1.5)) { side = -side; continue }
         spots.push({ lng, lat, a: Math.atan2(-ny * side, -nx * side), kind: 'lamp' }) // brațul spre alee
         side = -side
         // lumina cade pe alee, sub capul lămpii
@@ -232,9 +255,8 @@ const ACTS: { kind: ActKind; n?: number[] }[] = [
 // dimensiunea (lungime x lățime, metri) a fiecărui teren sau grup de terenuri
 const size = (k: ActKind, n = 1): [number, number] => k === 'soccer' ? [64, 42] : k === 'basket' ? [BL, n * BW + (n - 1) * BG] : k === 'volley' ? [24, n * 15] : k === 'chill' ? [30, 30] : k === 'tower' ? [12, 12] : [18, 14]
 const ACT = { court: '#3D5874', paint: '#6E5340', line: '#DADCD8', sand: '#9C8A62', grass: '#34503B', pitch: '#2F5A3A', white: '#E8EAE6', light: '#FFF4C8', pole: THEME.steel }
-export function activities(places: Place[], lines: number[][][], ring: number[][], zones: Feature<Polygon>[]): { boxes: Feature<Polygon>[]; people: Spot[]; centers: number[][] } {
+export function activities(places: Place[], lines: number[][][], ring: number[][], zones: Feature<Polygon>[], solid: Box[]): { boxes: Feature<Polygon>[]; people: Spot[]; solid: Box[] } {
   const F = frame(anchor(places)), R = ring.map(q => F.xy(q[0], q[1])), rnd = rng(41)
-  const P = places.filter(p => p.type !== 'station').map(p => ({ q: F.xy(p.lng, p.lat), r: p.type === 'stage' ? 70 : 18 }))
   // aleile cu un punct la fiecare 3 m (și pe legăturile lungi, care au doar două capete)
   const A: XY[] = []
   for (const l of lines) for (let i = 1; i < l.length; i++) {
@@ -249,12 +271,14 @@ export function activities(places: Place[], lines: number[][][], ring: number[][
     if (!inRing(x, y, R) || Z.some(z => inRing(x, y, z))) continue
     // ieșim cum golul scade sub 7 m (majoritatea punctelor cad la primele alei): de ~10 ori mai repede la încărcare
     let free = Infinity
-    for (const p of P) { free = Math.min(free, Math.hypot(p.q[0] - x, p.q[1] - y) - p.r); if (free <= 7) break }
+    for (const B of solid) { free = Math.min(free, boxDist(B, x, y) - 5); if (free <= 7) break } // 5 m de trecere și coadă lângă clădiri
     if (free > 7) for (const q of A) { free = Math.min(free, Math.hypot(q[0] - x, q[1] - y) - 4); if (free <= 7) break }
     if (free > 7) for (const q of R) { free = Math.min(free, Math.hypot(q[0] - x, q[1] - y) - 6); if (free <= 7) break }
+    // tot terenul în afara publicului scenelor, nu doar centrul lui
+    if (free > 7) for (const z of Z) for (let i = 1; i < z.length; i++) free = Math.min(free, segDist(x, y, z[i - 1], z[i]) - 4)
     if (free > 7) cand.push({ x, y, free })
   }
-  const boxes: Feature<Polygon>[] = [], people: Spot[] = [], centers: number[][] = [], taken: { x: number; y: number; r: number }[] = []
+  const boxes: Feature<Polygon>[] = [], people: Spot[] = [], own: Box[] = [], taken: { x: number; y: number; r: number }[] = []
   const circle = (x: number, y: number, r: number, base: number, h: number, color: string): Feature<Polygon> =>
     ({ type: 'Feature', properties: { base, h, color }, geometry: { type: 'Polygon', coordinates: [Array.from({ length: 25 }, (_, i) => F.ll(x + Math.cos(i / 24 * Math.PI * 2) * r, y + Math.sin(i / 24 * Math.PI * 2) * r))] } })
   // cel mai bun loc pentru un dreptunghi L x W: cercul care îl cuprinde (jumătate din diagonală) încape în gol
@@ -269,10 +293,11 @@ export function activities(places: Place[], lines: number[][][], ring: number[][
     for (const k of act.n ?? [1]) { spot = fit(...size(act.kind, k)); if (spot) { count = k; break } }
     if (!spot) return
     const [L, W] = size(act.kind, count), { x, y } = spot
-    taken.push(spot); centers.push(F.ll(x, y))
+    taken.push(spot)
     // latura lungă de-a lungul celei mai apropiate alei
     let near = A[0] ?? [x + 1, y], nd = Infinity; for (const q of A) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < nd) { nd = d; near = q } }
     const a = Math.atan2(near[1] - y, near[0] - x) + Math.PI / 2, [c, s] = [Math.cos(a), Math.sin(a)]
+    own.push({ x, y, c, s, hw: L / 2 + 4, hd: W / 2 + 4 }) // cu marginea: tribune, stâlpi, lumea de pe margine
     const at = (u: number, v: number): XY => [x + u * c - v * s, y + u * s + v * c]
     const put = (u: number, v: number, w: number, d: number, base: number, h: number, color: string) => { const [px, py] = at(u, v); boxes.push(box(F, px, py, w, d, a, base, h, color)) }
     const who = (u: number, v: number, face: number, sc = 1, walk?: [number, number][]) => {
@@ -331,7 +356,7 @@ export function activities(places: Place[], lines: number[][][], ring: number[][
       for (let i = 0; i < 7; i++) who(-6.5 - i * 1.0, (rnd() - 0.5) * 0.6, 0)
     }
   })
-  return { boxes, people, centers }
+  return { boxes, people, solid: own }
 }
 
 // oamenii: mulțime deasă în fața scenelor, mai rară pe alei
@@ -386,7 +411,9 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
   // id stabil (grup:index): același om rămâne același între actualizări, deci apare/dispare treptat, nu sare
   const figure = (id: string, lng: number, lat: number, color: string, s: number, a = 0, walk?: Walk, bob?: number) => out.push({ id, lng, lat, color, s, a: a + (((lng * 1e7) % 7) - 3.5) * 0.08, kind: 'person', walk, bob })
   const meters = (lng: number, lat: number, p: { lng: number; lat: number }) => Math.hypot((p.lng - lng) / kx, (p.lat - lat) / ky)
-  const inStand = (lng: number, lat: number) => places.some(p => meters(lng, lat, p) < (p.type === 'stage' ? 26 : p.type === 'station' ? 40 : 12))
+  // nimeni în clădiri: dreptunghiurile reale ale locurilor (o dată pe apel)
+  const solid = footprint(places, angles), F = frame(anchor(places))
+  const inStand = (lng: number, lat: number) => { const [x, y] = F.xy(lng, lat); return !clear(solid, x, y, 0.8) }
   const seeded = (key: string) => { let h = 7; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0; return rng((Math.abs(h) % 2147483646) + 1) } // fiecare grup își păstrează oamenii pe loc
 
   // 1) cozile: un om pe siluetă, în șiruri (câte un șir pe casă, maximum 4), de la tejghea spre alee
