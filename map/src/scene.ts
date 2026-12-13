@@ -2,9 +2,7 @@
 // Coordonate locale în metri; fața fiecărui loc e spre -x (o rotim spre cea mai apropiată alee).
 import type { Feature, Polygon, Point } from 'geojson'
 import type { Place } from '../../shared/types'
-import { THEME, LITE } from './theme'
-// pe telefon: 40% din oameni (cifrele rămân aceleași, doar desenăm mai puțini)
-const DENSITY = LITE ? 0.4 : 1
+import { THEME } from './theme'
 
 export const COL = { canopy: THEME.canopy, surface2: THEME.building, line: THEME.building2, steel: THEME.steel, accent: THEME.building2, hot: THEME.bad, text: THEME.buildingLight, closed: THEME.closed, tree: THEME.tree, tree2: THEME.tree, bg: THEME.bg }
 type Part = { x: number; y: number; w: number; d: number; base: number; h: number; c: string | 'q'; round?: boolean }
@@ -248,10 +246,11 @@ export function activities(places: Place[], lines: number[][][], ring: number[][
   const cand: { x: number; y: number; free: number }[] = []
   for (let x = Math.min(...xs); x <= Math.max(...xs); x += 6) for (let y = Math.min(...ys); y <= Math.max(...ys); y += 6) {
     if (!inRing(x, y, R) || Z.some(z => inRing(x, y, z))) continue
+    // ieșim cum golul scade sub 7 m (majoritatea punctelor cad la primele alei): de ~10 ori mai repede la încărcare
     let free = Infinity
-    for (const p of P) free = Math.min(free, Math.hypot(p.q[0] - x, p.q[1] - y) - p.r)
-    for (const q of A) free = Math.min(free, Math.hypot(q[0] - x, q[1] - y) - 4)
-    for (const q of R) free = Math.min(free, Math.hypot(q[0] - x, q[1] - y) - 6)
+    for (const p of P) { free = Math.min(free, Math.hypot(p.q[0] - x, p.q[1] - y) - p.r); if (free <= 7) break }
+    if (free > 7) for (const q of A) { free = Math.min(free, Math.hypot(q[0] - x, q[1] - y) - 4); if (free <= 7) break }
+    if (free > 7) for (const q of R) { free = Math.min(free, Math.hypot(q[0] - x, q[1] - y) - 6); if (free <= 7) break }
     if (free > 7) cand.push({ x, y, free })
   }
   const boxes: Feature<Polygon>[] = [], people: Spot[] = [], centers: number[][] = [], taken: { x: number; y: number; r: number }[] = []
@@ -412,8 +411,8 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
     near.forEach(cl => used.add(cl))
     const people = near.reduce((t, cl) => t + cl.people, 0)
     // la scene: 2,5 siluete pe om simulat, ca vârful de noapte să se vadă plin; peste ~600 / 250 de oameni publicul sare
-    const n = Math.min(big ? 4000 : 1800, Math.round(people * 2.2 * DENSITY))
-    const color = mix(CALM, HOT, people / (big ? 1200 : 450)), rnd = seeded(st.id), dance = !LITE && people > (big ? 600 : 250)
+    const n = Math.min(big ? 4000 : 1800, Math.round(people * 2.2))
+    const color = mix(CALM, HOT, people / (big ? 1200 : 450)), rnd = seeded(st.id), dance = people > (big ? 600 : 250)
     for (let i = 0; i < n; i++) {
       const ang = Math.PI / 2 + rnd() * Math.PI, d = (0.12 + 0.88 * Math.pow(rnd(), 1.6)) * R // aproape de scenă e mai plin
       const lng = st.lng + (x0 + Math.cos(ang) * d) * kx, lat = st.lat + Math.sin(ang) * d * 0.95 * ky
@@ -427,7 +426,7 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
   const cum = (l: number[][]) => { let c = cums.get(l); if (!c) { c = [0]; for (let i = 1; i < l.length; i++) c.push(c[i - 1] + meters(l[i][0], l[i][1], { lng: l[i - 1][0], lat: l[i - 1][1] })); cums.set(l, c) } return c }
   for (const cl of cells) {
     if (used.has(cl)) continue
-    const n = Math.min(90, Math.round((cl.people / PER_FIG) * 1.5 * DENSITY))
+    const n = Math.min(90, Math.round((cl.people / PER_FIG) * 1.5))
     if (!n) continue
     const near = lines.filter(l => l.some(q => meters(q[0], q[1], cl) < 20))
     if (!near.length) continue
@@ -453,7 +452,7 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
   // 4) lumea de peste tot: și între scene festivalul e plin (oameni care merg pe toate aleile, grupuri care stau la baruri, mâncare, apă).
   // Câți: după câtă lume e înăuntru, deci noaptea târziu se golește. Doar pe hartă: cozile și cifrele rămân cele din simulator.
   const inside = cells.reduce((t, cl) => t + cl.people, 0)
-  const amb = Math.min(2500, Math.round(inside * 0.5 * DENSITY))
+  const amb = Math.min(2500, Math.round(inside * 0.5))
   const hubs = places.filter(p => p.open && ['bar', 'food', 'water', 'topup', 'wc'].includes(p.type))
   if (amb && lines.length && hubs.length) {
     const rnd = seeded('ambient'), tint = mix(CALM, HOT, 0.15) // același șir de fiecare dată: omul i rămâne pe loc când se schimbă numărul

@@ -39,6 +39,3 @@ export const THEME = {
   // prietenii: aceeași luminozitate, departe de albastrul meu, de verdele accentului și de semaforul cozilor
   friends: ['#FF9F80', '#6FD6B3', '#F4C66A', '#F08DB8', '#7CCBE0', '#D9D9D4'],
 }
-
-// telefon (deget, nu mouse) sau ?lite: mai puțini oameni pe hartă, fără sărituri, mai puține cadre și pixeli; pe laptop rămâne totul
-export const LITE = new URLSearchParams(location.search).has('lite') || matchMedia('(pointer: coarse)').matches

@@ -1,6 +1,6 @@
 // Locurile și decorul ca modele 3D (map/models/*.pipe → sculta → public/models/*.glb), desenate cu three.js peste hartă.
 // telefon (deget) = ~20 cadre/s pentru mulțime, desktop ~30: pasul 1 din HANDOFF "De făcut" 1, fără test pe telefon real
-const FRAME_MS = LITE ? 50 : 33
+const FRAME_MS = matchMedia('(pointer: coarse)').matches ? 50 : 33
 // Materialele cu nume au rol: „queue” arată doar dacă locul e deschis, „paint” culoarea locului / a obiectului; restul rămân cum vin din model.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -9,7 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import * as maplibregl from 'maplibre-gl'
 import type { Place } from '../../shared/types'
 import type { Spot, Walk } from './scene'
-import { THEME, LITE } from './theme'
+import { THEME } from './theme'
 
 // aceeași mărire ca vechiul decor din scene.ts (să se vadă de pe telefon)
 const S = 1.6, H = 1.35
@@ -20,7 +20,7 @@ const RESTYLE: Record<string, string> = {
   screen: THEME.steel, siren: THEME.building, drop: THEME.building, tank: THEME.building2, water: THEME.building, cross: THEME.bad, pine: THEME.tree, leaf: THEME.tree,
 }
 const PLACE_KEYS = ['stage-main', 'stage-small', 'bar', 'food', 'wc', 'water', 'topup', 'gate', 'medical', 'station']
-const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 1200, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, person: { max: LITE ? 4000 : 12000, scale: 1.6 }, wheel: { max: 1, scale: 1 }, friend: { max: 32, scale: 5 } }
+const DECOR: Record<string, { max: number; scale: number }> = { pine: { max: 1200, scale: 1 }, lamp: { max: 200, scale: 1 }, car: { max: 400, scale: 1.25 }, person: { max: 12000, scale: 1.6 }, wheel: { max: 1, scale: 1 }, friend: { max: 32, scale: 5 } }
 export const modelKey = (p: Place) => (p.type === 'stage' ? (p.id === 'stage-main' ? 'stage-main' : 'stage-small') : p.type)
 
 const Y_UP_TO_Z_UP = new THREE.Matrix4().makeRotationX(Math.PI / 2)
@@ -162,6 +162,11 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     }
     if (!decor.has('person')) { spots.person = []; syncDecor('person') } // creează mesh-urile (dacă modelul s-a încărcat)
   }
+  // trimite la placa video doar primele n instanțe (buffer-ul e pentru max, ex. 12000: fără asta urca tot, la fiecare cadru)
+  function upload(im: THREE.InstancedMesh, n: number) {
+    im.count = n
+    for (const a of [im.instanceMatrix, im.instanceColor]) { if (!a || !n) continue; a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true }
+  }
   let lastT = 0
   /** true cât timp ceva se mișcă (atunci cerem încă un cadru) */
   function animateCrowd(now: number): boolean {
@@ -183,7 +188,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
       for (const im of meshes) { im.setMatrixAt(n, tmp.matrix); if (im.userData.tinted) im.setColorAt(n, im.userData.leaf ? tint.setScalar(1) : f.color) }
       n++
     }
-    for (const im of meshes) { im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true }
+    for (const im of meshes) upload(im, n)
     return moving
   }
   let queued = false
@@ -211,7 +216,7 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
         if (im.userData.tinted) im.setColorAt(i, im.userData.leaf ? tint.setScalar(0.8 + ((i * 37) % 11) / 25) : tint.set(sp.color ?? THEME.canopy))
       }
     }
-    for (const im of meshes) { im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true }
+    for (const im of meshes) upload(im, n)
   }
 
   const mvp = new THREE.Matrix4(), inv = new THREE.Matrix4(), shift = new THREE.Matrix4(), eye = new THREE.Vector4()
