@@ -20,7 +20,7 @@ import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
 import { queueLevel } from '@/lib/minutes';
-import { LIT, LitFill } from '@/components/v4/Lit';
+import { LIT, LitFill, tint } from '@/components/v4/Lit';
 import { Appear, Morph } from '@/lib/motion';
 import { v4, v4fonts, v4queue } from '@/theme';
 
@@ -270,9 +270,9 @@ export default function AcumTab() {
                     accessibilityLabel={o ? `${x.label}: ${o.name}, ${Math.round(o.total_min)} minute. Du-mă acolo.` : `${x.label}: indisponibil acum`}
                     style={({ pressed }) => [styles.qWrap, pressed && { transform: [{ scale: 0.96 }] }]}>
                     <Glass style={styles.q}>
-                      {/* cercul se „aprinde” ca un buton din Control Center: verde = coadă mică, galben / roșu = mai mare */}
-                      <View style={[styles.qIcon, o ? { backgroundColor: v4queue[queueLevel(o.queue_min)] } : null]}>
-                        <Ionicons name={NEED_ICON[x.kind]} size={19} color={o ? v4.ink : v4.text} />
+                      {/* cercul ia culoarea cozii ca sticlă nuanțată (nu umplut): verde = coadă mică, galben / roșu = mai mare */}
+                      <View style={[styles.qIcon, o ? tint(v4queue[queueLevel(o.queue_min)]) : null]}>
+                        <Ionicons name={NEED_ICON[x.kind]} size={19} color={o ? v4queue[queueLevel(o.queue_min)] : v4.text} />
                       </View>
                       <View>
                         <View style={styles.qMinRow}>

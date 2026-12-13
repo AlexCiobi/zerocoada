@@ -354,7 +354,7 @@ const DepartureCard = memo(function DepartureCard({ t, stop, also, walk, first, 
         {dur != null ? <View style={styles.fact}><Ionicons name="time" size={14} color={v4.text2} /><Text style={styles.factText}>{trip(dur)}</Text></View> : null}
       </View>
 
-      <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.round(load * 100)}%`, backgroundColor: level }]} /></View>
+      <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.round(load * 100)}%`, backgroundColor: level, opacity: 0.55 }]} /></View>
       <Text style={styles.seats}>{free ? `~${free} locuri libere` : 'Plin'}{t.capacity_estimated !== false ? ' · estimat' : ''}</Text>
 
       <View style={styles.actions}>

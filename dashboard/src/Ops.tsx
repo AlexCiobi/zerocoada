@@ -126,7 +126,7 @@ function PlacesPane({ places, setPlaces }: { places: Place[]; setPlaces: (f: (l:
               <button onClick={() => patch(p, { servers: p.servers + 1 })} aria-label="O casă în plus">+</button>
             </div>
             <div className="seg danger" style={{ height: 40 }}>
-              <button aria-pressed={p.open} onClick={() => !p.open && patch(p, { open: true })} style={p.open ? { background: 'var(--accent)', color: 'var(--accentText)' } : undefined}>Deschis</button>
+              <button aria-pressed={p.open} onClick={() => !p.open && patch(p, { open: true })} className={p.open ? 'lit' : undefined}>Deschis</button>
               <button aria-pressed={!p.open} onClick={() => p.open && patch(p, { open: false })}>Închis</button>
             </div>
           </div>

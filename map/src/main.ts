@@ -101,7 +101,13 @@ function paint() {
     el.classList.toggle('closed', !p.open)
     el.parentElement!.style.display = visible(p) ? '' : 'none'
     const dot = el.querySelector<HTMLElement>('.dot'), min = el.querySelector<HTMLElement>('.min')
-    if (dot && !NEUTRAL.includes(p.type)) dot.style.background = p.open ? waitColor(w ?? 0) : C.muted
+    if (dot && !NEUTRAL.includes(p.type)) {
+      // sticlă nuanțată în culoarea cozii (nu umplută): inel și iconiță colorate
+      const c = p.open ? waitColor(w ?? 0) : C.muted
+      dot.style.background = `linear-gradient(${c}2E, ${c}2E), ${C.glassSolid}`
+      dot.style.color = c
+      dot.style.boxShadow = `inset 0 0 0 1px ${c}80, 0 2px 6px rgba(0,0,0,.45)`
+    }
     if (min) min.textContent = !p.open ? 'închis' : String(Math.round(w ?? 0))
     // locurile fără coadă rămân doar bulina verde (mai puțin zgomot, și în panou)
     el.classList.toggle('ok', p.open && (w ?? 0) < 5)

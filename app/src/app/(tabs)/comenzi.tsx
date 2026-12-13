@@ -255,7 +255,7 @@ function NoticeBox({ notice }: { notice: NonNullable<Notice> }) {
     const any = notice.items.length > 0;
     return (
       <Glass style={styles.notice} edge={any ? v4.softEdge : 'rgba(255,122,110,0.5)'}>
-        <Ionicons name={any ? 'checkmark-circle' : 'alert-circle'} size={20} color={any ? v4.ok : v4.bad} />
+        <Ionicons name={any ? 'checkmark-circle-outline' : 'alert-circle'} size={20} color={any ? v4.ok : v4.bad} />
         <View style={{ flex: 1, gap: 4 }} accessibilityLiveRegion="polite">
           {any ? (
             <Text style={styles.noticeText}>

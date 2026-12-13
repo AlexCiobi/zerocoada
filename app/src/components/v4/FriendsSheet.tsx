@@ -113,7 +113,7 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
                         {where(f)}
                       </Text>
                     </View>
-                    {on ? <Ionicons name="navigate-circle" size={24} color={v4.accent} /> : null}
+                    {on ? <Ionicons name="navigate" size={18} color={v4.accent} /> : null}
                   </Pressable>
                 );
               })
@@ -132,7 +132,7 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
           <View style={styles.list}>
             <View style={styles.toggle}>
               <Text style={styles.toggleText}>Arată prietenii pe hartă</Text>
-              <Switch value={shown} onValueChange={setShown} trackColor={{ true: v4.accent, false: 'rgba(255,255,255,0.18)' }} thumbColor={v4.text} {...WEB_THUMB} accessibilityLabel="Arată prietenii pe hartă" />
+              <Switch value={shown} onValueChange={setShown} trackColor={{ true: 'rgba(0,224,90,0.3)', false: 'rgba(255,255,255,0.18)' }} thumbColor={v4.text} {...WEB_THUMB} accessibilityLabel="Arată prietenii pe hartă" />
             </View>
           </View>
         </ScrollView>
