@@ -37,8 +37,8 @@ export default function App() {
   // simulatorul e „viu” dacă ceasul a avansat în ultimele 4 secunde
   // lastTick = când s-a mișcat ultima dată ceasul (0 = încă nu l-am văzut mișcându-se)
   const [lastTick, setLastTick] = useState(0)
-  const [nowMs, setNowMs] = useState(() => Date.now())
-  useEffect(() => { const iv = setInterval(() => setNowMs(Date.now()), 1000); return () => clearInterval(iv) }, [])
+  const [fresh, setFresh] = useState(false) // un singur timeout în loc de un tic de 1 s care re-randează tot panoul
+  useEffect(() => { if (!lastTick) return; setFresh(true); const t = setTimeout(() => setFresh(false), 5000); return () => clearTimeout(t) }, [lastTick])
   const seenTime = useRef<string | null>(null)
   useEffect(() => {
     if (!st) return
@@ -47,7 +47,7 @@ export default function App() {
   }, [st?.sim_time])
   // simulatorul se oprește singur la 07:00 (sfârșitul nopții); atunci ceasul stă pe loc fără să fie o problemă
   const nightOver = !!st && Date.parse(st.sim_time) >= Date.parse('2027-07-11T07:00:00+03:00')
-  const alive = !db || (!!st?.running && (nightOver || nowMs - lastTick < 5000))
+  const alive = !db || (!!st?.running && (nightOver || fresh))
 
   // harta trimite `ready` când s-a încărcat (contract, secțiunea 6); până atunci arătăm de ce lipsește
   const [mapReady, setMapReady] = useState(false)

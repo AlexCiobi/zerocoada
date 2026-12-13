@@ -21,6 +21,7 @@ let sentCells = new Map<string, { lng: number; lat: number }>() // ultimele celu
 let tick = 0
 let acc = 0 // minute de festival strânse: cu speed < 60 (ex. 1 = timp real) pasul vine o dată la câteva secunde
 let crowdAt = 0
+const sentLoad = new Map<string, number>() // ultima expected_load scrisă pe fiecare plecare
 let liveAt = 0 // ultima scriere a prietenilor, live.json și a încărcării plecărilor
 let fcKey = '' // prognoza se reface la pornire, la reset, la schimbarea scenariului și la fiecare oră de festival
 async function writeForecast() {
@@ -57,7 +58,7 @@ async function writeOut(st: SimState) {
     const live = new Blob([JSON.stringify(world.live())], { type: 'application/json' })
     jobs.push(db.storage.from('config').upload('live.json', live, { upsert: true, contentType: 'application/json', cacheControl: '0' }))
     jobs.push(db.from('friend_positions').upsert(world.friendRows())) // prietenii simulați (CONTRACT §11)
-    for (const l of load) jobs.push(db.from('transport').update({ expected_load: l.expected_load }).eq('id', l.transport_id))
+    for (const l of load) if (sentLoad.get(l.transport_id) !== l.expected_load) { sentLoad.set(l.transport_id, l.expected_load); jobs.push(db.from('transport').update({ expected_load: l.expected_load }).eq('id', l.transport_id)) } // doar cele schimbate
     jobs.push(alerts(queues))
   }
   for (const r of await Promise.all(jobs)) if (r?.error) console.error(r.error.message)
@@ -114,10 +115,9 @@ async function main() {
         world = new World(data, SEED, 0)
         await must(db.from('sim_state').update({ reset_requested: false }).eq('id', 1), 'reset')
         console.log('de la capăt, 16:00 (se deschid porțile)')
-        fresh = true
+        fresh = true; sentLoad.clear()
       }
-      const places = await must(db.from('places').select('id,open,servers'), 'places')
-      world.updatePlaces(places as any)
+      if (tick % 5 === 0 || fresh) world.updatePlaces(await must(db.from('places').select('id,open,servers'), 'places') as any) // casele se schimbă rar: la 5 s, nu la 1 s
       if (tick % 10 === 0) {
         const b = await must(db.from('transport_bookings').select('transport_id').in('status', ['active', 'boarded']), 'bookings')
         const counts: Record<string, number> = {}
