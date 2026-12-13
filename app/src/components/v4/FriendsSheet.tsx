@@ -7,6 +7,7 @@ import type { Friend, FriendActivity } from '../../../../shared/types';
 import { formatTime } from '@/lib/clock';
 import { useFriends } from '@/lib/friends';
 import { supabase } from '@/lib/supabase';
+import { Glass } from '@/components/v4/Glass';
 import { LIT, LitFill } from '@/components/v4/Lit';
 import { ZoomModal } from '@/lib/motion';
 import { v4, v4fonts } from '@/theme';
@@ -56,7 +57,7 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
 
   return (
     <ZoomModal visible={visible} onClose={onClose} kind="popover" closeLabel="Închide lista de prieteni">
-      <View style={styles.sheet}>
+      <Glass style={styles.sheet}>
         <View style={styles.head}>
           <Text style={styles.title} accessibilityRole="header">
             Prieteni demo
@@ -136,7 +137,7 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
             </View>
           </View>
         </ScrollView>
-      </View>
+      </Glass>
     </ZoomModal>
   );
 }
@@ -144,7 +145,7 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
 const styles = StyleSheet.create({
   sheetBox: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '86%', width: '100%', maxWidth: 430, alignSelf: 'center' },
   // meniu lângă butonul Prieteni (popover), nu foaie de jos: colțuri peste tot, fără mâner
-  sheet: { backgroundColor: '#1A1C1A', borderRadius: 30, borderWidth: 1, borderColor: v4.glassEdge, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16, maxHeight: 640 },
+  sheet: { borderRadius: 30, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16, maxHeight: 640 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)', marginBottom: 8 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   title: { fontFamily: v4fonts.display, fontSize: 32, lineHeight: 35, letterSpacing: -0.8, color: v4.text },
