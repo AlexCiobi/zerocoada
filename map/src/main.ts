@@ -15,6 +15,8 @@ import type { Spot } from './scene'
 import paths from '../../shared/data/paths.json'
 // shortcut: doar ca „Du-mă aici” să meargă când harta e deschisă singură (fără aplicație); în aplicație traseul vine prin showRoute
 import { route as walkRoute } from '../../engine'
+// regula comună a cozilor (CONTRACT §14): aceleași praguri ca API-ul
+import { cameraIsFresh, simIsFresh, lastSimWrite } from '../../api/lib/cozi'
 import type { Coord } from '../../shared/types'
 
 maplibregl.setWorkerUrl(workerUrl)
@@ -64,7 +66,25 @@ const pathLines = pathFC.features.map(f => f.geometry.coordinates)
 const pathPts = pathFC.features.filter(f => !f.properties?.spur).flatMap(f => f.geometry.coordinates)
 let places: Place[] = []
 const angles = new Map<string, number>()
-const queues = new Map<string, Queue>()
+const queues = new Map<string, Queue>() // tot ce e în bază
+let trusted = new Map<string, Queue>() // doar rândurile de încredere (CONTRACT §14)
+let unknown = new Set<string>() // locuri cu coadă necunoscută: „?”, fără verde
+let simSpeed = 1, judged = ''
+/** Aplică regula (timp real): cameră < 30 s, altfel simulatorul dacă a scris de curând, altfel necunoscut. Întoarce true dacă s-a schimbat ceva. */
+function judge() {
+  const now = Date.now(), simOk = !db || simIsFresh(lastSimWrite([...queues.values()], null), now, simSpeed)
+  const t = new Map<string, Queue>(), u = new Set<string>()
+  for (const p of places) {
+    if (NEUTRAL.includes(p.type)) continue
+    const r = queues.get(p.id)
+    if (r && (!db || cameraIsFresh(r, now))) t.set(p.id, r)
+    else if (simOk && (r?.source ?? 'sim') === 'sim') { if (r) t.set(p.id, r) } // fără rând + simulator viu = coadă 0
+    else u.add(p.id) // cameră expirată (fără cifra simulatorului aici) sau simulator oprit
+  }
+  trusted = t; unknown = u
+  const key = [...u].join() + '|' + [...t.values()].map(r => r.place_id + r.source).join()
+  return key !== judged && (judged = key, true)
+}
 let menu: MenuItem[] = []
 const tags = new Map<string, HTMLElement>()
 let openId: string | null = null
@@ -89,30 +109,31 @@ map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-lef
 map.once('idle', () => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
 
 const fc = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features })
-const qColor = (p: Place) => waitColor(queues.get(p.id)?.wait_min ?? 0)
+const qColor = (p: Place) => unknown.has(p.id) ? C.muted : waitColor(trusted.get(p.id)?.wait_min ?? 0)
 const src = (id: string) => map.getSource(id) as maplibregl.GeoJSONSource | undefined
 
 let models: ReturnType<typeof placeModels> | null = null
 function paint() {
+  judge()
   const shown = places.filter(visible)
   src('blocks')?.setData(fc(sceneFeatures(shown, qColor, angles)))
   models?.update(shown, angles, qColor)
   for (const p of places) {
     const el = tags.get(p.id); if (!el) continue
-    const w = queues.get(p.id)?.wait_min
+    const w = trusted.get(p.id)?.wait_min, unk = unknown.has(p.id)
     el.classList.toggle('closed', !p.open)
     el.parentElement!.style.display = visible(p) ? '' : 'none'
     const dot = el.querySelector<HTMLElement>('.dot'), min = el.querySelector<HTMLElement>('.min')
     if (dot && !NEUTRAL.includes(p.type)) {
       // sticlă nuanțată în culoarea cozii (nu umplută): inel și iconiță colorate
-      const c = p.open ? waitColor(w ?? 0) : C.muted
+      const c = p.open && !unk ? waitColor(w ?? 0) : C.muted
       dot.style.background = `linear-gradient(${c}2E, ${c}2E), rgba(18,20,18,0.94)`
       dot.style.color = c
       dot.style.boxShadow = `inset 0 0 0 1px ${c}80, 0 2px 6px rgba(0,0,0,.45)`
     }
-    if (min) min.textContent = !p.open ? 'închis' : String(Math.round(w ?? 0))
+    if (min) min.textContent = !p.open ? 'închis' : unk ? '?' : String(Math.round(w ?? 0))
     // locurile fără coadă rămân doar bulina verde (mai puțin zgomot, și în panou)
-    el.classList.toggle('ok', p.open && (w ?? 0) < 5)
+    el.classList.toggle('ok', p.open && !unk && (w ?? 0) < 5)
   }
   if (openId) renderSheet(openId)
   drawCrowd() // cozile se văd și ca șiruri de oameni
@@ -216,7 +237,7 @@ let menuOpen = false
 
 function renderSheet(id: string) {
   const p = places.find(q => q.id === id); if (!p) return
-  const q = queues.get(id), hasQueue = !NEUTRAL.includes(p.type)
+  const q = trusted.get(id), hasQueue = !NEUTRAL.includes(p.type), unk = unknown.has(id)
   const sells = p.type === 'bar' || p.type === 'food'
   const items = menu.filter(m => m.place_id === id).sort((a, b) => Number(b.in_stock) - Number(a.in_stock) || a.price_lei - b.price_lei)
   const w = q?.wait_min ?? 0, w15 = q?.wait_min_15 ?? w
@@ -233,7 +254,10 @@ function renderSheet(id: string) {
       <div><h2 class="name" id="sheet-name">${esc(p.name)}</h2><p class="meta">${meta}</p></div>
       ${xBtn('Închide fișa')}
     </div>
-    ${hasQueue && p.open ? `<div class="now">
+    ${hasQueue && p.open && unk ? `<div class="now">
+      <p class="big" aria-label="Coadă necunoscută">?</p>
+      <p class="later">Coadă necunoscută<br><b>${Math.max(1, Math.round(walk))} min</b> pe jos</p>
+    </div>` : hasQueue && p.open ? `<div class="now">
       <p class="big" aria-label="Cât faci, cu drum și coadă: ${total} minute">${total}<small>MIN</small></p>
       <p class="later">Peste 15 min<br><b>${Math.round(w15)} min</b>, ${trend}</p>
     </div>` : ''}
@@ -343,9 +367,9 @@ async function load() {
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'crowd' }, e => { const c = e.new as CrowdCell; if (c?.cell_id) { crowd.set(c.cell_id, c); drawCrowd() } })
     }
     {
-      const st = await within(db.from('sim_state').select('sim_time').maybeSingle())
-      if (st?.data) { simTime = Date.parse(st.data.sim_time); simLive = true }
-      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'sim_state' }, e => { const s = e.new as { sim_time?: string }; if (s?.sim_time) { simTime = Date.parse(s.sim_time); simLive = true } })
+      const st = await within(db.from('sim_state').select('sim_time, speed').maybeSingle())
+      if (st?.data) { simTime = Date.parse(st.data.sim_time); simLive = true; simSpeed = st.data.speed ?? 1 }
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'sim_state' }, e => { const s = e.new as { sim_time?: string; speed?: number }; if (s?.speed) simSpeed = s.speed; if (s?.sim_time) { simTime = Date.parse(s.sim_time); simLive = true } })
     }
     ch.subscribe()
   } else {
@@ -500,7 +524,12 @@ map.on('load', async () => {
       figures: list => models?.setSpots(list.map(f => ({ ...f, kind: 'friend' })), ['friend']) })
     friends.install()
   }
+  ready = true
+  if (pendingRoute) { showRoute(...pendingRoute); pendingRoute = null }
+  // pragurile curg în timp real chiar fără scrieri noi (cameră > 30 s, simulator oprit)
+  setInterval(() => { if (judge()) paint() }, 5000)
 })
+let ready = false
 let friends: ReturnType<typeof createFriends> | null = null
 // oamenii de la terenuri și peluze (fixi, nu vin din simulator)
 let actPeople: Spot[] = []
@@ -512,7 +541,7 @@ function drawCrowd() {
   crowdTimer = setTimeout(() => {
     crowdTimer = 0
     const cells = [...crowd.values()]
-    models?.setSpots([...crowdFigures(cells, places, queues, angles, pathLines), ...actPeople], ['person'])
+    models?.setSpots([...crowdFigures(cells, places, trusted, angles, pathLines), ...actPeople], ['person'])
     if (cells.length && map.getLayer('people')) map.setLayoutProperty('people', 'visibility', 'none')
     src('crowd')?.setData(fc(cells.map(c => ({ type: 'Feature', properties: { people: c.people }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } }))))
   }, 1000)
@@ -541,8 +570,10 @@ function updateNav() {
 }
 
 /** label: traseu pornit din hartă (prieten, întâlnire); aplicația nu-l știe, deci harta își arată singură banda */
+let pendingRoute: Parameters<typeof showRoute> | null = null
 function showRoute(coords: Coord[], placeId?: string, label?: string) {
   if (coords.length < 2) return
+  if (!ready) { pendingRoute = [coords, placeId, label]; return } // cererea a venit înainte să fie gata harta: o desenăm la final
   closeSheet() // ca în Apple Maps: fișa face loc traseului
   drawRoute(coords); routed = true
   // în aplicație banda e a lui Radu (INTERFATA.md): harta doar scurtează traseul
@@ -583,7 +614,7 @@ onMessage(msg => {
   if (friends?.handle(msg)) return
   if (msg.type === 'setPosition') { me?.setLngLat([msg.payload.lng, msg.payload.lat]); updateNav(); friends?.meMoved() }
   else if (msg.type === 'showRoute') showRoute(msg.payload.route, msg.payload.place_id)
-  else if (msg.type === 'clearRoute') clearRoute()
+  else if (msg.type === 'clearRoute') { pendingRoute = null; clearRoute() }
   else if (msg.type === 'focusPlace') select(msg.payload.place_id)
   else if (msg.type === 'setFilter') { filter = msg.payload.types.length ? msg.payload.types : null; paint() }
   else console.log('[-> map]', msg)
