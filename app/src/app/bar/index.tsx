@@ -110,7 +110,7 @@ export default function BarPicker() {
 
 function Count({ n, label, unit, color }: { n: number; label: string; unit?: string; color?: string }) {
   return (
-    <View style={{ alignItems: 'flex-end' }}>
+    <View>
       <Text style={[styles.countN, color ? { color } : null]}>
         {n}
         {unit ? <Text style={styles.unit}> {unit}</Text> : null}
@@ -127,12 +127,12 @@ const styles = StyleSheet.create({
   kicker: { fontFamily: v4fonts.medium, fontSize: 15, color: v4.text2 },
   title: { fontFamily: v4fonts.display, fontSize: 42, lineHeight: 46, letterSpacing: -1.1, color: v4.text, marginTop: 8 },
   sub: { fontFamily: v4fonts.body, fontSize: 17, lineHeight: 25, color: v4.text2, marginTop: 10, maxWidth: 640 },
-  counts: { flexDirection: 'row', gap: 28 },
-  countN: { fontFamily: v4fonts.display, fontSize: 48, letterSpacing: -1.2, lineHeight: 52, color: v4.text },
+  counts: { flexDirection: 'row', alignItems: 'flex-start', gap: 28 },
+  countN: { fontFamily: v4fonts.display, fontSize: 48, letterSpacing: -1.2, lineHeight: 52, height: 52, color: v4.text },
   countL: { fontFamily: v4fonts.bold, fontSize: 11, letterSpacing: 0.6, color: v4.text2 },
   sect: { fontFamily: v4fonts.display, fontSize: 28, letterSpacing: -0.7, color: v4.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
-  cell: { width: 326, maxWidth: '100%' },
+  cell: { flexGrow: 1, flexBasis: 300, maxWidth: 420 },
   card: { borderRadius: 26, padding: 18, gap: 14 },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   name: { flex: 1, fontFamily: v4fonts.display, fontSize: 24, letterSpacing: -0.4, color: v4.text },
