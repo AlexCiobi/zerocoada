@@ -1,7 +1,7 @@
 // Operarea de sub hartă: alerte + SOS, locuri și case, transport, mesaj, raportări simulate.
 import { memo, useEffect, useRef, useState } from 'react'
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { Queue } from '../../shared/types'
+import type { Queue, SimState } from '../../shared/types'
 import { API_URL, REPORT_KINDS, ZONES, clock, db, type Alert, type Message, type Place, type ReportKind, type Sos, type Transport, type Zone } from './lib'
 import { MOCK_PLACES, MOCK_SOS, MOCK_TRANSPORT } from './mock'
 
@@ -147,7 +147,17 @@ function usePending(): Pending[] {
 // ---------- locuri: coada acum, deschis/închis, case (panoul scrie doar open și servers) ----------
 function PlacesPane({ places, setPlaces }: { places: Place[]; setPlaces: (f: (l: Place[]) => Place[]) => void }) {
   const [queues] = useLive<Queue>('queues', [], 'place_id')
-  const wait = new Map(queues.map(q => [q.place_id, q.wait_min]))
+  const [[sim]] = useLive<SimState>('sim_state', [], 'id')
+  // CONTRACT §14, după ceasul real: cameră < 30 s, altfel simulator < max(120 s, 2,5 × 60 / speed s), altfel coadă necunoscută. Recitim la 5 s ca rândurile să îmbătrânească singure.
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t) }, [])
+  const simTtl = Math.max(120_000, 2.5 * 60_000 / (sim?.speed || 60))
+  const est = new Map(queues.map(q => {
+    const age = now - Date.parse(q.updated_at)
+    // camera expirată nu e cifra simulatorului: rămâne necunoscută până o rescrie simulatorul cu source = 'sim'
+    const src = q.source === 'camera' ? (now - Date.parse(q.camera_at ?? q.updated_at) < 30_000 ? 'camera' : null) : age < simTtl ? 'sim' : null
+    return [q.place_id, src && { w: q.wait_min, src }]
+  }))
   const list = places.filter(p => SERVICE.includes(p.type)).sort(byId)
   const patch = async (p: Place, ch: Partial<Pick<Place, 'open' | 'servers'>>) => {
     setPlaces(l => l.map(x => (x.id === p.id ? { ...x, ...ch } : x)))
@@ -157,11 +167,11 @@ function PlacesPane({ places, setPlaces }: { places: Place[]; setPlaces: (f: (l:
   return (
     <>
       {list.map(p => {
-        const w = wait.get(p.id) ?? 0
+        const e = est.get(p.id)
         return (
           <div key={p.id} className={`row ${p.open ? '' : 'closed'}`}>
             <div className="grow name">{p.name}</div>
-            <span className="queue">{p.open ? <><i style={{ background: qColor(w) }} />{Math.round(w)} min</> : <span className="sub">închis</span>}</span>
+            <span className="queue">{!p.open ? <span className="sub">închis</span> : e ? <><i style={{ background: qColor(e.w) }} />{Math.round(e.w)} min{e.src === 'camera' && <span className="sub"> · cameră</span>}</> : <span className="sub" title="Nicio cifră de încredere: simulatorul nu a scris în ultimele minute și nu e o citire de cameră proaspătă">? coadă necunoscută</span>}</span>
             <div className="stepper" aria-label={`Case la ${p.name}`}>
               <button onClick={() => patch(p, { servers: Math.max(1, p.servers - 1) })} aria-label="O casă mai puțin">−</button>
               <span>{p.servers} {p.servers === 1 ? 'casă' : 'case'}</span>
