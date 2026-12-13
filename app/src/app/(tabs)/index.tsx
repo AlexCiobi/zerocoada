@@ -11,7 +11,8 @@ import { Glass } from '@/components/v4/Glass';
 import { TopBar } from '@/components/v4/TopBar';
 import { fetchAcasa } from '@/lib/acasa';
 import { useChatSheet } from '@/lib/chatSheet';
-import { useClock } from '@/lib/clock';
+import { API_URL } from '@/lib/api';
+import { formatTime, useClock } from '@/lib/clock';
 import { hidden } from '@/lib/hidden';
 import { useHeaderBottom, useTabBarSpace } from '@/lib/layout';
 import { usePosition } from '@/lib/position';
@@ -23,7 +24,6 @@ import { Appear, Morph } from '@/lib/motion';
 import { v4, v4fonts, v4queue } from '@/theme';
 
 const PHOTO = require('../../../assets/images/crowd-stage.jpg');
-const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 const REFRESH_MS = 20_000;
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -37,7 +37,6 @@ const HINTS: { icon: IconName; text: string }[] = [
 ];
 const SOURCE: Record<string, string> = { rapid: 'INSTANT', cache: 'INSTANT', filtru: 'INSTANT', qwen: 'AI', claude: 'AI', salvat: 'OFFLINE' };
 
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Bucharest' });
 const stageName = (id: string) => (id === 'stage-main' ? 'Scena mare' : id === 'stage-2' ? 'Scena 2' : id === 'stage-3' ? 'Scena Plajă' : 'Scena');
 
 type Answer =
@@ -150,7 +149,7 @@ export default function AcumTab() {
               </View>
               <View style={styles.npText}>
                 <Text style={styles.npMeta} numberOfLines={1}>
-                  {set ? stageName(set.stage_id) : 'Scenele'} · {data.live ? 'Cântă acum' : data.next ? `Urcă la ${hhmm(data.next.starts_at)}` : 'Program'}
+                  {set ? stageName(set.stage_id) : 'Scenele'} · {data.live ? 'Cântă acum' : data.next ? `Urcă la ${formatTime(data.next.starts_at)}` : 'Program'}
                 </Text>
                 <Text style={styles.npTitle} numberOfLines={2} accessibilityRole="header">
                   {set ? set.artist : 'Niciun concert acum'}
@@ -300,7 +299,7 @@ export default function AcumTab() {
         {/* ---- ultima navetă ---- */}
         {data?.last_ride ? <LastRide data={data} departs={data.last_ride.departs_at} /> : null}
 
-        {loadError && data ? <Text style={styles.stale}>Nu am putut actualiza acum. Datele sunt de la {hhmm(data.now)}.</Text> : null}
+        {loadError && data ? <Text style={styles.stale}>Nu am putut actualiza acum. Datele sunt de la {formatTime(data.now)}.</Text> : null}
       </ScrollView>
     </View>
   );
@@ -322,7 +321,7 @@ function LastRide({ data, departs }: { data: AcasaResponse; departs: string }) {
   const ms = new Date(departs).getTime() - nowMs;
   if (ms <= 0) return null;
   return (
-    <View style={styles.count} accessible accessibilityLabel={`Ultima navetă spre gară pleacă la ${hhmm(departs)}`}>
+    <View style={styles.count} accessible accessibilityLabel={`Ultima navetă spre gară pleacă la ${formatTime(departs)}`}>
       <Ionicons name="bus" size={17} color={v4.soft} />
       <Text style={styles.countLabel} numberOfLines={1}>
         Ultima navetă spre gară
@@ -353,7 +352,7 @@ function SetBar({ data }: { data: AcasaResponse }) {
         <Text style={styles.setmetaText}>{left}</Text>
         {data.live && data.next ? (
           <Text style={styles.setmetaText} numberOfLines={1}>
-            Urmează <Text style={{ color: v4.text }}>{data.next.artist}</Text> · {hhmm(data.next.starts_at)}
+            Urmează <Text style={{ color: v4.text }}>{data.next.artist}</Text> · {formatTime(data.next.starts_at)}
           </Text>
         ) : null}
       </View>
@@ -403,7 +402,7 @@ const styles = StyleSheet.create({
   // rândul curge până la marginea ecranului, nu se taie în marginea conținutului
   hintsBleed: { marginHorizontal: -16 },
   hints: { gap: 6, paddingTop: 10, paddingHorizontal: 16 },
-  chip: { height: 38, borderRadius: 999, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  chip: { height: 44, borderRadius: 999, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 7 },
   chipText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.text },
   answer: { marginTop: 14 },
   reply: { fontFamily: v4fonts.body, fontSize: 17, lineHeight: 24, color: v4.text, paddingHorizontal: 4 },

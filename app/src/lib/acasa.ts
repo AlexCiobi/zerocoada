@@ -1,6 +1,6 @@
 import type { AcasaResponse, LngLat } from '../../../shared/types';
 
-const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
+import { API_URL } from './api';
 
 /** GET /api/acasa?lng=&lat= (prima pagină). */
 export async function fetchAcasa(pos: LngLat, signal?: AbortSignal): Promise<AcasaResponse> {

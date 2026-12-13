@@ -7,7 +7,7 @@ import type { AcasaResponse, FastestRequest, Optiune } from '../../../../shared/
 import { Glass } from '@/components/v4/Glass';
 import { fetchAcasa } from '@/lib/acasa';
 import { fastest } from '@/lib/api';
-import { useClock } from '@/lib/clock';
+import { formatTime, useClock } from '@/lib/clock';
 import { hidden } from '@/lib/hidden';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
@@ -23,7 +23,6 @@ const QUICK: { name: string; icon: IconName; req: Pick<FastestRequest, 'products
   { name: 'Apă gratuită', icon: 'water', req: { place_type: 'water' } },
 ];
 const REFRESH_MS = 30_000;
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Bucharest' });
 
 /** Foaia de jos de pe Hartă, compactă (~110 px, ca #sheet din app.html): 3 plăci „cel mai rapid” (apăsat = traseu) + următorul concert. */
 export function MapQuickPanel({ visible, bottom, onHeight }: { visible: boolean; bottom: number; onHeight: (h: number) => void }) {
@@ -100,12 +99,12 @@ export function MapQuickPanel({ visible, bottom, onHeight }: { visible: boolean;
           <View
             style={styles.count}
             accessible
-            accessibilityLabel={isLive ? `Cântă acum ${show.artist}, până la ${hhmm(show.ends_at)}` : `Urmează ${show.artist}, la ${hhmm(show.starts_at)}`}>
+            accessibilityLabel={isLive ? `Cântă acum ${show.artist}, până la ${formatTime(show.ends_at)}` : `Urmează ${show.artist}, la ${formatTime(show.starts_at)}`}>
             <Ionicons name="musical-notes" size={14} color={v4.soft} />
             <Text style={styles.countLabel} numberOfLines={1}>
               {isLive ? 'Acum' : 'Urmează'} · {show.artist}
             </Text>
-            <Text style={styles.countNum}>{isLive ? `până la ${hhmm(show.ends_at)}` : hhmm(show.starts_at)}</Text>
+            <Text style={styles.countNum}>{isLive ? `până la ${formatTime(show.ends_at)}` : formatTime(show.starts_at)}</Text>
           </View>
         ) : (
           <View style={[styles.count, styles.countEmpty]} accessible accessibilityLabel={acasa ? 'Niciun concert în program' : 'Se încarcă programul'}>

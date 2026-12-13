@@ -8,7 +8,7 @@ import type {
   TaxiResponse,
 } from '../../../shared/types';
 
-const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 const TIMEOUT_MS = 15000;
 
 async function post<T>(path: string, body: unknown): Promise<T> {

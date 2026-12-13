@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import type { Card, ChatMessage, ChatResponse, ChatScreenProps, Optiune } from '../../../shared/types'
 import { LIT, LitFill } from '@/components/v4/Lit'
+import { formatTime } from '@/lib/clock'
 import { Appear } from '@/lib/motion'
 import { colors as C, fonts } from '@/theme'
 
@@ -20,7 +21,6 @@ const SOURCE: Record<string, string> = { rapid: 'Instant', cache: 'Instant', qwe
 type Item = ChatMessage & { id: string; cards?: Card[]; source?: string; retry?: string }
 
 const waitColor = (m: number) => (m < 5 ? C.ok : m <= 12 ? C.mid : C.bad)
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })
 const r = (n: number) => Math.round(n)
 
 export default function ChatScreen({ userId, position, apiUrl, onShowOnMap, initialMessages }: ChatScreenProps & { initialMessages?: (ChatMessage & { cards?: Card[] })[] }) {
@@ -171,7 +171,7 @@ function CardView({ card, first, onShowOnMap }: { card: Card; first: boolean; on
   if (card.type === 'transport') return <View style={s.card}><Text style={s.label}>Transport</Text><Text style={s.body}>{card.text}</Text></View>
   if (card.type === 'lineup') return (
     <View style={s.card}>
-      <Text style={s.label}>{card.stage_id === 'stage-main' ? 'Scena mare' : 'Scena 2'} · {hhmm(card.starts_at)}</Text>
+      <Text style={s.label}>{card.stage_id === 'stage-main' ? 'Scena mare' : 'Scena 2'} · {formatTime(card.starts_at)}</Text>
       <Text style={s.name}>{card.artist}</Text>
     </View>
   )
@@ -218,8 +218,8 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   total: { fontFamily: F.display, fontSize: 32, color: C.accent, letterSpacing: -0.8 },
   parts: { flexDirection: 'row', gap: 12 },
-  chip: { height: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.surface, justifyContent: 'center' },
-  btn: { marginTop: 8, height: 40, borderRadius: 999, ...LIT, alignItems: 'center', justifyContent: 'center' },
+  chip: { height: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.surface, justifyContent: 'center' },
+  btn: { marginTop: 8, height: 44, borderRadius: 999, ...LIT, alignItems: 'center', justifyContent: 'center' },
   btnText: { fontFamily: F.bold, fontSize: 14, color: C.accentText },
   inputRow: { flexDirection: 'row', gap: 8, padding: 16, borderTopWidth: 1, borderColor: C.line, backgroundColor: 'transparent' },
   input: { flex: 1, height: 52, borderRadius: 14, outlineStyle: 'none' as never, backgroundColor: C.surface2, paddingHorizontal: 16, color: C.text, fontFamily: F.body, fontSize: 15 },

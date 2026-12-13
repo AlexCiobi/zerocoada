@@ -7,13 +7,13 @@ import type { ChatScreenProps, Optiune } from '../../../../shared/types';
 import ChatScreen from '@/chat/ChatScreen';
 import { LIT, LitFill } from '@/components/v4/Lit';
 import { useChatSheet, type ChatSeedMessage } from '@/lib/chatSheet';
+import { API_URL } from '@/lib/api';
 import { rememberPress, useZoom } from '@/lib/motion';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
 import { v4, v4fonts } from '@/theme';
 
-const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 
 // Preluarea conversației cere ca ChatScreen să accepte `initialMessages` (adaptare la Alexandru,
 // vezi raportul). Până atunci prop-ul e ignorat de componentă, iar chatul pornește gol.
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 18, paddingBottom: 8, paddingLeft: 20, paddingRight: 14 },
   grab: { position: 'absolute', top: 7, left: '50%', width: 40, height: 5, marginLeft: -20, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)' },
   title: { flex: 1, fontFamily: v4fonts.display, fontSize: 22, letterSpacing: -0.3, color: v4.text },
-  round: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: v4.glass, borderWidth: 1, borderColor: v4.glassEdge },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: v4.glass, borderWidth: 1, borderColor: v4.glassEdge },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   muted: { fontFamily: v4fonts.body, fontSize: 15, color: v4.text2 },
 });
