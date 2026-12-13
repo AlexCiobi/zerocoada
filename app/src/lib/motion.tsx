@@ -73,40 +73,56 @@ function takeSource(): Source | null {
   return l?.el?.isConnected && Date.now() - l.t < 1500 ? sourceOf(l.el) : null; // deschis din cod: fără morph
 }
 
-/** Arcul din SwiftUI (response, dampingFraction), eșantionat în linear() pentru Web Animations. */
-function springEasing(response: number, dampingFraction: number) {
-  const w = (2 * Math.PI) / response;
-  const f = (t: number) => {
-    if (dampingFraction >= 1) return 1 - Math.exp(-w * t) * (1 + w * t);
-    const wd = w * Math.sqrt(1 - dampingFraction ** 2);
-    return 1 - Math.exp(-dampingFraction * w * t) * (Math.cos(wd * t) + ((dampingFraction * w) / wd) * Math.sin(wd * t));
-  };
-  let T = 0.1;
-  while (T < 3 && [0, 0.1, 0.2, 0.3].some((d) => Math.abs(1 - f(T + d)) > 0.002)) T += 0.01;
-  const pts = Array.from({ length: 61 }, (_, i) => +f((T * i) / 60).toFixed(4));
-  pts[60] = 1;
-  return { easing: `linear(${pts.join(', ')})`, ms: Math.round(T * 1000) };
-}
-const OPEN = springEasing(0.5, 0.84); // aplicația se deschide din iconiță: aproape fără sărire
-const CLOSE = springEasing(0.44, 0.86); // se strânge în iconiță și se așază cu o sărire mică
+const OPEN = springCurve(0.52, 0.82); // aplicația se deschide din iconiță: o sărire abia simțită
+const CLOSE = springCurve(0.46, 0.78); // se strânge în iconiță și sare puțin acolo, ca pe ecranul principal
 
-// Ca la iOS când închizi o aplicație: foaia întreagă se micșorează uniform până la lățimea butonului,
-// iar o mască o taie în forma lui (colțurile cresc). Coordonate în interiorul foii (D), origine 0 0.
-function iconFrame(S: Source, D: Rect) {
-  const k = Math.max(S.w / D.w, S.h / D.h);
-  const ix = (D.w - S.w / k) / 2, iy = (D.h - S.h / k) / 2;
-  return { transform: `translate(${S.x - D.x - ix * k}px, ${S.y - D.y - iy * k}px) scale(${k})`, clipPath: `inset(${iy}px ${ix}px round ${S.r / k}px)` };
+/** Arcul ca funcție (nu ca easing): fiecare cadru al morph-ului îl calculăm noi, exact. */
+function springCurve(response: number, dampingFraction: number) {
+  const w = (2 * Math.PI) / response;
+  const wd = w * Math.sqrt(1 - dampingFraction ** 2);
+  const f = (t: number) => 1 - Math.exp(-dampingFraction * w * t) * (Math.cos(wd * t) + ((dampingFraction * w) / wd) * Math.sin(wd * t));
+  let T = 0.1;
+  while (T < 3 && [0, 0.05, 0.1, 0.2].some((d) => Math.abs(1 - f(T + d)) > 0.0015)) T += 0.01;
+  return { f, ms: Math.round(T * 1000), T };
+}
+const lerp = (a: number, b: number, e: number) => a + (b - a) * e;
+const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/**
+ * Cadrele morph-ului, ca la o aplicație care se deschide din iconița ei în iOS. e = 0 butonul, 1 foaia.
+ * Pe ecran, dreptunghiul vizibil și colțurile trec liniar de la buton la foaie; conținutul foii e scalat uniform
+ * cât să acopere dreptunghiul (centrat), restul e tăiat. Iconița (copia butonului) stă centrată în dreptunghi,
+ * scalată uniform (fără deformare), și se topește în primul cincime al drumului.
+ */
+function morphFrames(S: Source, D: Rect, corners: number[], curve: ReturnType<typeof springCurve>, closing: boolean) {
+  const N = 72;
+  const sheet: Keyframe[] = [], icon: Keyframe[] = [];
+  for (let i = 0; i <= N; i++) {
+    const s = curve.f((curve.T * i) / N);
+    const e = i === N ? (closing ? 0 : 1) : closing ? 1 - s : s;
+    const V = { x: lerp(S.x, D.x, e), y: lerp(S.y, D.y, e), w: Math.max(1, lerp(S.w, D.w, e)), h: Math.max(1, lerp(S.h, D.h, e)) };
+    const k = Math.max(V.w / D.w, V.h / D.h);
+    const cx = V.x + V.w / 2, cy = V.y + V.h / 2;
+    const ix = (D.w - V.w / k) / 2, iy = (D.h - V.h / k) / 2;
+    const rad = corners.map((c) => `${(lerp(S.r, c, Math.min(1, Math.max(0, e))) / k).toFixed(2)}px`).join(' ');
+    const g = Math.min(V.w / S.w, V.h / S.h);
+    const ghost = 1 - smooth(0.03, 0.18, e); // scurt: iconița nu apucă să crească mult (SOS, prieteni)
+    const offset = i / N;
+    sheet.push({ offset, transform: `translate(${(cx - (k * D.w) / 2 - D.x).toFixed(2)}px, ${(cy - (k * D.h) / 2 - D.y).toFixed(2)}px) scale(${k.toFixed(4)})`, clipPath: `inset(${iy.toFixed(2)}px ${ix.toFixed(2)}px round ${rad})`, opacity: closing ? smooth(0.0, 0.12, e) : 1 });
+    icon.push({ offset, transform: `translate(${(cx - (g * S.w) / 2 - S.x).toFixed(2)}px, ${(cy - (g * S.h) / 2 - S.y).toFixed(2)}px) scale(${g.toFixed(4)})`, opacity: closing ? Math.max(ghost, e < 0.05 ? 1 : 0) : ghost });
+  }
+  if (!closing) { sheet[N] = { offset: 1, transform: 'none', clipPath: `inset(0px 0px round ${corners.map((c) => c + 'px').join(' ')})`, opacity: 1 }; icon[N].opacity = 0; }
+  return { sheet, icon, ms: curve.ms };
 }
 // „Iconița”: o copie a butonului peste foaie, care se topește în aplicație (deschidere) sau reapare (închidere).
 function iconGhost(s: Source) {
   const g = s.el.cloneNode(true) as HTMLElement;
-  Object.assign(g.style, { position: 'fixed', left: `${s.x}px`, top: `${s.y}px`, width: `${s.w}px`, height: `${s.h}px`, margin: '0', zIndex: '2147483647', pointerEvents: 'none', transformOrigin: '0 0', boxSizing: 'border-box', visibility: 'visible' });
+  Object.assign(g.style, { position: 'fixed', left: `${s.x}px`, top: `${s.y}px`, width: `${s.w}px`, height: `${s.h}px`, margin: '0', zIndex: '2147483647', pointerEvents: 'none', transformOrigin: '0 0', boxSizing: 'border-box', visibility: 'visible', opacity: '0' });
   g.setAttribute('aria-hidden', 'true');
   document.body.appendChild(g);
   return g;
 }
-const ghostAt = (S: Rect, D: Rect) => `translate(${D.x - S.x}px, ${D.y - S.y}px) scale(${D.w / S.w}, ${D.h / S.h})`;
-const full = (el: HTMLElement) => ({ transform: 'translate(0px, 0px) scale(1)', clipPath: `inset(0px 0px round ${radiusOf(el)})` });
+const cornersOf = (el: HTMLElement) => radiusOf(el).split(' ').map((v) => parseFloat(v) || 0);
 
 function radiusOf(el: HTMLElement) {
   const face = parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0 ? el : ((el.firstElementChild as HTMLElement | null) ?? el);
@@ -161,16 +177,15 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
         }
         stop();
         el.style.visibility = '';
-        const r = ((el.parentElement as HTMLElement | null) ?? el).getBoundingClientRect();
+        const r = el.getBoundingClientRect();
         const D = { x: r.left, y: r.top, w: r.width, h: r.height };
         const g = iconGhost(s);
         s.el.style.visibility = 'hidden'; // ca la iOS: locul iconiței rămâne gol cât e aplicația deschisă
         el.style.transformOrigin = '0 0';
-        const o = { duration: OPEN.ms, easing: OPEN.easing, fill: 'both' as const };
+        const fr = morphFrames(s, D, cornersOf(el), OPEN, false);
         running.current = [
-          el.animate([iconFrame(s, D), full(el)], o),
-          g.animate([{ transform: 'none' }, { transform: ghostAt(s, D) }], o),
-          g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: 40, easing: 'ease-out', fill: 'both' }),
+          el.animate(fr.sheet, { duration: fr.ms, easing: 'linear', fill: 'both' }),
+          g.animate(fr.icon, { duration: fr.ms, easing: 'linear', fill: 'both' }),
         ];
         const done = running.current;
         setMorph('on');
@@ -194,20 +209,14 @@ export function useZoom(visible: boolean, opts: { kind?: 'zoom' | 'sheet' | 'pop
       };
       if (WEB && s && el && s.el.isConnected && !reduce) {
         stop();
-        const r = ((el.parentElement as HTMLElement | null) ?? el).getBoundingClientRect();
+        const r = el.getBoundingClientRect();
         const D = { x: r.left, y: r.top, w: r.width, h: r.height };
         const S = sourceOf(s.el) ?? s; // butonul s-ar fi putut muta (scroll)
         g = iconGhost({ ...S, el: s.el });
         el.style.transformOrigin = '0 0';
-        const o = { duration: CLOSE.ms, easing: CLOSE.easing, fill: 'forwards' as const };
-        const geo = el.animate([full(el), iconFrame(S, D)], o);
-        running.current = [
-          geo,
-          g.animate([{ transform: ghostAt(S, D) }, { transform: 'none' }], o),
-          // iconița reapare peste aplicația care se strânge, apoi aplicația dispare sub ea
-          g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, delay: 70, easing: 'ease-in-out', fill: 'both' }),
-          el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, delay: 220, easing: 'linear', fill: 'forwards' }),
-        ];
+        const fr = morphFrames(S as Source, D, cornersOf(el), CLOSE, true);
+        const geo = el.animate(fr.sheet, { duration: fr.ms, easing: 'linear', fill: 'forwards' });
+        running.current = [geo, g.animate(fr.icon, { duration: fr.ms, easing: 'linear', fill: 'forwards' })];
         geo.finished.then(end, () => {});
       } else {
         animate(p, 0, 'close', 0, false).start(({ finished }) => finished && end());
