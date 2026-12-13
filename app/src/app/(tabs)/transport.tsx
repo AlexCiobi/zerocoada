@@ -11,6 +11,7 @@ import { LIT, LitFill } from '@/components/v4/Lit';
 import { TopBar } from '@/components/v4/TopBar';
 import { fastest, taxi } from '@/lib/api';
 import { formatTime, useClock } from '@/lib/clock';
+import { hidden } from '@/lib/hidden';
 import { useTabBarSpace } from '@/lib/layout';
 import { Appear, Morph, ZoomModal } from '@/lib/motion';
 import { sendToMap } from '@/lib/map';
@@ -380,7 +381,7 @@ function TaxiPanel({ q }: { q: string }) {
   const posRef = useRef(position); posRef.current = position;
   useEffect(() => {
     let alive = true;
-    const load = () => taxi(dest, posRef.current).then((r) => { if (alive) { setRes(r); setErr(null); } }, (e: Error) => alive && setErr(e.message));
+    const load = () => hidden() ? undefined : taxi(dest, posRef.current).then((r) => { if (alive) { setRes(r); setErr(null); } }, (e: Error) => alive && setErr(e.message));
     setRes(null); load();
     const t = setInterval(load, 30_000); // prețul crește singur la final de concert
     return () => { alive = false; clearInterval(t); };

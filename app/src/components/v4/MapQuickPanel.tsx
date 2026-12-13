@@ -8,6 +8,7 @@ import { Glass } from '@/components/v4/Glass';
 import { fetchAcasa } from '@/lib/acasa';
 import { fastest } from '@/lib/api';
 import { useClock } from '@/lib/clock';
+import { hidden } from '@/lib/hidden';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
 import { useUser } from '@/lib/user';
@@ -48,11 +49,11 @@ export function MapQuickPanel({ visible, bottom, onHeight }: { visible: boolean;
     fetchAcasa(pos).then(setAcasa).catch(() => {});
   }, [user]);
   useEffect(() => {
-    if (!position) return;
+    if (!position || !visible) return; // panoul ascuns nu sondează
     load();
-    const t = setInterval(load, REFRESH_MS);
+    const t = setInterval(() => hidden() || load(), REFRESH_MS);
     return () => clearInterval(t);
-  }, [position?.lng, position?.lat, load]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [position?.lng, position?.lat, load, visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Artistul și ora din program (nu o numărătoare: fără ceas live, ora de bază vine din API doar la 30 s
   // și simulatorul merge x60, deci secundele înghețau pe „00”). Dacă nu mai urmează nimic: cine cântă acum.

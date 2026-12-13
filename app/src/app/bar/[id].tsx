@@ -7,6 +7,7 @@ import type { BarDemand, MenuItem } from '../../../../shared/types';
 import { Glass } from '@/components/v4/Glass';
 import { countPeople, countProduct, fetchBarDemand, fetchMenu, fetchPlaceName, subscribeSignals } from '@/lib/demand';
 import { queueColor, useQueues } from '@/lib/queues';
+import { hidden } from '@/lib/hidden';
 import { supabase } from '@/lib/supabase';
 import { LIT } from '@/components/v4/Lit';
 import { v4, v4fonts, v4queue } from '@/theme';
@@ -26,14 +27,14 @@ export default function BarScreen() {
   const busy = useRef(new Set<string>()); // o acțiune pe rând pentru fiecare produs
   const [, force] = useState(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (withMenu = true) => {
     if (!supabase) {
       setError('Ecranul nu e conectat la bază (lipsesc cheile Supabase).');
       return;
     }
     try {
-      const [d, m] = await Promise.all([fetchBarDemand(placeId), fetchMenu(placeId)]);
-      setMenu(m);
+      const [d, m] = await Promise.all([fetchBarDemand(placeId), withMenu ? fetchMenu(placeId) : null]);
+      if (m) setMenu(m);
       setDemand(d.sort((a, b) => b.qty - a.qty));
       setError(null);
     } catch (e) {
@@ -46,7 +47,7 @@ export default function BarScreen() {
     fetchPlaceName(placeId).then(setName).catch(() => {});
     load();
     // bar_demand_5m nu are realtime: ascultăm demand_signals, plus o recitire la 10 s ca semnalele expirate să dispară singure.
-    const offSignals = subscribeSignals(`place_id=eq.${placeId}`, load, (s) => {
+    const offSignals = subscribeSignals(`place_id=eq.${placeId}`, () => load(false), (s) => {
       setLive(s === 'SUBSCRIBED');
       if (s === 'SUBSCRIBED') load();
     });
@@ -59,7 +60,7 @@ export default function BarScreen() {
         .subscribe();
       offMenu = () => sb.removeChannel(ch);
     }
-    const tick = setInterval(load, 10_000);
+    const tick = setInterval(() => hidden() || load(false), 10_000); // meniul vine live prin menu_items, aici doar cererea care expiră
     return () => {
       clearInterval(tick);
       offSignals();
@@ -112,7 +113,7 @@ export default function BarScreen() {
           <Glass style={styles.err} edge="rgba(255,122,110,0.5)">
             <Ionicons name="cloud-offline" size={20} color={v4.bad} />
             <Text style={styles.errText}>{error}</Text>
-            <Pressable onPress={load} accessibilityRole="button" style={styles.errBtn}>
+            <Pressable onPress={() => load()} accessibilityRole="button" style={styles.errBtn}>
               <Text style={styles.errBtnText}>Reîncarcă</Text>
             </Pressable>
           </Glass>

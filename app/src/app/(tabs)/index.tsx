@@ -1,19 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AcasaKind, AcasaResponse, Card, ChatResponse, Optiune } from '../../../../shared/types';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ResultCard } from '@/components/ResultCard';
 import { Backdrop } from '@/components/v4/Backdrop';
 import { Glass } from '@/components/v4/Glass';
-import { Mark } from '@/components/v4/Mark';
 import { TopBar } from '@/components/v4/TopBar';
 import { fetchAcasa } from '@/lib/acasa';
 import { useChatSheet } from '@/lib/chatSheet';
 import { useClock } from '@/lib/clock';
+import { hidden } from '@/lib/hidden';
 import { useHeaderBottom, useTabBarSpace } from '@/lib/layout';
 import { usePosition } from '@/lib/position';
 import { useRoute } from '@/lib/route';
@@ -51,7 +50,6 @@ export default function AcumTab() {
   const position = usePosition();
   const { startRoute, starting } = useRoute();
   const chat = useChatSheet();
-  const { top } = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
   const headerBottom = useHeaderBottom();
 
@@ -77,7 +75,7 @@ export default function AcumTab() {
   useEffect(() => {
     if (!position) return;
     load();
-    const t = setInterval(load, REFRESH_MS);
+    const t = setInterval(() => hidden() || load(), REFRESH_MS);
     return () => clearInterval(t);
   }, [position?.lng, position?.lat, load]); // eslint-disable-line react-hooks/exhaustive-deps
 

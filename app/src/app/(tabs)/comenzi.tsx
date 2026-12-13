@@ -9,6 +9,7 @@ import { Backdrop } from '@/components/v4/Backdrop';
 import { Glass } from '@/components/v4/Glass';
 import { TopBar } from '@/components/v4/TopBar';
 import { countProduct, fetchMenu, fetchMySignals, fetchPlaceName, MAX_QTY, type Selection, setDemand, subscribeSignals, toItems } from '@/lib/demand';
+import { hidden } from '@/lib/hidden';
 import { useHeaderBottom, useTabBarSpace } from '@/lib/layout';
 import { setMapLayout } from '@/lib/mapLayout';
 import { supabase } from '@/lib/supabase';
@@ -308,7 +309,7 @@ function MySignals() {
     load();
     if (!user) return;
     const off = subscribeSignals(`user_id=eq.${user.id}`, load, (s) => s === 'SUBSCRIBED' && load());
-    const t = setInterval(load, 10_000); // semnalele mai vechi de 5 min dispar singure
+    const t = setInterval(() => hidden() || load(), 10_000); // semnalele mai vechi de 5 min dispar singure
     return () => {
       off();
       clearInterval(t);
