@@ -105,36 +105,25 @@ function morphFrames(S: Source, D: Rect, corners: number[], curve: ReturnType<ty
   const N = 72;
   const sheet: Keyframe[] = [], icon: Keyframe[] = [], shade: Keyframe[] = [];
   const sx = S.x + S.w / 2, sy = S.y + S.h / 2, dx = D.x + D.w / 2, dy = D.y + D.h / 2;
-  // întâi drumul (neschimbat), apoi cât ar ieși din ecran fiecare cadru
-  const geo = Array.from({ length: N + 1 }, (_, i) => {
-    const s = curve.f((curve.T * i) / N);
-    const e = i === N ? (closing ? 0 : 1) : closing ? 1 - s : s;
-    // drumul e un arc, nu o linie dreaptă: centrul pleacă întâi din buton spre mijlocul ecranului (pe orizontală), apoi se arcuiește
-    // spre locul foii, deci arcul se curbează spre interior, nu pe lângă marginea pe care stă butonul
-    // (Bézier pătratic cu punctul de control pe orizontala butonului, deasupra/dedesubtul centrului foii); la închidere, același arc înapoi
-    const u = 1 - e;
-    const cx = u * u * sx + 2 * u * e * dx + e * e * dx, cy = u * u * sy + 2 * u * e * sy + e * e * dy;
-    const V = { w: Math.max(1, lerp(S.w, D.w, e)), h: Math.max(1, lerp(S.h, D.h, e)) };
-    return { e, cx, cy, V };
-  });
-  // Arcul rămâne același; dacă la mijloc foaia ar ieși din ecran (butonul e lângă margine), mutăm tot arcul puțin înăuntru,
-  // lin: corecția crește și scade ca un clopot (Gauss) în jurul cadrelor care ies, deci nu se vede nicio împingere bruscă
+  // Drumul: o singură curbă lină, fără întoarceri. Centrul pleacă din buton spre mijlocul ecranului (pe orizontală mai repede),
+  // pe verticală uniform: Bézier pătratic cu punctul de control la (dx, mijlocul pe verticală), deci arcul se curbează spre interior.
+  // Poziția merge pe un arc fără sărire (amortizat critic), ca să nu treacă de loc și să se întoarcă; doar mărimea păstrează săritura mică.
+  // Așa marginile foii nu ies din ecran (pe verticală e o medie între buton și foaie, pe orizontală se îndepărtează de marginea butonului).
+  const w = (2 * Math.PI) / (closing ? 0.46 : 0.52), crit = (t: number) => 1 - Math.exp(-w * t) * (1 + w * t);
   const vw = window.innerWidth, vh = window.innerHeight;
   const mx = Math.max(0, Math.min(8, D.x, vw - D.x - D.w)), my = Math.max(0, Math.min(8, D.y, vh - D.y - D.h));
-  // cât se poate muta fiecare cadru fără să iasă pe partea cealaltă: [lo, hi] (0 e înăuntru dacă cadrul încape)
-  const room = (c: number, size: number, m: number, max: number) => { const g = Math.max(0, Math.min(m, (max - size) / 2)); return [g + size / 2 - c, max - g - size / 2 - c]; };
-  const smoothShift = (rooms: number[][]) => {
-    const n = rooms.map(([lo, hi]) => Math.min(hi, Math.max(lo, 0)));
-    return n.map((_, i) => {
-      let up = 0, down = 0;
-      n.forEach((v, j) => { const w = Math.exp(-(((i - j) / (N / 6)) ** 2)); up = Math.max(up, v * w); down = Math.min(down, v * w); });
-      const [lo, hi] = rooms[i];
-      return Math.min(hi, Math.max(lo, up + down));
-    });
-  };
-  const shx = smoothShift(geo.map((f) => room(f.cx, f.V.w, mx, vw))), shy = smoothShift(geo.map((f) => room(f.cy, f.V.h, my, vh)));
+  const geo = Array.from({ length: N + 1 }, (_, i) => {
+    const t = (curve.T * i) / N, s = curve.f(t), q = i === N ? 1 : Math.min(1, crit(t) / crit(curve.T));
+    const e = i === N ? (closing ? 0 : 1) : closing ? 1 - s : s;
+    const pe = closing ? 1 - q : q, u = 1 - pe, cyMid = (sy + dy) / 2;
+    const cx = u * u * sx + 2 * u * pe * dx + pe * pe * dx, cy = u * u * sy + 2 * u * pe * cyMid + pe * pe * dy;
+    // săritura de la capăt poate folosi doar marginea foii, nu iese din ecran
+    // mărimea (nu drumul) e limitată cât să nu iasă din ecran în jurul centrului; drumul rămâne aceeași curbă
+    const V = { w: Math.min(D.w + 2 * mx, 2 * cx, 2 * (vw - cx), Math.max(1, lerp(S.w, D.w, e))), h: Math.min(D.h + 2 * my, 2 * cy, 2 * (vh - cy), Math.max(1, lerp(S.h, D.h, e))) };
+    return { e, cx, cy, V };
+  });
   for (let i = 0; i <= N; i++) {
-    const { e, V } = geo[i], cx = geo[i].cx + shx[i], cy = geo[i].cy + shy[i];
+    const { e, V, cx, cy } = geo[i];
     const k = Math.max(V.w / D.w, V.h / D.h);
     const ix = (D.w - V.w / k) / 2, iy = (D.h - V.h / k) / 2;
     const rad = corners.map((c) => `${(lerp(S.r, c, Math.min(1, Math.max(0, e))) / k).toFixed(2)}px`).join(' ');
