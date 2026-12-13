@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   sheet: { borderRadius: 32, padding: 20 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
   kicker: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.bad },
-  close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)' },
+  close: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)' },
   h: { fontFamily: v4fonts.display, fontSize: 32, lineHeight: 36, letterSpacing: -0.8, color: v4.text },
   p: { fontFamily: v4fonts.body, fontSize: 16, lineHeight: 23, color: v4.text2, marginTop: 8 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 12, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.07)' },

@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   countL: { fontFamily: v4fonts.medium, fontSize: 13, color: v4.text2 },
   err: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 20, padding: 14 },
   errText: { flex: 1, fontFamily: v4fonts.medium, fontSize: 14, color: v4.text },
-  errBtn: { paddingHorizontal: 14, height: 40, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
+  errBtn: { paddingHorizontal: 14, height: 44, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   errBtnText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.text },
   cols: { gap: 20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
