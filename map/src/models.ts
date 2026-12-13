@@ -87,7 +87,6 @@ export function placeModels(map: maplibregl.Map, origin: { lng: number; lat: num
     if (framed || !places.length) return
     const pts = places.map(p => xy(p.lng, p.lat)), xs = pts.map(q => q[0]), ys = pts.map(q => q[1])
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2
-    const half = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 90
     moon.target.position.set(cx, cy, 0); moon.position.set(cx - 220, cy - 140, 300) // din lateral-sus: fețele clădirilor primesc lumini diferite, nu par plate
     framed = true
   }

@@ -241,7 +241,7 @@ export function trees(places: Place[], pathPts: number[][], ring: number[][], zo
 export const WHEEL_AT: XY = [467.5, -26.4] // metri față de Poarta A (festivalul de 1,1 ori mai mare decât la început, 13 dec)
 // în afara gardului: parcarea lângă gară, ca festivalul să aibă scară
 export function outskirts(places: Place[], ring: number[][]): Spot[] {
-  const rnd = rng(23), F = frame(anchor(places)), R = ring.map(q => F.xy(q[0], q[1])), out: Spot[] = []
+  const rnd = rng(23), F = frame(anchor(places)), out: Spot[] = []
   const st = places.find(p => p.id === 'station'), cars = THEME.cars
   if (st) { const [sx, sy] = F.xy(st.lng, st.lat)
     for (let row = 0; row < 8; row++) for (let k = 0; k < 44; k++) {
@@ -408,19 +408,6 @@ export function people(places: Place[], pathPts: number[][]): Feature<Point>[] {
     const [lng, lat] = F.ll(x + (rnd() - 0.5) * 9, y + (rnd() - 0.5) * 9); out.push(dot(lng, lat, rnd() < 0.03))
   }
   return out
-}
-
-// luminile de scenă care se plimbă prin public (momentul de mișcare al hărții)
-export function beams(places: Place[], t: number): Feature<Point>[] {
-  const colors = [COL.accent, COL.hot, '#3DA9FF', COL.accent]
-  return places.filter(p => p.type === 'stage').flatMap(p => {
-    const big = p.id === 'stage-main', r = big ? 40 : 20, { kx, ky } = metersToLngLat(p.lat)
-    return colors.slice(0, big ? 4 : 2).map((c, i) => {
-      const a = t * (0.35 + i * 0.07) + i * 1.7
-      const [x, y] = [(big ? -40 : -22) + Math.cos(a * 1.3) * r * 0.45, Math.sin(a) * r]
-      return { type: 'Feature' as const, properties: { color: c, big }, geometry: { type: 'Point' as const, coordinates: [p.lng + x * S * kx, p.lat + y * S * ky] } }
-    })
-  })
 }
 
 // mulțimea (siluete minimaliste: corp + cap), pusă unde stă lumea în realitate:

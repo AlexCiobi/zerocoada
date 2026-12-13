@@ -2,7 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Glass } from '@/components/v4/Glass';
@@ -46,7 +45,6 @@ function SosSheet({ visible, onClose }: { visible: boolean; onClose: () => void 
   const { user } = useUser();
   const position = usePosition();
   const { startRoute } = useRoute();
-  const { bottom } = useSafeAreaInsets();
   const [step, setStep] = useState<Step>({ s: 'choose' });
   const sending = useRef(false);
 
@@ -217,7 +215,6 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   fabText: { fontFamily: v4fonts.display, fontSize: 15, letterSpacing: -0.2, color: v4.bad},
-  sheetWrap: { position: 'absolute', left: 8, right: 8, bottom: 0 },
   sheet: { borderRadius: 32, padding: 20 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
   kicker: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.bad },

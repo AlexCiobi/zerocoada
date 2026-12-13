@@ -504,7 +504,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: v4.ink },
   scroll: { paddingHorizontal: 16, width: '100%', maxWidth: 430, alignSelf: 'center' },
   meta: { fontFamily: v4fonts.medium, fontSize: 15, color: v4.text2, marginBottom: 10 },
-  slash: { color: v4.text3 },
   h1: { fontFamily: v4fonts.display, fontSize: 38, lineHeight: 42, letterSpacing: -1, color: v4.text },
   field: { marginTop: 22, height: 54, borderRadius: 999, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10 },
   fieldInput: { flex: 1, height: '100%', fontFamily: v4fonts.body, fontSize: 16, color: v4.text, outlineStyle: 'none' } as never,

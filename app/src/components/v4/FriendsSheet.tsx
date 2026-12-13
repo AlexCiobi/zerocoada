@@ -1,7 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Friend, FriendActivity } from '../../../../shared/types';
 import { formatTime } from '@/lib/clock';
@@ -30,7 +29,6 @@ const WEB_THUMB = { activeThumbColor: v4.text } as object;
 /** Lista „Prieteni demo” (din bara de sus a hărții): unde e fiecare, „Arată prietenii” și întâlnirea. Harta desenează restul.
  *  Varianta demo: omul nu își publică poziția (vezi lib/friends.tsx). */
 export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { bottom } = useSafeAreaInsets();
   const { friends, meetup, shown, error, setShown, focus, pickMeetup, cancelMeetup } = useFriends();
   const [names, setNames] = useState<Record<string, string>>({});
 
@@ -143,10 +141,8 @@ export function FriendsSheet({ visible, onClose }: { visible: boolean; onClose: 
 }
 
 const styles = StyleSheet.create({
-  sheetBox: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '86%', width: '100%', maxWidth: 430, alignSelf: 'center' },
   // meniu lângă butonul Prieteni (popover), nu foaie de jos: colțuri peste tot, fără mâner
   sheet: { borderRadius: 30, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16, maxHeight: 640 },
-  grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)', marginBottom: 8 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   title: { fontFamily: v4fonts.display, fontSize: 32, lineHeight: 35, letterSpacing: -0.8, color: v4.text },
   x: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },

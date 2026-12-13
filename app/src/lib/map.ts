@@ -87,6 +87,4 @@ export function onMapMessage(l: Listener): () => void {
   return () => listeners.delete(l);
 }
 
-export const isMapReady = () => ready;
-
 export const getLastPosition = (): LngLat | null => lastPosition;

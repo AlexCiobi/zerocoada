@@ -400,5 +400,4 @@ const styles = StyleSheet.create({
   cartTotal: { fontFamily: v4fonts.display, fontSize: 26, lineHeight: 30, letterSpacing: -0.4, color: v4.text },
   past: { borderRadius: 22, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   pastPlace: { fontFamily: v4fonts.bold, fontSize: 15, color: v4.text },
-  pastStatus: { fontFamily: v4fonts.bold, fontSize: 13, color: v4.text2 },
 });

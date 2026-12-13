@@ -198,7 +198,6 @@ const Part = ({ label, v, color }: { label: string; v: number; color?: string })
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'transparent' },
   list: { padding: 16, gap: 12, paddingBottom: 24 },
-  title: { fontFamily: F.display, fontSize: 32, color: C.text, letterSpacing: -0.8, marginBottom: 8 },
   body: { fontFamily: F.body, fontSize: 15, color: C.text },
   muted: { fontFamily: F.body, fontSize: 15, color: C.muted },
   label: { fontFamily: F.body, fontSize: 12, color: C.muted },
