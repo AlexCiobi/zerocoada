@@ -1,7 +1,6 @@
 import { localChat, hasLocal } from '../../../lib/llm'
 import { planFallback } from '../../../lib/fallback'
-import { db, json, bad } from '../../../lib/db'
-import { hhmm } from '../../../lib/tools'
+import { db, hhmm, json, bad } from '../../../lib/db'
 import type { ForwardResult, PlanRequest, PlanResponse, Scenario, Place, Transport } from '../../../../shared/types'
 
 export const maxDuration = 30

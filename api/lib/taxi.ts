@@ -1,6 +1,7 @@
 // Taxi prin parteneri (Bolt, Uber), CONTRACT §12. Timpul de așteptare și prețul ies din cererea calculată de simulator:
 // câți pleacă în 30 de minute (live.json, deja la scară reală) față de câte mașini trimite fiecare partener.
 import { walkMin } from './engine'
+import { strip } from './db'
 import type { LiveCounts, LngLat, TaxiQuote, TaxiResponse } from '../../shared/types'
 
 /** Zona de îmbarcare (parcarea de lângă Poarta A). Andrei o pune pe hartă cu acest nume. */
@@ -26,7 +27,6 @@ const PARTNERS = [
 ]
 const TAXI_SHARE = 0.07 // 7% din cei care pleacă iau taxi (restul: navete, autobuze, tren, mașini proprii)
 
-const strip = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 export function destKey(q: string): string | null {
   const s = strip(q)
   if (/aeroport|kogalniceanu|avion/.test(s)) return 'aeroport'

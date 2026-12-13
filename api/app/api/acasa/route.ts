@@ -1,7 +1,7 @@
 // Prima pagină a aplicației (tabul Acum): cine cântă, cât de plin e, cel mai rapid loc pe nevoi, un sfat.
 // Cifrele vin din simulare (queues.wait_min / wait_min_15) și din engine. Fără model: răspunde în < 1 s.
 import { fastest } from '../../../lib/engine'
-import { db, loadStare, simNow, json, bad } from '../../../lib/db'
+import { db, hhmm, loadStare, simNow, json, bad } from '../../../lib/db'
 import { adapost } from '../../../lib/adapost'
 import type { AcasaKind, AcasaResponse, Cerere, Lineup, LngLat, Transport } from '../../../../shared/types'
 
@@ -12,7 +12,6 @@ const QUICK: { kind: AcasaKind; label: string; req: Partial<Cerere>; types: stri
   { kind: 'water', label: 'Apă gratuită', req: { place_type: 'water' }, types: ['water'] },
 ]
 const min = (a: string, b: string) => (new Date(a).getTime() - new Date(b).getTime()) / 60_000
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })
 const stage = (id: string) => (id === 'stage-main' ? 'scena mare' : 'scena 2')
 
 export async function GET(req: Request) {

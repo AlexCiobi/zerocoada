@@ -7,6 +7,9 @@ export const db = createClient(process.env.SUPABASE_URL ?? '', process.env.SUPAB
   auth: { persistSession: false },
 })
 
+export const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })
+export const strip = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
 /** Ora festivalului (sim_state.sim_time), nu ora reală. Contract, secțiunea 1. */
 let nowCache: { at: number; v: string } | null = null
 export async function simNow(): Promise<string> {

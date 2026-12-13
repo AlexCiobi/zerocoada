@@ -1,6 +1,7 @@
 // Răspunsuri salvate pentru demo, când nici Qwen, nici Claude nu răspund.
 // Textul nu are cifre: cifrele vin din fișe, calculate direct de funcția din `tool` (fără model).
 import type { PlanResponse, Scenario } from '../../shared/types'
+import { strip } from './db'
 
 type Call = { name: string; input: Record<string, unknown> }
 /** tools: funcțiile chemate direct (fără model), în ordine. Fișele lor apar sub răspuns. */
@@ -25,7 +26,6 @@ const CHAT: { match: string[]; reply: string; tools: Call[] }[] = [
   { match: ['iesire', 'poarta', 'intrare'], reply: 'Asta e cea mai apropiată poartă.', tools: [T('cauta_cel_mai_rapid', { place_type: 'gate' })] },
 ]
 
-const strip = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 /** Cuvânt din întrebare -> produs din contract. */
 const PROD: [RegExp, string][] = [

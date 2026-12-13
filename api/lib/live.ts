@@ -1,6 +1,6 @@
 // Câtă lume e și unde, acum: sim/ scrie config/live.json în Supabase Storage la ~5 s (LiveCounts din shared/types.ts).
 // Asistentul primește cifrele în prompt și răspunde direct la „câtă lume e la scena mare”, fără model.
-import { db } from './db'
+import { db, strip } from './db'
 import type { LiveCounts } from '../../shared/types'
 
 let cache: { at: number; v: LiveCounts | null } | null = null
@@ -42,7 +42,6 @@ export function liveText(l: LiveCounts): string {
   ].filter(Boolean).join(' ')
 }
 
-const strip = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const CROWD = /(cat[aie]? (lume|oameni|persoane)|cati oameni|cata lume|aglomer|e plin|e lume|multa lume|lume (e|este|la)|how many|crowd)/
 
 /** Întrebare despre câtă lume e? Atunci răspunsul exact, fără model. null = nu e o astfel de întrebare. */

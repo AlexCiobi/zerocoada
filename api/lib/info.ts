@@ -1,3 +1,4 @@
+import { strip } from './db'
 // Informațiile fixe ale festivalului (demo; organizatorul le schimbă aici). Intră în prompt, iar întrebările scurte
 // și clare primesc direct răspunsul de aici, fără model.
 const FAQ: { match: RegExp; reply: string }[] = [
@@ -16,7 +17,6 @@ const FAQ: { match: RegExp; reply: string }[] = [
   { match: /(wifi|internet|semnal)/, reply: 'Wi-Fi gratuit e lângă porți și la zona de mâncare. Aplicația merge și cu semnal slab.' },
 ]
 
-const strip = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 /** Răspuns direct la o întrebare de informații, dacă e clar despre una dintre ele. */
 export function infoReply(q: string): string | null {

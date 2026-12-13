@@ -1,6 +1,6 @@
 // Prognoza zilei (CONTRACT §13): sim/ rulează o copie a festivalului până la 07:00 și scrie config/forecast.json.
 // Asistentul răspunde din ea la „când e vârful la scena mare”, „cât stau la bere la 22”, „când se aglomerează taxiurile”.
-import { db } from './db'
+import { db, strip } from './db'
 import type { Forecast, WaitStat } from '../../shared/types'
 
 let cache: { at: number; v: Forecast | null } | null = null
@@ -56,7 +56,6 @@ export function forecastText(fc: Forecast, now: string): string {
     `cozile cele mai lungi la bere pe la ${hh(pb.t)}; cei mai mulți pleacă (taxiuri scumpe, navete pline) pe la ${hh(pl.t)}. Pe ore: ${hourly}.`
 }
 
-const strip = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const FUTURE = /(cand|o sa|va fi|vor fi|crezi|estim|aproximat|prognoz|mai tarziu|peste|la ora|pe la|apogeu|varf|cel mai aglomerat|cel mai plin|se aglomereaza|se umple|o sa fie)/
 
 /** Răspuns direct la o întrebare despre viitor, din prognoză. null = nu e o astfel de întrebare sau nu știm subiectul. */

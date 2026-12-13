@@ -1,9 +1,8 @@
 // Situația festivalului ACUM, calculată din cod: scenariul de criză activ, cine cântă și cât mai durează.
 // Intră în promptul chatului la fiecare întrebare, ca modelul să nu facă el socoteli cu ore.
-import { db } from './db'
+import { db, hhmm } from './db'
 import type { Lineup, Scenario } from '../../shared/types'
 
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })
 const mins = (a: string, b: string) => Math.round((new Date(a).getTime() - new Date(b).getTime()) / 60_000)
 const STAGE: Record<string, string> = { 'stage-main': 'scena mare', 'stage-2': 'scena 2', 'stage-3': 'scena plajă' }
 

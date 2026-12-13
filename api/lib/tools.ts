@@ -1,5 +1,5 @@
 // Funcțiile pe care le poate chema Claude în /api/chat. Cifrele vin din Supabase și din engine, niciodată din model.
-import { db, loadStare } from './db'
+import { db, hhmm, loadStare } from './db'
 import { fastest, walkMin } from './engine'
 import { addReport } from './report'
 import { productsIn } from './fallback'
@@ -25,9 +25,6 @@ export type Ctx = { userId: string; position: LngLat; now: string; cards: Card[]
 const MODE: Record<string, string> = { train: 'Tren', bus: 'Autobuz', shuttle: 'Navetă' }
 /** Recomandăm prima plecare sub 80% plină (contract: sub capacitate; lăsăm loc de rezerve). */
 const roomy = (t: Transport) => t.expected_load < t.capacity * 0.8
-
-export const hhmm = (iso: string) =>
-  new Date(iso).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })
 
 const getStare = async (ctx: Ctx) => (ctx.stare ??= await loadStare(ctx.now))
 

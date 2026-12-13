@@ -1,6 +1,6 @@
 // Prieteni (CONTRACT §11): unde e fiecare, cât ai de mers până la el și unde vă vedeți.
 // Pozițiile vin din friend_positions (oameni reali din aplicație + prietenii simulați sim-* scriși de sim/).
-import { db } from './db'
+import { db, strip } from './db'
 import { walkMin } from './engine'
 import type { Friend, LngLat, MeetupSuggestion, Place, PlaceType } from '../../shared/types'
 
@@ -38,7 +38,6 @@ export async function whereText(f: Friend): Promise<string> {
   }
 }
 
-const strip = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 /** Întrebare despre prieteni? Răspuns exact, fără model. null = nu e despre prieteni. */
 export async function friendsReply(q: string, userId: string, pos: LngLat): Promise<string | null> {
