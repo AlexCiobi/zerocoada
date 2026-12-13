@@ -59,7 +59,7 @@ export type Queue = {
 // ---------- cozi: de unde vine cifra (CONTRACT §14) ----------
 /** camera = citire de cameră proaspătă; sim = simulatorul, proaspăt; none = nu avem o estimare de încredere. */
 export type QueueSrc = 'camera' | 'sim' | 'none'
-// Pragurile (timp real): camera 90 s; simulatorul max(120 s, 2,5 × 60 / speed s). Sunt în api/lib/cozi.ts și în trigger-ul din shared/migrations/cozi-camera.sql.
+// Pragurile (timp real): camera 30 s; simulatorul max(120 s, 2,5 × 60 / speed s). Sunt în api/lib/cozi.ts și în trigger-ul din shared/migrations/cozi-camera.sql.
 export type SensorRequest = { place_id: string; people: number; lo?: number; hi?: number; source?: 'camera' }
 export type SensorResponse = { ok: boolean; wait_min: number }
 export type CrowdCell = { cell_id: string; lng: number; lat: number; people: number; updated_at: string }

@@ -2,7 +2,9 @@ import type Anthropic from '@anthropic-ai/sdk'
 import { ask, textOf, type MsgParam } from '../../../lib/claude'
 import { localChat, toOaiTools, hasLocal, type OaiMsg } from '../../../lib/llm'
 import { TOOLS, runTool, type Ctx } from '../../../lib/tools'
-import { hhmm, simNow, json, bad } from '../../../lib/db'
+import { hhmm, simNow, simSpeed, json, bad } from '../../../lib/db'
+import { liveIsFresh } from '../../../lib/cozi'
+import { resolveRef, refReply, refMiss } from '../../../lib/refs'
 import { chatFallback } from '../../../lib/fallback'
 import { guard } from '../../../lib/guard'
 import { situatie } from '../../../lib/situatie'
@@ -13,13 +15,14 @@ import { INFO_TEXT, infoReply } from '../../../lib/info'
 import { forecastReply, forecastText, getForecast } from '../../../lib/forecast'
 import { rapid, byPrice, artistReply } from '../../../lib/rapid'
 import { STAGE } from '../../../lib/db'
-import type { Card, ChatMessage, ChatRequest, ChatResponse } from '../../../../shared/types'
+import type { Card, ChatBasis, ChatMessage, ChatRequest, ChatResponse, Optiune } from '../../../../shared/types'
 
 export const maxDuration = 60
 
 const SYSTEM = `Ești asistentul ZeroCoadă dintr-un festival mare de pe litoral, noaptea.
 Răspunzi în română, text simplu fără markdown (fără ** sau liste), scurt: maximum 2 propoziții. Detaliile (timpi, prețuri, trasee) apar oricum în fișele de sub mesaj, nu le înșira pe toate.
 Când un rezultat are coada_masurata_de_camera, spui că e măsurată live de cameră (ex: „camera vede 95-130 de oameni”).
+Când un rezultat are queue_src „none”, coada nu e cunoscută acum: nu spui „fără coadă” sau „0 minute de coadă”, spui că nu ai cifra cozii.
 Pentru orice timp, coadă, preț, meniu, artist sau plecare chemi o funcție. Nu inventa cifre și nu ghici.
 Cât mai durează un concert, cine urmează și peste cât: iei EXACT minutele din „Pe scene acum”, nu le calculezi tu.\nId-uri de locuri: bar-1..bar-10, food-1..food-8, wc-1..wc-7, water-1..water-5, topup-1..topup-3, gate-a..gate-c, med-1..med-2, stage-main, stage-2, stage-3 (Scena Plajă), station.
 „Ceva rece / de băut” = category drink. „Ceva de mâncare” = category food. Mai multe produse în același loc = products cu toate.
@@ -33,6 +36,18 @@ Oamenii scriu repede, cu greșeli, fără diacritice și uneori vulgar sau în g
 Dacă întrebarea nu ține de festival (teme, politică, cod, alte orașe), spui într-o propoziție că ajuți doar cu festivalul și dai un exemplu de ce poți face. Nu inventezi locuri, produse sau artiști care nu apar în funcții.`
 
 const MAX_STEPS = 4
+/** Cât așteptăm modelul (Qwen + Claude la un loc), ca să răspundem din rezervă înainte să renunțe aplicația (30 s). */
+const MODEL_BUDGET_MS = Number(process.env.MODEL_BUDGET_MS ?? 20_000)
+const withDeadline = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error(`model: fără răspuns în ${Math.round(ms / 1000)} s`)), Math.max(0, ms)))])
+
+/** Pe ce se sprijină cifrele (afișat distinct în chat). Simulare = cozi din simulator sau plecări cu încărcarea estimată. */
+function basisOf(res: ChatResponse): ChatBasis {
+  if (res.basis) return res.basis
+  if (res.source === 'salvat') return 'rezerva'
+  const sim = res.cards.some((c) => (c.type === 'place' && c.option.queue_src === 'sim') || c.type === 'transport')
+  return sim ? 'simulare' : 'date'
+}
+const send = (res: ChatResponse) => json({ ...res, basis: basisOf(res) } satisfies ChatResponse)
 const LLM_MAX = Number(process.env.LLM_MAX ?? 4) // cereri simultane la model, pe instanță
 let inflight = 0
 const CACHE = new Map<string, { res: ChatResponse; exp: number }>()
@@ -117,7 +132,9 @@ export async function POST(req: Request) {
   const now = await simNow()
   const [sit, live0, fc] = await Promise.all([situatie(now).catch(() => null), getLive(), getForecast()])
   // cifrele de lume contează doar dacă sunt de la aceeași oră a festivalului (simulatorul nou rulează)
-  const live = live0 && Math.abs(new Date(live0.sim_time).getTime() - new Date(now).getTime()) <= 15 * 60_000 ? live0 : null
+  // cifrele de lume: doar dacă simulatorul a scris de curând după ora REALĂ (CONTRACT §14). Un simulator înghețat
+  // îngheață și ceasul festivalului, deci compararea cu sim_time nu-l prinde.
+  const live = liveIsFresh(live0, Date.now(), simSpeed(), now) ? live0 : null
   const system = `${SYSTEM}\nOra festivalului acum: ${hhmm(now)}.${sit ? '\n' + sit.text : ''}${live ? '\n' + liveText(live) : ''}\n${taxiText(live)}${fc ? '\n' + forecastText(fc, now) : ''}\n${INFO_TEXT}`
   const history = body.messages.slice(-12).map((m) => ({ role: m.role, content: String(m.content) + (m.role === 'assistant' ? cardsNote(m.cards) : '') }))
   let lastUser = history[history.length - 1]?.content ?? ''
@@ -128,7 +145,7 @@ export async function POST(req: Request) {
   if (g.kind === 'reply') {
     const ctx: Ctx = { userId: body.user_id ?? 'anon', position: body.position, now, cards: [] }
     if (g.tool) await exec(g.tool.name, g.tool.input, ctx)
-    return json({ reply: g.reply, cards: ctx.cards, source: 'filtru' } satisfies ChatResponse)
+    return send({ reply: g.reply, cards: ctx.cards, source: 'filtru' } satisfies ChatResponse)
   }
   if (g.kind === 'rewrite') {
     lastUser = g.text
@@ -143,24 +160,43 @@ export async function POST(req: Request) {
   const key = `${norm(lastUser)}|${now.slice(0, 16)}|${body.position.lng.toFixed(3)},${body.position.lat.toFixed(3)}`
   const hit = single ? CACHE.get(key) : undefined
   const pre = (res: ChatResponse): ChatResponse => (prefix ? { ...res, reply: prefix + res.reply } : res)
-  if (hit && hit.exp > Date.now()) return json(pre({ ...hit.res, source: 'cache' }))
+  if (hit && hit.exp > Date.now()) return send(pre({ ...hit.res, source: 'cache' }))
   const done = (r0: ChatResponse) => {
     const res = { ...r0, cards: tidy(r0.cards) }
     if (single && res.cards.length) { CACHE.set(key, { res, exp: Date.now() + 60_000 }); if (CACHE.size > 2000) CACHE.clear() }
-    return json(pre(res))
+    return send(pre(res))
+  }
+
+  // 1a) „Și al doilea?”, „primul”, „du-mă acolo”: locul din ultima fișă potrivită, fără model, cu cifrele recalculate acum.
+  const ref = resolveRef(lastUser, body.messages)
+  if (ref && !ref.ok) return send(pre({ reply: refMiss(ref.total), cards: [], source: 'rapid' }))
+  if (ref?.ok) {
+    const o0 = ref.option
+    const ctx = newCtx()
+    await exec('cauta_cel_mai_rapid', { place_id: o0.place_id }, ctx)
+    const f = ctx.cards.find((c) => c.type === 'place')?.option
+    if (!f && ctx.stare && !ctx.stare.places.some((p) => p.id === o0.place_id && p.open))
+      return send(pre({ reply: `${o0.name} s-a închis între timp. Spune ce cauți și îți dau altă variantă.`, cards: [], source: 'rapid' }))
+    // păstrăm ce a ales omul (produse, preț, preparare) și punem drumul și coada de acum
+    const { camera: _c, ...base } = o0
+    const option: Optiune = f
+      ? { ...base, walk_min: f.walk_min, queue_min: f.queue_min, total_min: Math.round((f.walk_min + f.queue_min + o0.prep_min) * 10) / 10, route: f.route,
+          ...(f.camera ? { camera: f.camera } : {}), ...(f.queue_src ? { queue_src: f.queue_src } : {}) }
+      : o0
+    return send(pre({ reply: refReply(ref, option), cards: [{ type: 'place', option }], source: 'rapid' }))
   }
 
   // 2d) Întrebări despre viitor („când e vârful la scena mare”, „cât stau la bere la 22”): din prognoza simulării.
   // Merge și în mijlocul unei conversații, fiindcă nu depinde de fișele de dinainte.
   const fq = fc ? forecastReply(lastUser, fc, now) : null
-  if (fq) return json(pre({ reply: fq, cards: [], source: 'rapid' }))
+  if (fq) return send(pre({ reply: fq, cards: [], source: 'rapid', basis: 'simulare' }))
 
   // Ora: fără model.
-  if (single && /\b(cat e ceasul|ce ora e|cat e ora|ora cat e|ce ora avem)\b/.test(norm(lastUser))) return json(pre({ reply: `E ${hhmm(now)}.${sit ? ' ' + sit.acum : ''}`, cards: [], source: 'rapid' }))
+  if (single && /\b(cat e ceasul|ce ora e|cat e ora|ora cat e|ce ora avem)\b/.test(norm(lastUser))) return send(pre({ reply: `E ${hhmm(now)}.${sit ? ' ' + sit.acum : ''}`, cards: [], source: 'rapid' }))
 
   // 2e) „Când cântă X?”: ora și scena exacte din program.
   const ar = single && sit ? artistReply(lastUser, sit.sets, now, STAGE) : null
-  if (ar && /cand|ce ora|la cat|canta|urca|vine|e pe|program/.test(norm(lastUser))) return json(pre({ reply: ar, cards: [], source: 'rapid' }))
+  if (ar && /cand|ce ora|la cat|canta|urca|vine|e pe|program/.test(norm(lastUser))) return send(pre({ reply: ar, cards: [], source: 'rapid' }))
 
   // 2f) Intenții clare (urgență, adăpost, țigări, toaletă, produse, preț, ieftin...): fișele + un răspuns scris din ele.
   const rp = single ? rapid(lastUser, sit?.scenario) : null
@@ -187,17 +223,17 @@ export async function POST(req: Request) {
 
   // 2c) Taxi (Bolt, Uber): timp și preț din cererea simulată. Informații fixe (ce ai voie, plată, vestiar...): textul exact.
   const tx = single ? taxiReply(lastUser, live, body.position) : null
-  if (tx) return json(pre({ reply: tx, cards: [], source: 'rapid' }))
+  if (tx) return send(pre({ reply: tx, cards: [], source: 'rapid', basis: 'simulare' }))
   const inf = single && lastUser.trim().split(/\s+/).length <= 12 ? infoReply(lastUser) : null
-  if (inf) return json(pre({ reply: inf, cards: [], source: 'rapid' }))
+  if (inf) return send(pre({ reply: inf, cards: [], source: 'rapid' }))
 
   // 2b) „Unde sunt prietenii mei / unde e Ana?”: poziția exactă din friend_positions, fără model.
   const fr = single ? await friendsReply(lastUser, body.user_id ?? 'anon', body.position).catch(() => null) : null
-  if (fr) return json(pre({ reply: fr, cards: [], source: 'rapid' }))
+  if (fr) return send(pre({ reply: fr, cards: [], source: 'rapid' }))
 
   // 2a) „Câtă lume e la scena mare?”: cifra exactă din simulare, fără model.
   const cr = live && single && lastUser.trim().split(/\s+/).length <= 7 ? crowdReply(lastUser, live) : null
-  if (cr) return json(pre({ reply: cr, cards: [], source: 'rapid' }))
+  if (cr) return send(pre({ reply: cr, cards: [], source: 'rapid', basis: 'simulare' }))
 
   // 2) Calea rapidă: întrebări scurte și clare se rezolvă fără model, în milisecunde.
   const fb = chatFallback(lastUser, sit?.scenario)
@@ -210,20 +246,21 @@ export async function POST(req: Request) {
   }
 
   // Bara de pe Acum: fără model. Gol = „întreabă în chat”.
-  if (body.fast) return json(pre({ reply: '', cards: [], source: 'rapid' }))
+  if (body.fast) return send(pre({ reply: '', cards: [], source: 'rapid' }))
 
   // 3) Modelul, cu limită de cereri simultane: peste limită, nu așteptăm la coadă, trecem pe răspunsul salvat.
+  const until = Date.now() + MODEL_BUDGET_MS
   if (inflight < LLM_MAX) {
     inflight++
     try {
       if (hasLocal()) {
         const ctx = newCtx()
-        try { return done({ reply: clean(await viaLocal(history, system, ctx)) || 'Uite ce am găsit.', cards: ctx.cards, source: 'qwen' }) }
+        try { return done({ reply: clean(await withDeadline(viaLocal(history, system, ctx), until - Date.now())) || 'Uite ce am găsit.', cards: ctx.cards, source: 'qwen' }) }
         catch (e) { console.error('chat local', e) }
       }
-      if (process.env.ANTHROPIC_API_KEY) {
+      if (process.env.ANTHROPIC_API_KEY && until - Date.now() > 3000) {
         const ctx = newCtx()
-        try { return done({ reply: clean(await viaClaude(history, system, ctx)) || 'Uite ce am găsit.', cards: ctx.cards, source: 'claude' }) }
+        try { return done({ reply: clean(await withDeadline(viaClaude(history, system, ctx), until - Date.now())) || 'Uite ce am găsit.', cards: ctx.cards, source: 'claude' }) }
         catch (e) { console.error('chat claude', e) }
       }
     } finally { inflight-- }
@@ -232,5 +269,5 @@ export async function POST(req: Request) {
   // 4) Fără model: răspunsul salvat + fișe calculate direct.
   const ctx = newCtx()
   for (const t of fb.tools) await exec(t.name, t.input, ctx)
-  return json(pre({ reply: fb.reply, cards: tidy(ctx.cards), source: 'salvat' }))
+  return send(pre({ reply: fb.reply, cards: tidy(ctx.cards), source: 'salvat' }))
 }

@@ -23,10 +23,15 @@ export async function POST(req: Request) {
   // Estimare simplă peste 15 minute: tendința de acum continuă, limitată.
   const wait15 = Math.max(0, Math.round((wait + (trend === 'up' ? wait * 0.3 : trend === 'down' ? -wait * 0.3 : 0)) * 10) / 10)
 
-  const [q, r] = await Promise.all([
-    db.from('queues').upsert({ place_id: b.place_id, people, wait_min: wait, wait_min_15: wait15, trend, source: 'camera', people_lo: Number.isFinite(b.lo) ? Math.round(b.lo!) : null, people_hi: Number.isFinite(b.hi) ? Math.round(b.hi!) : null, updated_at: new Date().toISOString() }),
-    db.from('sensor_readings').insert({ place_id: b.place_id, people, source: 'camera' }),
-  ])
+  // camera_at = ora reală a citirii (CONTRACT §14): după 90 s citirea expiră și o înlocuiește simulatorul
+  const at = new Date().toISOString()
+  const row = { place_id: b.place_id, people, wait_min: wait, wait_min_15: wait15, trend, source: 'camera', people_lo: Number.isFinite(b.lo) ? Math.round(b.lo!) : null, people_hi: Number.isFinite(b.hi) ? Math.round(b.hi!) : null, updated_at: at }
+  const upsert = async () => {
+    const x = await db.from('queues').upsert({ ...row, camera_at: at })
+    // baza fără migrarea cozi-camera.sql (fără coloana camera_at): scriem ca înainte
+    return x.error && /camera_at/.test(x.error.message) ? db.from('queues').upsert(row) : x
+  }
+  const [q, r] = await Promise.all([upsert(), db.from('sensor_readings').insert({ place_id: b.place_id, people, source: 'camera' })])
   if (q.error || r.error) return bad((q.error ?? r.error)!.message, 500)
   return json({ ok: true, wait_min: wait } satisfies SensorResponse)
 }

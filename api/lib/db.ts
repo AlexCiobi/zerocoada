@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Stare, Place, MenuItem, Queue, Reservation } from '../../shared/types'
 import { FESTIVAL_START } from '../../shared/types'
+import { applyQueueRule } from './cozi'
+import { getLive } from './live'
 
 // Cheia service_role: doar pe server (api/.env.local și setările Vercel). Nu ajunge niciodată în aplicație.
 export const db = createClient(process.env.SUPABASE_URL ?? '', process.env.SUPABASE_SERVICE_ROLE_KEY ?? '', {
@@ -19,9 +21,13 @@ export async function simNow(): Promise<string> {
   nowCache = { at: Date.now(), v }
   return v
 }
+/** Viteza simulatorului (minute de festival pe minut real), citită odată cu ora. Pragul de prospețime depinde de ea. */
+let speed = 60
+export const simSpeed = () => speed
 async function simNowDb(): Promise<string> {
-  const { data, error } = await db.from('sim_state').select('sim_time').eq('id', 1).maybeSingle()
+  const { data, error } = await db.from('sim_state').select('sim_time,speed').eq('id', 1).maybeSingle()
   if (error || !data) return FESTIVAL_START
+  speed = Number(data.speed) || 60
   return data.sim_time as string
 }
 
@@ -45,17 +51,21 @@ async function loadStatic() {
 }
 
 async function loadStareDb(now: string): Promise<Stare> {
-  const [st, queues, res] = await Promise.all([
+  const [st, queues, res, live] = await Promise.all([
     loadStatic(),
     db.from('queues').select('*'),
     db.from('reservations').select('*').gte('eta', now),
+    getLive(),
   ])
   for (const r of [queues, res]) if (r.error) throw new Error(r.error.message)
+  // regula cozilor (CONTRACT §14): cameră expirată, simulator înghețat, estimare lipsă
+  const v = applyQueueRule((queues.data ?? []) as Queue[], st.places, { nowMs: Date.now(), speed, live, simTime: now })
   return {
     places: st.places,
     menu_items: st.menu,
-    queues: (queues.data ?? []) as Queue[],
+    queues: v.queues,
     reservations: (res.data ?? []) as Reservation[],
+    queue_src: v.src,
   }
 }
 
