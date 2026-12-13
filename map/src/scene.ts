@@ -410,7 +410,7 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
     near.forEach(cl => used.add(cl))
     const people = near.reduce((t, cl) => t + cl.people, 0)
     // la scene: 2,5 siluete pe om simulat, ca vârful de noapte să se vadă plin; peste ~600 / 250 de oameni publicul sare
-    const n = Math.min(big ? 5000 : 2200, Math.round(people * 2.5))
+    const n = Math.min(big ? 4000 : 1800, Math.round(people * 2.2))
     const color = mix(CALM, HOT, people / (big ? 1200 : 450)), rnd = seeded(st.id), dance = people > (big ? 600 : 250)
     for (let i = 0; i < n; i++) {
       const ang = Math.PI / 2 + rnd() * Math.PI, d = (0.12 + 0.88 * Math.pow(rnd(), 1.6)) * R // aproape de scenă e mai plin
@@ -446,6 +446,29 @@ export function crowdFigures(cells: Cell[], places: Place[], queues: Map<string,
       let j = 0; l.forEach((q, k) => { if (meters(q[0], q[1], cl) < meters(l[j][0], l[j][1], cl)) j = k })
       const walk: Walk = { line: l, s0: c[j] + (rnd() - 0.5) * 16, v: (1 + rnd() * 0.5) * (rnd() < 0.5 ? -1 : 1), off: (rnd() - 0.5) * 3 }
       figure(key + ':' + i, l[j][0], l[j][1], color, 0.85 + rnd() * 0.3, 0, walk)
+    }
+  }
+  // 4) lumea de peste tot: și între scene festivalul e plin (oameni care merg pe toate aleile, grupuri care stau la baruri, mâncare, apă).
+  // Câți: după câtă lume e înăuntru, deci noaptea târziu se golește. Doar pe hartă: cozile și cifrele rămân cele din simulator.
+  const inside = cells.reduce((t, cl) => t + cl.people, 0)
+  const amb = Math.min(2500, Math.round(inside * 0.5))
+  const hubs = places.filter(p => p.open && ['bar', 'food', 'water', 'topup', 'wc'].includes(p.type))
+  if (amb && lines.length && hubs.length) {
+    const rnd = seeded('ambient'), tint = mix(CALM, HOT, 0.15) // același șir de fiecare dată: omul i rămâne pe loc când se schimbă numărul
+    const lens = lines.map(l => { const c = cum(l); return c[c.length - 1] }), total = lens.reduce((a, b) => a + b, 0)
+    const pickLine = () => { let r = rnd() * total; for (let i = 0; i < lines.length; i++) { r -= lens[i]; if (r <= 0) return i } return lines.length - 1 }
+    for (let i = 0; i < amb;) {
+      if (rnd() < 0.5) {
+        const li = pickLine(), l = lines[li]
+        figure('amb:' + i++, l[0][0], l[0][1], tint, 0.85 + rnd() * 0.3, 0, { line: l, s0: rnd() * lens[li], v: (0.9 + rnd() * 0.6) * (rnd() < 0.5 ? -1 : 1), off: (rnd() - 0.5) * 4 })
+      } else {
+        const h = hubs[Math.floor(rnd() * hubs.length)], size = 2 + Math.floor(rnd() * 4), t0 = rnd() * Math.PI * 2, d = (9 + rnd() * 16) * S
+        const gl = h.lng + Math.cos(t0) * d * kx, gt = h.lat + Math.sin(t0) * d * ky
+        for (let j = 0; j < size && i < amb; j++, i++) {
+          const ang = (j / size) * Math.PI * 2 + rnd() * 0.4, rr = (0.7 + size * 0.15) * S, lng = gl + Math.cos(ang) * rr * kx, lat = gt + Math.sin(ang) * rr * ky
+          if (!inStand(lng, lat)) figure('amb:' + i, lng, lat, tint, 0.85 + rnd() * 0.3, ang + Math.PI)
+        }
+      }
     }
   }
   return out
