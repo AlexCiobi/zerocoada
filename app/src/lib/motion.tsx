@@ -109,10 +109,11 @@ function morphFrames(S: Source, D: Rect, corners: number[], curve: ReturnType<ty
   const geo = Array.from({ length: N + 1 }, (_, i) => {
     const s = curve.f((curve.T * i) / N);
     const e = i === N ? (closing ? 0 : 1) : closing ? 1 - s : s;
-    // drumul e un arc, nu o linie dreaptă: centrul urcă întâi din buton, apoi se arcuiește spre locul foii
-    // (Bézier pătratic cu punctul de control sub centrul foii, pe verticala butonului); la închidere, același arc înapoi
+    // drumul e un arc, nu o linie dreaptă: centrul pleacă întâi din buton spre mijlocul ecranului (pe orizontală), apoi se arcuiește
+    // spre locul foii, deci arcul se curbează spre interior, nu pe lângă marginea pe care stă butonul
+    // (Bézier pătratic cu punctul de control pe orizontala butonului, deasupra/dedesubtul centrului foii); la închidere, același arc înapoi
     const u = 1 - e;
-    const cx = u * u * sx + 2 * u * e * sx + e * e * dx, cy = u * u * sy + 2 * u * e * dy + e * e * dy;
+    const cx = u * u * sx + 2 * u * e * dx + e * e * dx, cy = u * u * sy + 2 * u * e * sy + e * e * dy;
     const V = { w: Math.max(1, lerp(S.w, D.w, e)), h: Math.max(1, lerp(S.h, D.h, e)) };
     return { e, cx, cy, V };
   });
