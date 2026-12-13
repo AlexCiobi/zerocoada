@@ -9,7 +9,7 @@ import { send, onMessage } from './bridge'
 import type { placeModels } from './models'
 import { THEME } from './theme'
 import { createFriends } from './friends'
-import { crowdFigures, sceneFeatures, crowdZones, fence, trees, facing, siteRing, outskirts, lamps, people, activities, footprint, WHEEL_AT, metersToLngLat } from './scene'
+import { crowdFigures, sceneFeatures, crowdZones, fence, trees, facing, siteRing, outskirts, lamps, people, activities, footprint, gatePoses, WHEEL_AT, metersToLngLat } from './scene'
 import type { Spot } from './scene'
 // shortcut: aleile vin din fișierul static (ca la engine/), nu din Supabase; de confirmat cu Alexandru
 import paths from '../../shared/data/paths.json'
@@ -68,6 +68,7 @@ const queues = new Map<string, Queue>()
 let menu: MenuItem[] = []
 const tags = new Map<string, HTMLElement>()
 let openId: string | null = null
+let ring: number[][] = [] // conturul festivalului (gardul)
 let me: maplibregl.Marker | null = null
 let filter: PlaceType[] | null = null // setFilter; reperele (scene, gară, medical) rămân mereu
 const visible = (p: Place) => !filter || KEY.includes(p.type) || filter.includes(p.type)
@@ -297,6 +298,15 @@ async function load() {
     fake(); setInterval(fake, 3000)
   }
   for (const p of places) angles.set(p.id, facing(p, pathPts))
+  // conturul o dată, cu porțile unde sunt în date; apoi porțile se pun pe gard, pe aleea lor (etichete, modele, cozi)
+  if (places.some(p => p.type !== 'station')) ring = siteRing(places, pathPts)
+  if (ring.length) for (const [id, g] of gatePoses(places, pathLines, ring)) {
+    const p = places.find(q => q.id === id)!, was = [p.lng, p.lat]
+    // aleea porții ajunge până sub arcadă (doar desenată; traseele merg tot pe datele aleilor)
+    const own = pathFC.features.find(f => f.geometry.coordinates.some(c => Math.abs(c[0] - was[0]) < 1e-7 && Math.abs(c[1] - was[1]) < 1e-7))
+    pathFC.features.push({ type: 'Feature', properties: { ...own?.properties, spur: true }, geometry: { type: 'LineString', coordinates: [was, [g.lng, g.lat]] } })
+    p.lng = g.lng; p.lat = g.lat; angles.set(id, g.a)
+  }
 }
 
 map.on('load', async () => {
@@ -325,9 +335,7 @@ map.on('load', async () => {
   // lățime în metri la orice zoom: m1 pe promenade, m2 pe aleile mici
   const metres = (m1: number, m2: number) => ['interpolate', ['exponential', 2], ['zoom'], 14, ['case', ['get', 'main'], m1 / 8, m2 / 8], 22, ['case', ['get', 'main'], m1 * 32, m2 * 32]] as any
 
-  let ring: number[][] = []
   if (site.length) {
-    ring = siteRing(places, pathPts)
     const gate = places.find(p => p.id === 'gate-a') ?? site[0], k = metersToLngLat(gate.lat)
     const wheelLL = [gate.lng + WHEEL_AT[0] * k.kx, gate.lat + WHEEL_AT[1] * k.ky]
     map.addSource('ground', { type: 'geojson', data: fc([{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }]) })
@@ -337,7 +345,7 @@ map.on('load', async () => {
     const wheelXY = WHEEL_AT, solid = [...built, ...act.solid, { x: wheelXY[0], y: wheelXY[1], c: 1, s: 0, hw: 30, hd: 10 }]
     const l = lamps(places, pathFC.features.filter(f => f.properties?.main).map(f => f.geometry.coordinates), solid)
     actPeople = act.people
-    map.addSource('decor', { type: 'geojson', data: fc([...fence(ring), ...act.boxes]) })
+    map.addSource('decor', { type: 'geojson', data: fc([...fence(ring, places.filter(p => p.type === 'gate')), ...act.boxes]) })
     models?.setSpots([...trees(places, pathPts, ring, zones, solid), ...outskirts(places, ring), ...l.spots, { lng: wheelLL[0], lat: wheelLL[1], kind: 'wheel' }], ['pine', 'car', 'lamp', 'wheel'])
     map.addSource('people', { type: 'geojson', data: fc(people(places, pathPts)) })
   }

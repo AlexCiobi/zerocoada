@@ -178,12 +178,44 @@ export function siteRing(places: Place[], pathPts: number[][]): number[][] {
   return [...ring, ring[0]].map(([x, y]) => F.ll(x, y))
 }
 
-// gardul: pereți subțiri pe contur
-export function fence(ring: number[][]): Feature<Polygon>[] {
-  const F = frame({ lng: ring[0][0], lat: ring[0][1] })
-  return ring.slice(1).map((q, i) => {
+// porțile: pe gard, exact unde trece aleea prin el, cu trecerea de-a lungul aleii (fața -x spre afară)
+export function gatePoses(places: Place[], lines: number[][][], ring: number[][]): Map<string, { lng: number; lat: number; a: number }> {
+  const F = frame(anchor(places)), R = ring.map(q => F.xy(q[0], q[1])), out = new Map<string, { lng: number; lat: number; a: number }>()
+  const cx = R.reduce((s, p) => s + p[0], 0) / R.length, cy = R.reduce((s, p) => s + p[1], 0) / R.length
+  const segs = lines.flatMap(l => l.slice(1).map((q, i) => [F.xy(l[i][0], l[i][1]), F.xy(q[0], q[1])]))
+  for (const g of places.filter(p => p.type === 'gate')) {
+    const [gx, gy] = F.xy(g.lng, g.lat)
+    // aleea care trece prin poartă: dintre segmentele la sub 4 m de ea, cel mai îndreptat spre afară (nu aleea de pe lângă gard)
+    const on = Math.hypot(gx - cx, gy - cy) || 1, ox = (gx - cx) / on, oy = (gy - cy) / on
+    let dir: XY = [ox, oy], best = 0.35 // altfel: drept spre afară
+    for (const [a, b] of segs) {
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.5 || segDist(gx, gy, a, b) > 4) continue
+      const d: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], k = Math.abs(d[0] * ox + d[1] * oy)
+      if (k > best) { best = k; dir = d }
+    }
+    if (dir[0] * (gx - cx) + dir[1] * (gy - cy) < 0) dir = [-dir[0], -dir[1]]
+    // unde taie raza poartă → afară gardul (cea mai apropiată tăietură, în ambele sensuri)
+    let t = NaN
+    for (let i = 1; i < R.length; i++) {
+      const [p, q] = [R[i - 1], R[i]], ex = q[0] - p[0], ey = q[1] - p[1], den = dir[0] * ey - dir[1] * ex
+      if (Math.abs(den) < 1e-9) continue
+      const s = ((p[0] - gx) * ey - (p[1] - gy) * ex) / den, u = ((p[0] - gx) * dir[1] - (p[1] - gy) * dir[0]) / den
+      if (u >= 0 && u <= 1 && !(Math.abs(s) >= Math.abs(t))) t = s
+    }
+    const [x, y] = Number.isNaN(t) || Math.abs(t) > 60 ? [gx, gy] : [gx + dir[0] * t, gy + dir[1] * t]
+    const [lng, lat] = F.ll(x, y)
+    out.set(g.id, { lng, lat, a: Math.atan2(-dir[1], -dir[0]) })
+  }
+  return out
+}
+
+// gardul: pereți subțiri pe contur, cu goluri la porți
+export function fence(ring: number[][], gates: { lng: number; lat: number }[] = []): Feature<Polygon>[] {
+  const F = frame({ lng: ring[0][0], lat: ring[0][1] }), G = gates.map(g => F.xy(g.lng, g.lat))
+  return ring.slice(1).flatMap((q, i) => {
     const [a, b] = [F.xy(ring[i][0], ring[i][1]), F.xy(q[0], q[1])]
-    return box(F, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.3, 0.5, Math.atan2(b[1] - a[1], b[0] - a[0]), 0, 2.2, THEME.steel)
+    if (G.some(g => segDist(g[0], g[1], a, b) < 9.5 * S)) return [] // lățimea porții
+    return [box(F, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.3, 0.5, Math.atan2(b[1] - a[1], b[0] - a[0]), 0, 2.2, THEME.steel)]
   })
 }
 
