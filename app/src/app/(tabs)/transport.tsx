@@ -162,18 +162,22 @@ export default function TransportTab() {
 
   const reserved = booking ? rows?.find((r) => r.id === booking.transport_id) ?? null : null;
 
+  // apelul RPC comun: ocupat cât durează; eroarea sau refuzul serverului ajung ca mesaj în foaie
+  async function call(fn: string, args: object, fail: string) {
+    setBusy(true); setSheetMsg(null);
+    const { data, error: e } = await supabase!.rpc(fn, args);
+    setBusy(false);
+    const r = e ? null : (data as BookReply | null);
+    setSheetMsg(r ? (r.ok ? null : r.message) : e?.message ?? fail);
+    return r;
+  }
+
   async function confirmBook(t: Transport) {
     if (!supabase || !user || busy) return;
-    setBusy(true); setSheetMsg(null); setPageMsg(null);
-    const { data, error: e } = await supabase.rpc('book_transport', { p_user: user.id, p_transport: t.id });
-    setBusy(false);
-    const r = data as BookReply | null;
-    if (e || !r) { setSheetMsg(e?.message ?? 'Rezervarea nu a mers. Încearcă din nou.'); return; }
-    if (!r.ok) {
-      if (r.reason === 'no_changes') setChangesLeft(0);
-      setSheetMsg(r.message); // inclusiv no_changes: textul vine de la server
-      return;
-    }
+    setPageMsg(null);
+    const r = await call('book_transport', { p_user: user.id, p_transport: t.id }, 'Rezervarea nu a mers. Încearcă din nou.');
+    if (!r) return;
+    if (!r.ok) { if (r.reason === 'no_changes') setChangesLeft(0); return; }
     setChangesLeft(r.changes_left ?? null);
     setBooking({ id: r.booking_id ?? '', code: r.code ?? '', transport_id: t.id, deposit: DEPOSIT });
     setWallet({ balance: r.balance, held: r.held });
@@ -182,12 +186,9 @@ export default function TransportTab() {
 
   async function cancel() {
     if (!supabase || !user || !booking || busy) return;
-    setBusy(true); setSheetMsg(null); setPageMsg(null);
-    const { data, error: e } = await supabase.rpc('cancel_booking', { p_user: user.id, p_booking: booking.id });
-    setBusy(false);
-    const r = data as BookReply | null;
-    if (e || !r) { setSheetMsg(e?.message ?? 'Anularea nu a mers.'); return; }
-    if (!r.ok) { setSheetMsg(r.message); return; }
+    setPageMsg(null);
+    const r = await call('cancel_booking', { p_user: user.id, p_booking: booking.id }, 'Anularea nu a mers.');
+    if (!r?.ok) return;
     setWallet({ balance: r.balance, held: r.held });
     if (r.changes_left != null) setChangesLeft(r.changes_left);
     if (r.deposit_lost === true) {
@@ -200,12 +201,8 @@ export default function TransportTab() {
   // Demo: în realitate codul se scanează la urcare. Aici, apăsare lungă pe cod.
   async function board() {
     if (!supabase || !booking || busy) return;
-    setBusy(true); setSheetMsg(null);
-    const { data, error: e } = await supabase.rpc('board_booking', { p_code: booking.code });
-    setBusy(false);
-    const r = data as BookResult | null;
-    if (e || !r) { setSheetMsg(e?.message ?? 'Nu a mers.'); return; }
-    if (!r.ok) { setSheetMsg(r.message); return; }
+    const r = await call('board_booking', { p_code: booking.code }, 'Nu a mers.');
+    if (!r?.ok) return;
     setWallet({ balance: r.balance, held: r.held });
     setBooking(null); setSheet(null);
   }
@@ -341,7 +338,7 @@ const DepartureCard = memo(function DepartureCard({ t, stop, also, walk, first, 
             <Ionicons name={ICON[t.mode]} size={16} color={v4.text} />
             <Text style={styles.line} numberOfLines={2}>{t.line_no ?? t.destination}</Text>
           </View>
-          <Text style={styles.op} numberOfLines={1}>{t.operator ?? ''}{t.is_demo ? ' · demo' : ''}</Text>
+          <Text style={styles.op} numberOfLines={1}>{t.operator ?? ''}{t.is_demo && !/demo/i.test(t.operator ?? '') ? ' · demo' : ''}</Text>
         </View>
       </View>
 
@@ -508,10 +505,10 @@ const styles = StyleSheet.create({
   field: { marginTop: 22, height: 54, borderRadius: 999, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10 },
   fieldInput: { flex: 1, height: '100%', fontFamily: v4fonts.body, fontSize: 16, color: v4.text, outlineStyle: 'none' } as never,
   chips: { gap: 8, paddingTop: 12 },
-  chip: { height: 38, borderRadius: 999, paddingHorizontal: 16, justifyContent: 'center' },
+  chip: { height: 44, borderRadius: 999, paddingHorizontal: 16, justifyContent: 'center' },
   chipText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.text },
   seg: { flexDirection: 'row', marginTop: 14, padding: 4, borderRadius: 999, backgroundColor: v4.glass, borderWidth: 1, borderColor: v4.glassEdge },
-  segBtn: { flex: 1, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  segBtn: { flex: 1, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: 'rgba(255,255,255,0.24)' },
   segText: { fontFamily: v4fonts.bold, fontSize: 14, color: v4.text2 },
   taxiLei: { fontFamily: v4fonts.bold, fontSize: 16, letterSpacing: 0, color: v4.text2 },
