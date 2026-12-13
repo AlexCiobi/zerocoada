@@ -116,13 +116,14 @@ export function RouteProvider({ children }: { children: ReactNode }) {
           flash('Se încarcă poziția…');
           return;
         }
+        // Harta a desenat deja traseul din engine/. API-ul doar îl rafinează (și rezervă locul), dacă răspunde repede.
         try {
-          const [option] = await fastest({ user_id: user.id, position: pos, place_id });
+          const late = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('/api/fastest > 4 s')), 4000));
+          const [option] = await Promise.race([fastest({ user_id: user.id, position: pos, place_id }), late]);
           if (option) await startRouteRef.current(option);
           else flash('Locul e închis acum');
         } catch (e) {
-          console.warn('placeAction go:', e instanceof Error ? e.message : e);
-          flash('Nu am putut calcula traseul');
+          console.warn('placeAction go (rămâne traseul hărții):', e instanceof Error ? e.message : e);
         }
       }),
     [user, flash],

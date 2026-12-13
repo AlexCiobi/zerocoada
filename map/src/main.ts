@@ -255,7 +255,8 @@ function renderSheet(id: string) {
     if (b.dataset.a === 'report') { openReport(b, id); return }
     send({ type: 'placeAction', payload: { place_id: id, action: b.dataset.a as 'go' | 'order' | 'report' } })
     const p = places.find(q => q.id === id)
-    if (b.dataset.a === 'go' && me && p && !embedded()) showRoute(walkRoute(me.getLngLat(), p), p.id)
+    // traseul se desenează pe loc din engine/; în aplicație, cel de la /api/fastest îl înlocuiește dacă vine
+    if (b.dataset.a === 'go' && me && p) showRoute(walkRoute(me.getLngLat(), p), p.id, p.name)
   }))
 }
 
@@ -471,6 +472,7 @@ map.on('load', async () => {
       map.jumpTo(start); map.easeTo({ ...end, duration, easing: ease })
     }
     fit(2200)
+    overview = () => fit(1000)
     // WebView-ul își poate primi mărimea după încărcare: reîncadrăm până pune omul degetul pe hartă
     const refit = () => fit(0)
     map.on('resize', refit)
@@ -542,7 +544,7 @@ function updateNav() {
 function showRoute(coords: Coord[], placeId?: string, label?: string) {
   if (coords.length < 2) return
   closeSheet() // ca în Apple Maps: fișa face loc traseului
-  drawRoute(coords)
+  drawRoute(coords); routed = true
   // în aplicație banda e a lui Radu (INTERFATA.md): harta doar scurtează traseul
   if (mode === 'user') { if (placeId) tags.get(placeId)?.classList.add('on'); nav = { coords, name: label ?? places.find(p => p.id === placeId)?.name ?? 'destinație' }; navEl.hidden = embedded() && !label; updateNav() }
   frameRoute(coords)
@@ -573,7 +575,9 @@ function frameRoute(coords: Coord[]) {
   if (calm) return
   map.jumpTo(start); map.easeTo({ ...end, duration: 1000, easing: ease })
 }
-const clearRoute = () => { src('route')?.setData(fc([])); nav = null; navEl.hidden = true; tags.forEach((el, id) => id !== openId && el.classList.remove('on')) }
+// ca în Google Maps: după X camera se depărtează din nou la tot festivalul (doar dacă era un traseu pe hartă)
+let overview: (() => void) | null = null, routed = false
+const clearRoute = () => { if (routed && !openId) overview?.(); routed = false; src('route')?.setData(fc([])); nav = null; navEl.hidden = true; tags.forEach((el, id) => id !== openId && el.classList.remove('on')) }
 
 onMessage(msg => {
   if (friends?.handle(msg)) return
