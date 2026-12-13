@@ -104,7 +104,7 @@ function paint() {
     if (dot && !NEUTRAL.includes(p.type)) {
       // sticlă nuanțată în culoarea cozii (nu umplută): inel și iconiță colorate
       const c = p.open ? waitColor(w ?? 0) : C.muted
-      dot.style.background = `linear-gradient(${c}2E, ${c}2E), ${C.glassSolid}`
+      dot.style.background = `linear-gradient(${c}2E, ${c}2E), rgba(18,20,18,0.94)`
       dot.style.color = c
       dot.style.boxShadow = `inset 0 0 0 1px ${c}80, 0 2px 6px rgba(0,0,0,.45)`
     }
