@@ -129,5 +129,5 @@ const styles = StyleSheet.create({
   cell: { width: PILL_W, height: 52, alignItems: 'center', justifyContent: 'center', gap: 2 },
   pill: { position: 'absolute', left: 0, top: '50%', marginTop: -26, width: PILL_W, height: 52, borderRadius: 999 },
   pillOn: { backgroundColor: 'rgba(255,255,255,0.12)' },
-  label: { fontFamily: v4fonts.bold, fontSize: 10, color: v4.text },
+  label: { fontFamily: v4fonts.bold, fontSize: 11, color: v4.text },
 });

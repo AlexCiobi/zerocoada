@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   q: { minHeight: 52, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
   minRow: { flexDirection: 'row', alignItems: 'flex-end' },
   min: { fontFamily: v4fonts.display, fontSize: 20, lineHeight: 21, letterSpacing: -0.3, color: v4.text, paddingRight: 3 },
-  unit: { fontFamily: v4fonts.bold, fontSize: 10, color: v4.text2, marginBottom: 2 },
+  unit: { fontFamily: v4fonts.bold, fontSize: 11, color: v4.text2, marginBottom: 2 },
   label: { fontFamily: v4fonts.medium, fontSize: 11, color: v4.text2, marginTop: 3 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 34, paddingHorizontal: 12, borderRadius: 999, marginTop: 6, backgroundColor: 'rgba(255,255,255,0.06)' },
   countLabel: { flex: 1, fontFamily: v4fonts.bold, fontSize: 13, color: v4.soft },

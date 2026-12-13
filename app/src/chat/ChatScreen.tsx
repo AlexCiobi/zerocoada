@@ -210,7 +210,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: C.surface, borderRadius: 18, padding: 12, gap: 2 },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   rowMin: { fontFamily: F.display, fontSize: 24, letterSpacing: -0.4, color: C.text, minWidth: 44 },
-  rowMinU: { fontFamily: F.bold, fontSize: 9, color: C.muted },
+  rowMinU: { fontFamily: F.bold, fontSize: 11, color: C.muted },
   rowName: { fontFamily: F.bold, fontSize: 15, color: C.text },
   rowSub: { fontFamily: F.body, fontSize: 12, color: C.muted },
   rowGo: { fontFamily: F.bold, fontSize: 22, color: C.text, paddingHorizontal: 4 },
