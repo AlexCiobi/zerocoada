@@ -95,10 +95,11 @@ function ring(p: Place, q: Part, angle: number): number[][] {
 // fața spre cea mai apropiată alee; scenele mereu spre vest (spre porți)
 export function facing(p: Place, pathPts: number[][]): number {
   if (p.type === 'stage') return 0
-  let best = pathPts[0], bd = Infinity
-  for (const q of pathPts) { const d = (q[0] - p.lng) ** 2 + (q[1] - p.lat) ** 2; if (d < bd && d > 1e-12) { bd = d; best = q } }
-  if (!best) return 0
   const { kx, ky } = metersToLngLat(p.lat)
+  // punctele aleii la sub 3 m (ex. aleea care trece prin Poarta A) dau o direcție la întâmplare
+  let best = pathPts[0], bd = Infinity
+  for (const q of pathPts) { const d = ((q[0] - p.lng) / kx) ** 2 + ((q[1] - p.lat) / ky) ** 2; if (d < bd && d > 9) { bd = d; best = q } }
+  if (!best) return 0
   return Math.atan2(-(best[1] - p.lat) / ky, -(best[0] - p.lng) / kx)
 }
 
