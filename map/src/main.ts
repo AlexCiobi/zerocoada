@@ -7,7 +7,7 @@ import type { Place, Queue, MenuItem, PlaceType, CrowdCell } from '../../shared/
 import type { Feature, FeatureCollection, LineString } from 'geojson'
 import { send, onMessage } from './bridge'
 import type { placeModels } from './models'
-import { THEME } from './theme'
+import { THEME, esc, xBtn } from './theme'
 import { createFriends } from './friends'
 import { crowdFigures, sceneFeatures, crowdZones, fence, trees, facing, siteRing, outskirts, lamps, people, activities, footprint, gatePoses, WHEEL_AT, metersToLngLat } from './scene'
 import type { Spot } from './scene'
@@ -210,7 +210,6 @@ const endDrag = (e: PointerEvent) => {
   if (dy > 80) closeSheet()
 }
 sheet.addEventListener('pointerup', endDrag); sheet.addEventListener('pointercancel', endDrag)
-const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
 let menuOpen = false
 
@@ -227,7 +226,7 @@ function renderSheet(id: string) {
     <div class="grab" aria-hidden="true"></div>
     <div class="head">
       <div><h2 class="name" id="sheet-name">${esc(p.name)}</h2><p class="meta">${meta}</p></div>
-      <button class="x" type="button" aria-label="Închide fișa"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 1l12 12M13 1L1 13"/></svg></button>
+      ${xBtn('Închide fișa')}
     </div>
     ${hasQueue && p.open ? `<div class="now">
       <p class="big" aria-label="Coada acum: ${Math.round(w)} minute"><span class="dot" style="background:${waitColor(w)}"></span>${Math.round(w)}<small>MIN</small></p>
@@ -403,24 +402,14 @@ map.on('load', async () => {
   const c = map.getContainer()
       const box = { l: 8, t: INSET.top + 8, r: c.clientWidth - 8, b: c.clientHeight - INSET.bottom - 8 }
       if (box.r - box.l < 50 || box.b - box.t < 50) return
-      let best = { center: map.getCenter(), zoom: -1, bearing: 0 }
       // privim din dreapta Porții A (cum intri, puțin spre sud) spre centrul festivalului: se vede clar că e 3D, fără să fie agresiv
       const gA = places.find(p => p.id === 'gate-a'), cx = ll.reduce((s, q) => s + q[0], 0) / ll.length, cy = ll.reduce((s, q) => s + q[1], 0) / ll.length
       const view = gA ? (Math.atan2((cx - gA.lng) * Math.cos((cy * Math.PI) / 180), cy - gA.lat) * 180) / Math.PI - 27 : 0
       // pe telefon înclinăm mai puțin: la 55° adâncimea se turtește și festivalul umple doar o fâșie din înălțime
       const pitch = c.clientWidth < c.clientHeight ? 50 : 55
-      for (const bearing of [view]) {
-      map.jumpTo({ center: ll[0], zoom: 15, pitch, bearing })
-      for (let i = 0; i < 8; i++) {
-        const xy = ll.map(q => map.project(q)), xs = xy.map(p => p.x), ys = xy.map(p => p.y)
-        const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-        const mid = map.project(map.getCenter())
-        const center = map.unproject([mid.x + (x0 + x1) / 2 - (box.l + box.r) / 2, mid.y + (y0 + y1) / 2 - (box.t + box.b) / 2])
-        map.jumpTo({ center, zoom: map.getZoom() + Math.log2(Math.min((box.r - box.l) / (x1 - x0), (box.b - box.t) / (y1 - y0))) })
-      }
-      if (map.getZoom() > best.zoom + 0.05) best = { center: map.getCenter(), zoom: map.getZoom(), bearing }
-      }
-      const end = { ...best, pitch }
+      map.jumpTo({ center: ll[0], zoom: 15, pitch, bearing: view })
+      fitPts(ll, box, 8)
+      const end = { center: map.getCenter(), zoom: map.getZoom(), bearing: view, pitch }
       if (calm || !duration) return map.jumpTo(end)
       map.jumpTo(start); map.easeTo({ ...end, duration, easing: ease })
     }
@@ -501,6 +490,17 @@ function showRoute(coords: Coord[], placeId?: string, label?: string) {
   if (mode === 'user') { if (placeId) tags.get(placeId)?.classList.add('on'); nav = { coords, name: label ?? places.find(p => p.id === placeId)?.name ?? 'destinație' }; navEl.hidden = embedded() && !label; updateNav() }
   frameRoute(coords)
 }
+/** Apropie camera de puncte până încap în cutia `box` (ecran, px); maxZoom limitează apropierea. */
+function fitPts(pts: Coord[], box: { l: number; t: number; r: number; b: number }, n: number, maxZoom = 99) {
+  for (let i = 0; i < n; i++) {
+    const xy = pts.map(q => map.project(q)), xs = xy.map(p => p.x), ys = xy.map(p => p.y)
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+    const mid = map.project(map.getCenter())
+    const center = map.unproject([mid.x + (x0 + x1) / 2 - (box.l + box.r) / 2, mid.y + (y0 + y1) / 2 - (box.t + box.b) / 2])
+    const k = Math.min((box.r - box.l) / Math.max(1, x1 - x0), (box.b - box.t) / Math.max(1, y1 - y0))
+    map.jumpTo({ center, zoom: Math.min(maxZoom, map.getZoom() + Math.log2(k)) })
+  }
+}
 /** încadrează tot traseul (de la tine la destinație) în zona liberă dintre benzile aplicației, ca prezentarea traseului din Google Maps.
  *  fitBounds aduna marginile aplicației de două ori (sunt deja în map.setPadding) și nu ținea cont de înclinare: de aici zoom-ul foarte departe */
 function frameRoute(coords: Coord[]) {
@@ -511,14 +511,7 @@ function frameRoute(coords: Coord[]) {
   const start = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }
   // înclinat (minPitch e 45 în aplicație): se văd clădirile 3D, dar drumul rămâne citeț de la un capăt la altul
   map.jumpTo({ center: coords[coords.length - 1], zoom: 17, pitch: 45, bearing: start.bearing })
-  for (let i = 0; i < 6; i++) {
-    const xy = coords.map(q => map.project(q)), xs = xy.map(p => p.x), ys = xy.map(p => p.y)
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-    const mid = map.project(map.getCenter())
-    const center = map.unproject([mid.x + (x0 + x1) / 2 - (box.l + box.r) / 2, mid.y + (y0 + y1) / 2 - (box.t + box.b) / 2])
-    const k = Math.min((box.r - box.l) / Math.max(1, x1 - x0), (box.b - box.t) / Math.max(1, y1 - y0))
-    map.jumpTo({ center, zoom: Math.min(18.5, map.getZoom() + Math.log2(k)) })
-  }
+  fitPts(coords, box, 6, 18.5)
   const end = { center: map.getCenter(), zoom: map.getZoom(), pitch: 45, bearing: start.bearing }
   if (calm) return
   map.jumpTo(start); map.easeTo({ ...end, duration: 1000, easing: ease })

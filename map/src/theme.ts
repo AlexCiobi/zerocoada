@@ -39,3 +39,7 @@ export const THEME = {
   // prietenii: aceeași luminozitate, departe de albastrul meu, de verdele accentului și de semaforul cozilor
   friends: ['#FF9F80', '#6FD6B3', '#F4C66A', '#F08DB8', '#7CCBE0', '#D9D9D4'],
 }
+
+/** HTML: text sigur și butonul ✕ al fișelor. */
+export const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+export const xBtn = (label: string) => `<button class="x" type="button" aria-label="${label}"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 1l12 12M13 1L1 13"/></svg></button>`

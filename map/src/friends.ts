@@ -3,7 +3,7 @@ import * as maplibregl from 'maplibre-gl'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Place, LngLat, Coord, Friend, Meetup, ToMapMessage, FromMapMessage } from '../../shared/types'
 import type { Feature } from 'geojson'
-import { THEME } from './theme'
+import { THEME, esc, xBtn } from './theme'
 import paths from '../../shared/data/paths.json'
 import { walkMin, route as walkRoute, meetSpot } from '../../engine'
 
@@ -30,7 +30,6 @@ type Ctx = {
 const FIG_M = 1.8 * 5
 
 const STALE_MIN = 10, ARRIVED_M = 25
-const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 const meters = (a: LngLat, b: LngLat) => Math.hypot((b.lng - a.lng) * 111320 * Math.cos((a.lat * Math.PI) / 180), (b.lat - a.lat) * 111320)
 const hue = (id: string) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return THEME.friends[h % THEME.friends.length] }
 const initials = (name: string) => { const w = name.trim().split(/\s+/); return ((w[0]?.[0] ?? '?') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase() }
@@ -240,7 +239,7 @@ export function createFriends(ctx: Ctx) {
     const html = `
       <div class="head">
         <div><h2 class="name">${esc(meetName(m))}</h2><p class="meta">Întâlnire · ${hhmm(Date.parse(m.at))} · ${esc(when(m))}</p></div>
-        <button class="x" type="button" aria-label="Închide fișa"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 1l12 12M13 1L1 13"/></svg></button>
+        ${xBtn('Închide fișa')}
       </div>
       ${m.note ? `<p class="note">${esc(m.note)}</p>` : ''}
       <ul class="crew">
@@ -261,7 +260,7 @@ export function createFriends(ctx: Ctx) {
     const html = `
       <div class="head">
         <div class="who">${av(f, 'lg')}<div><h2 class="name">${esc(f.name)}</h2><p class="meta">${esc(status(f))}</p></div></div>
-        <button class="x" type="button" aria-label="Închide fișa"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 1l12 12M13 1L1 13"/></svg></button>
+        ${xBtn('Închide fișa')}
       </div>
       ${w != null ? `<div class="now">
         <p class="big" aria-label="${mins(w)} minute pe jos"><span class="walk">${svg(ICON.walk, 22)}</span>${mins(w)}<small>MIN</small></p>
@@ -305,7 +304,7 @@ export function createFriends(ctx: Ctx) {
     if (suggestion) ctx.tag(suggestion)?.classList.add('sug')
     pickEl.innerHTML = `
       <div class="top"><div><b>Unde vă vedeți?</b><span>Atinge un loc pe hartă</span></div>
-      <button class="x" type="button" aria-label="Renunță"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 1l12 12M13 1L1 13"/></svg></button></div>
+      ${xBtn('Renunță')}</div>
       ${sp && best ? `<button class="sugg" type="button">${svg(ICON.spark, 16)}<span><b>${esc(sp.name)}</b> · cel mult ${mins(best.max_min)} min pentru oricine</span></button>` : ''}`
     pickEl.hidden = false
     // de sus se vede tot grupul și sugestia
