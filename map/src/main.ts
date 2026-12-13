@@ -76,7 +76,7 @@ const crowd = new Map<string, CrowdCell>()
 const map = new maplibregl.Map({
   container: 'map',
   style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
-  center: [28.6235, 43.9584], zoom: 15, pitch: 0, bearing: 0,
+  center: [28.6227, 43.9581], zoom: 15, pitch: 0, bearing: 0,
   // în aplicație festivalul se vede mereu din unghi, niciodată de sus
   maxPitch: 72, minPitch: mode === 'user' ? 45 : 0, attributionControl: false,
   pixelRatio: Math.min(devicePixelRatio, 1.5), // shortcut: 1.5 în loc de 2 = cu ~45% mai puțini pixeli de desenat (etichetele sunt HTML, rămân clare); urcă la 2 dacă telefoanele țin 60 fps

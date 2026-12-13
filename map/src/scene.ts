@@ -184,7 +184,7 @@ export function trees(places: Place[], pathPts: number[][], ring: number[][], zo
 }
 
 // reperul festivalului: roata mare, în planul est-vest ca s-o vezi din unghiul de pornire
-export const WHEEL_AT: XY = [552.5, -31.2] // metri față de Poarta A (festivalul de 1,3 ori mai mare decât la început, 13 dec)
+export const WHEEL_AT: XY = [467.5, -26.4] // metri față de Poarta A (festivalul de 1,1 ori mai mare decât la început, 13 dec)
 // în afara gardului: parcarea lângă gară, ca festivalul să aibă scară
 export function outskirts(places: Place[], ring: number[][]): Spot[] {
   const rnd = rng(23), F = frame(anchor(places)), R = ring.map(q => F.xy(q[0], q[1])), out: Spot[] = []
