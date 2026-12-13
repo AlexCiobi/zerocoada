@@ -38,7 +38,8 @@ export default function App() {
   // lastTick = când s-a mișcat ultima dată ceasul (0 = încă nu l-am văzut mișcându-se)
   const [lastTick, setLastTick] = useState(0)
   const [fresh, setFresh] = useState(false) // un singur timeout în loc de un tic de 1 s care re-randează tot panoul
-  useEffect(() => { if (!lastTick) return; setFresh(true); const t = setTimeout(() => setFresh(false), 5000); return () => clearTimeout(t) }, [lastTick])
+  // ceasul urcă un minut de festival la fiecare 60/speed s (la speed 1: o dată pe minut), deci fereastra ține cont de viteză
+  useEffect(() => { if (!lastTick) return; setFresh(true); const t = setTimeout(() => setFresh(false), 5000 + 60000 / (st?.speed || 60)); return () => clearTimeout(t) }, [lastTick, st?.speed])
   const seenTime = useRef<string | null>(null)
   useEffect(() => {
     if (!st) return
