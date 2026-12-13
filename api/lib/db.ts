@@ -8,6 +8,7 @@ export const db = createClient(process.env.SUPABASE_URL ?? '', process.env.SUPAB
 })
 
 export const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })
+export const STAGE: Record<string, string> = { 'stage-main': 'scena mare', 'stage-2': 'scena 2', 'stage-3': 'scena plajă' }
 export const strip = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 /** Ora festivalului (sim_state.sim_time), nu ora reală. Contract, secțiunea 1. */

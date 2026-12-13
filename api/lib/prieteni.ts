@@ -1,6 +1,6 @@
 // Prieteni (CONTRACT §11): unde e fiecare, cât ai de mers până la el și unde vă vedeți.
 // Pozițiile vin din friend_positions (oameni reali din aplicație + prietenii simulați sim-* scriși de sim/).
-import { db, strip } from './db'
+import { db, STAGE, strip } from './db'
 import { walkMin } from './engine'
 import type { Friend, LngLat, MeetupSuggestion, Place, PlaceType } from '../../shared/types'
 
@@ -19,7 +19,6 @@ async function places(): Promise<Place[]> {
   placesCache = { at: Date.now(), v: (data ?? []) as Place[] }
   return placesCache.v
 }
-const STAGE: Record<string, string> = { 'stage-main': 'scena mare', 'stage-2': 'scena 2', 'stage-3': 'scena plajă' }
 
 /** „e la scena mare”, „stă la coadă la Bar 2”, „merge spre Toaleta 4”... */
 export async function whereText(f: Friend): Promise<string> {

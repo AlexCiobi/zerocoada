@@ -1,10 +1,9 @@
 // Situația festivalului ACUM, calculată din cod: scenariul de criză activ, cine cântă și cât mai durează.
 // Intră în promptul chatului la fiecare întrebare, ca modelul să nu facă el socoteli cu ore.
-import { db, hhmm } from './db'
+import { db, hhmm, STAGE } from './db'
 import type { Lineup, Scenario } from '../../shared/types'
 
 const mins = (a: string, b: string) => Math.round((new Date(a).getTime() - new Date(b).getTime()) / 60_000)
-const STAGE: Record<string, string> = { 'stage-main': 'scena mare', 'stage-2': 'scena 2', 'stage-3': 'scena plajă' }
 
 /** acum: răspunsul gata scris pentru „cine cântă / cât mai durează”, fără model. */
 export type Situatie = { scenario: Scenario; text: string; sets: Lineup[]; acum: string }
