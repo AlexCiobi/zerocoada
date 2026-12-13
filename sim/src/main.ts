@@ -1,10 +1,13 @@
 // npm run dev: bucla principală. Citește comenzile panoului, rulează lumea, scrie rezultatele.
 import { db, must } from './db'
-import type { Scenario, SimRun, SimState } from '../../shared/types'
+import type { Queue, Scenario, SimRun, SimState } from '../../shared/types'
 import { World, type WorldData } from './world'
 import { isoToMinute } from './time'
+import { EVERY, MINUTES, SEEDS } from './impact'
+import { loadData } from './data'
+import { simRows } from './sources'
 
-const SEED = 42
+const SEED = SEEDS[0]
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 async function loadFromDb(): Promise<WorldData> {
@@ -36,11 +39,12 @@ async function writeForecast() {
 async function writeOut(st: SimState) {
   const now = new Date().toISOString()
   const queues = world.queueRows()
+  const cams = await must(db.from('queues').select('place_id,source,updated_at').eq('source', 'camera'), 'queues camera') as Queue[]
   const crowd = world.crowdRows()
   const load = world.transportLoad()
   const kpi = world.kpi()
   const jobs: PromiseLike<any>[] = [
-    db.from('queues').upsert(queues),
+    db.from('queues').upsert(simRows(queues, cams, Date.now())), // citirile de cameră proaspete rămân neatinse
     db.from('sim_state').update({ sim_time: world.now, avg_wait_min: kpi.avg_wait_min, redirected: world.redirected, leaving_30: world.leaving30(load) }).eq('id', st.id),
   ]
   if (Date.now() - crowdAt >= 1000) {
@@ -89,8 +93,9 @@ async function handleRuns() {
   const runs = await must(db.from('sim_runs').select('*').eq('status', 'pending').order('created_at'), 'sim_runs') as SimRun[]
   for (const r of runs) {
     const t0 = Date.now()
+    // comparația citește aceleași fișiere ca `npm run impact` (nu baza, pe care panoul o schimbă live), deci reproduce graficul predefinit
     const result = r.kind === 'compare'
-      ? World.compare(data, r.params?.adoption ?? 0.7, r.minutes || 480, SEED)
+      ? World.compare(loadData(), r.params?.adoption ?? 0.7, r.minutes || MINUTES, SEED, EVERY)
       : world.forward(r.scenario, r.minutes || 30, r.params)
     await must(db.from('sim_runs').update({ status: 'done', result }).eq('id', r.id), 'sim_runs update')
     console.log(`sim_runs ${r.kind} ${r.scenario} gata în ${Date.now() - t0} ms`)

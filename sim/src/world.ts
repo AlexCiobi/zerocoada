@@ -11,7 +11,9 @@ const walkCache = new Map<string, number>()
 const walkMin = (a: { lng: number; lat: number }, b: { lng: number; lat: number }): number => {
   const k = `${a.lng.toFixed(4)},${a.lat.toFixed(4)}>${b.lng.toFixed(4)},${b.lat.toFixed(4)}`
   let m = walkCache.get(k)
-  if (m === undefined) { m = engineWalkMin(a, b); walkCache.set(k, m) }
+  // din punctele rotunjite, nu din cele exacte: altfel valoarea depinde de cine a umplut primul cheia și rulările nu se mai repetă identic
+  const g = (p: { lng: number; lat: number }) => ({ lng: +p.lng.toFixed(4), lat: +p.lat.toFixed(4) })
+  if (m === undefined) { m = engineWalkMin(g(a), g(b)); walkCache.set(k, m) }
   return m
 }
 

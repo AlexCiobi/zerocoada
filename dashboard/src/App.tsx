@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   API_URL, MAP_URL, SCENARIOS, clock, db, requestRun,
-  type CompareResult, type ForwardResult, type Plan, type Scenario, type SimState,
+  type ForwardResult, type Plan, type Scenario, type SimState,
 } from './lib'
 import { OpsPanel, useLive, usePlaces } from './Ops'
 import { NightBand } from './Night'
+import { ImpactCard } from './Impact'
 import { MOCK_TRANSPORT } from './mock'
 import type { Transport } from './lib'
 
@@ -19,10 +19,6 @@ const MOCK_STATE: SimState = {
   id: 1, running: true, mode: 'app', adoption: 0.7, speed: 60, scenario: 'none', reset_requested: false,
   sim_time: '2027-07-10T22:40:00+03:00', avg_wait_min: 8.8, redirected: 1240, leaving_30: 0,
 }
-const mockCurve = (k: number) => Array.from({ length: 49 }, (_, i) => ({
-  t: new Date(Date.parse('2027-07-10T20:00:00+03:00') + i * 600_000).toISOString(),
-  avg_wait: +Math.max(0, k * (Math.sin(i / 4) + 1.2) * (i / 48 + 0.2)).toFixed(1),
-}))
 const NO_SIM = 'Simulatorul nu a răspuns. Pornește-l pe laptop: în folderul sim, npm run dev.'
 type Control = Partial<Pick<SimState, 'running' | 'mode' | 'adoption' | 'speed' | 'scenario' | 'reset_requested'>>
 
@@ -39,7 +35,11 @@ export default function App() {
   const [lastTick, setLastTick] = useState(0)
   const [fresh, setFresh] = useState(false) // un singur timeout în loc de un tic de 1 s care re-randează tot panoul
   // ceasul urcă un minut de festival la fiecare 60/speed s (la speed 1: o dată pe minut), deci fereastra ține cont de viteză
-  useEffect(() => { if (!lastTick) return; setFresh(true); const t = setTimeout(() => setFresh(false), 5000 + 60000 / (st?.speed || 60)); return () => clearTimeout(t) }, [lastTick, st?.speed])
+  // Interval documentat: starea devine „oprit / nu răspunde” la cel mult 5 s + 60/viteză s după ultimul pas (viteza 1: 65 s, viteza 60: 6 s)
+  const freshMs = 5000 + 60000 / (st?.speed || 60)
+  useEffect(() => { if (!lastTick) return; const left = freshMs - (Date.now() - lastTick); setFresh(left > 0); if (left <= 0) return; const t = setTimeout(() => setFresh(false), left); return () => clearTimeout(t) }, [lastTick, freshMs])
+  // la deschidere: ultimul pas scris de simulator (cozile lui au updated_at), ca să nu așteptăm un minut întreg să vedem că e viu
+  useEffect(() => { db?.from('queues').select('updated_at').eq('source', 'sim').order('updated_at', { ascending: false }).limit(1).then(r => { const t = Date.parse(r.data?.[0]?.updated_at ?? ''); if (t) setLastTick(x => x || t) }) }, [])
   const seenTime = useRef<string | null>(null)
   useEffect(() => {
     if (!st) return
@@ -87,18 +87,6 @@ export default function App() {
   }
   const commitAdopt = () => { if (adopt != null) { control({ adoption: adopt }); setAdopt(null) } }
 
-  // ---------- fără vs cu aplicația ----------
-  const [cmp, setCmp] = useState<CompareResult | null>(null)
-  const [cmpState, setCmpState] = useState<{ busy?: boolean; err?: string }>({})
-  const runCompare = async () => {
-    setCmpState({ busy: true })
-    try {
-      setCmp(db ? await requestRun<CompareResult>({ kind: 'compare', scenario: 'none', minutes: 480, params: { adoption: st?.adoption ?? 0.7 } }) : { no_app: mockCurve(14), app: mockCurve(4), adoption: 0.7 })
-      setCmpState({})
-    } catch (e: any) { setCmpState({ err: e.message === 'simulatorul nu a răspuns' ? NO_SIM : e.message }) }
-  }
-  const chart = cmp ? cmp.no_app.map((p, i) => ({ t: clock(p.t), fara: p.avg_wait, cu: cmp.app[i]?.avg_wait })) : []
-
   // ---------- ce se întâmplă dacă ----------
   const bars = places.filter(p => p.type === 'bar').sort((a, b) => a.id.localeCompare(b.id, 'ro', { numeric: true }))
   const [barId, setBarId] = useState('bar-2')
@@ -135,7 +123,8 @@ export default function App() {
   }
   const label = (s: Scenario) => SCENARIOS.find(x => x.id === s)?.label ?? s
 
-  const statusText = !db ? 'Mod demo, fără bază' : !st ? 'Mă conectez…' : !st.running ? 'Simulator oprit' : nightOver ? 'Noaptea s-a terminat: apasă De la capăt' : alive ? 'Simulator activ' : 'Simulatorul nu răspunde'
+  const lastSeen = lastTick ? ` · ultima actualizare ${new Date(lastTick).toLocaleTimeString('ro-RO')} (ora festivalului ${clock(st?.sim_time)})` : ' · nicio actualizare văzută'
+  const statusText = !db ? 'Mod demo, fără bază' : !st ? 'Mă conectez…' : !st.running ? 'Simulator oprit' + lastSeen : nightOver ? 'Noaptea s-a terminat: apasă De la capăt' : alive ? 'Simulator activ' : 'Simulatorul nu răspunde' + lastSeen
 
   return (
     <div className="app">
@@ -247,27 +236,7 @@ export default function App() {
               </div>
             )}
           </section>
-          <section className="card">
-            <div className="head">
-              <h2 className="title">Fără vs cu aplicația</h2>
-              <button className={`btn ${cmpState.busy ? 'loading' : ''}`} onClick={runCompare} disabled={cmpState.busy}>{cmpState.busy ? 'Se calculează…' : cmp ? 'Recalculează' : 'Compară'}</button>
-            </div>
-            {cmp ? (
-              <div style={{ height: 180 }}>
-                <ResponsiveContainer>
-                  <LineChart data={chart} margin={{ top: 8, right: 20, left: 0, bottom: 0 }}>
-                    <XAxis dataKey="t" stroke="rgba(246,247,244,0.64)" tick={{ fontSize: 11 }} interval={11} tickLine={false} />
-                    <YAxis stroke="rgba(246,247,244,0.64)" tick={{ fontSize: 11 }} width={28} tickLine={false} axisLine={false} unit="" />
-                    <Tooltip contentStyle={{ background: '#0B0C0B', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 14 }} formatter={(v) => `${v} min`} />
-                    <Line dataKey="fara" name="fără aplicație" stroke="rgba(246,247,244,0.64)" strokeDasharray="4 4" dot={false} isAnimationActive={false} />
-                    <Line dataKey="cu" name={`cu aplicația (${Math.round(cmp.adoption * 100)}%)`} stroke="#00E05A" strokeWidth={3} dot={false} isAnimationActive={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            ) : <p className="hint">Rulează aceeași noapte de două ori, o dată fără aplicație și o dată cu ea, și arată coada medie în minute.</p>}
-            {cmp && <p className="hint">Linia punctată: fără aplicație. Linia verde: cu aplicația.</p>}
-            {cmpState.err && <p className="error">{cmpState.err}</p>}
-          </section>
+          <ImpactCard noSim={NO_SIM} />
 
         </aside>
       </main>
