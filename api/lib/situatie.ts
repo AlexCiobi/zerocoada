@@ -40,8 +40,12 @@ export async function situatie(now: string): Promise<Situatie> {
     `Pe scene acum (calculat, folosește exact aceste minute): ${lines.join('. ')}.`,
     `Programul serii (pentru plan_noapte folosești direct numele): ${program}.`,
   ].filter(Boolean).join('\n')
-  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
-  const v = { scenario, text, sets, acum: lines.map(cap).join('. ') + '.' }
+  // Răspunsul pentru „cine cântă”: doar scenele cu ceva acum sau după, scurt.
+  const live = Object.keys(STAGE).map((st) => ({ st, l: sets.find((l) => l.stage_id === st && l.starts_at <= now && l.ends_at > now), n: sets.find((l) => l.stage_id === st && l.starts_at > now) }))
+  const on = live.filter((x) => x.l).map((x) => `${x.l!.artist} pe ${STAGE[x.st]}, până la ${hhmm(x.l!.ends_at)} (mai are ${mins(x.l!.ends_at, now)} min)`)
+  const nxt = live.filter((x) => x.n).map((x) => `${x.n!.artist} pe ${STAGE[x.st]} la ${hhmm(x.n!.starts_at)}`)
+  const acum = (on.length ? `Acum cântă ${on.join(' și ')}.` : 'Acum nu cântă nimeni.') + (nxt.length ? ` Urmează ${nxt.join(', ')}.` : ' După asta s-a terminat programul serii.')
+  const v = { scenario, text, sets, acum }
   cache = { at: Date.now(), now, v }
   return v
 }

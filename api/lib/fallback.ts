@@ -11,7 +11,7 @@ const T = (name: string, input: Record<string, unknown> = {}): Call => ({ name, 
 
 /** Primul cuvânt-cheie găsit în întrebare (fără diacritice, litere mici). */
 const CHAT: { match: string[]; reply: string; tools: Call[] }[] = [
-  { match: ['medic', 'doare', 'ranit', 'rau', 'lesin', 'sangera', 'ambulant', 'pierdut', 'nu-mi gasesc'], reply: 'Asta e cel mai apropiat punct medical. Dacă e grav, apasă SOS în aplicație.', tools: [T('cauta_cel_mai_rapid', { place_type: 'medical' })] },
+  { match: ['medic', 'doare', 'ranit', 'mi e rau', 'i e rau', 'facut rau', 'simt rau', 'lesin', 'sangera', 'ambulant', 'pierdut', 'nu-mi gasesc'], reply: 'Asta e cel mai apropiat punct medical. Dacă e grav, apasă SOS în aplicație.', tools: [T('cauta_cel_mai_rapid', { place_type: 'medical' })] },
   { match: ['toalet', 'wc', 'baie', 'pipi', 'pis', 'buda', 'closet', 'caca', 'urinez', 'veceu'], reply: 'Astea sunt cele mai libere toalete acum, cu drumul inclus.', tools: [T('cauta_cel_mai_rapid', { place_type: 'wc' })] },
   { match: ['rece', 'baut', 'sete', 'racoritoare', 'suc'], reply: 'Uite unde iei cel mai repede ceva de băut sub 15 lei.', tools: [T('cauta_cel_mai_rapid', { category: 'drink', max_price: 15 })] },
   { match: ['bratar', 'incarc', 'topup', 'bani pe', 'credit'], reply: 'Aici îți încarci brățara cel mai repede.', tools: [T('cauta_cel_mai_rapid', { place_type: 'topup' })] },

@@ -139,9 +139,11 @@ export async function runTool(name: string, input: In, ctx: Ctx): Promise<string
       const dest = String(input.destination)
       const { rows: all, error } = await upcomingTo(dest, ctx.now)
       if (error) return 'Eroare la citirea transportului.'
-      const rows = all.slice(0, 6)
-      if (!rows.length) return `Nu mai sunt plecări spre ${dest} în noaptea asta.`
       const s = await getStare(ctx)
+      // Doar plecările pe care le mai prinzi pe jos (drum + 3 min rezervă).
+      const reach = (t: Transport) => { const p = s.places.find((x) => x.id === t.from_place_id); return !p || new Date(t.departs_at).getTime() >= new Date(ctx.now).getTime() + (walkMin(ctx.position, p) + 3) * 60_000 }
+      const rows = all.filter(reach).slice(0, 6)
+      if (!rows.length) return `Nu mai sunt plecări spre ${dest} pe care să le mai prinzi în noaptea asta.`
       const best = rows.find(roomy) ?? rows.find((t) => t.expected_load < t.capacity) ?? rows[0]
       const from = s.places.find((p) => p.id === best.from_place_id)
       const walk = from ? walkMin(ctx.position, from) : null

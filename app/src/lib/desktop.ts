@@ -6,7 +6,10 @@ export const DESKTOP_MIN = 1024;
 export const DESKTOP_COLUMN = 430;
 
 /** true pe web, pe ecran lat (laptop, monitor). Pe telefon și în aplicația nativă e mereu false. */
+/** Varianta pentru demo: EXPO_PUBLIC_PHONE_ONLY=1 la build arată doar telefonul, centrat, și pe ecran lat. */
+const PHONE_ONLY = process.env.EXPO_PUBLIC_PHONE_ONLY === '1';
+
 export function useDesktop(): boolean {
   const { width } = useWindowDimensions();
-  return Platform.OS === 'web' && width >= DESKTOP_MIN;
+  return !PHONE_ONLY && Platform.OS === 'web' && width >= DESKTOP_MIN;
 }

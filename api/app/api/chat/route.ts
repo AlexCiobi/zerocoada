@@ -11,6 +11,8 @@ import { friendsReply } from '../../../lib/prieteni'
 import { taxiReply, taxiText } from '../../../lib/taxi'
 import { INFO_TEXT, infoReply } from '../../../lib/info'
 import { forecastReply, forecastText, getForecast } from '../../../lib/forecast'
+import { rapid, byPrice, artistReply } from '../../../lib/rapid'
+import { STAGE } from '../../../lib/db'
 import type { Card, ChatMessage, ChatRequest, ChatResponse } from '../../../../shared/types'
 
 export const maxDuration = 60
@@ -152,6 +154,36 @@ export async function POST(req: Request) {
   // Merge și în mijlocul unei conversații, fiindcă nu depinde de fișele de dinainte.
   const fq = fc ? forecastReply(lastUser, fc, now) : null
   if (fq) return json(pre({ reply: fq, cards: [], source: 'rapid' }))
+
+  // Ora: fără model.
+  if (single && /\b(cat e ceasul|ce ora e|cat e ora|ora cat e|ce ora avem)\b/.test(norm(lastUser))) return json(pre({ reply: `E ${hhmm(now)}.${sit ? ' ' + sit.acum : ''}`, cards: [], source: 'rapid' }))
+
+  // 2e) „Când cântă X?”: ora și scena exacte din program.
+  const ar = single && sit ? artistReply(lastUser, sit.sets, now, STAGE) : null
+  if (ar && /cand|ce ora|la cat|canta|urca|vine|e pe|program/.test(norm(lastUser))) return json(pre({ reply: ar, cards: [], source: 'rapid' }))
+
+  // 2f) Intenții clare (urgență, adăpost, țigări, toaletă, produse, preț, ieftin...): fișele + un răspuns scris din ele.
+  const rp = single ? rapid(lastUser, sit?.scenario) : null
+  if (rp) {
+    const ctx = newCtx()
+    for (const t of rp.tools) await exec(t.name, t.input, ctx)
+    if (rp.sort === 'price') ctx.cards = byPrice(ctx.cards)
+    let text = rp.compose(ctx.cards, ctx.stare)
+    // Mai multe produse fără un loc care le are pe toate: le căutăm separat, câte un loc pe produs.
+    const multi = rp.tools[0]?.input.products as string[] | undefined
+    if (!text && multi && multi.length > 1 && !ctx.cards.length) {
+      const parts: string[] = []
+      for (const p of multi) {
+        const before = ctx.cards.length
+        await exec('cauta_cel_mai_rapid', { products: [p] }, ctx)
+        const c = ctx.cards[before]
+        ctx.cards.splice(before + 1)
+        if (c?.type === 'place') parts.push(`${p} la ${c.option.name} (~${Math.round(c.option.total_min)} min)`)
+      }
+      if (parts.length) text = `Nu le găsești în același loc. Cel mai repede: ${parts.join(', ')}.`
+    }
+    if (text) return done({ reply: text, cards: ctx.cards, source: 'rapid' })
+  }
 
   // 2c) Taxi (Bolt, Uber): timp și preț din cererea simulată. Informații fixe (ce ai voie, plată, vestiar...): textul exact.
   const tx = single ? taxiReply(lastUser, live, body.position) : null
